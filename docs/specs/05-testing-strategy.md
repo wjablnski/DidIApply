@@ -25,14 +25,17 @@ This is enforced automatically: `npm run test:coverage` fails the build if any c
 | Coverage | **@vitest/coverage-v8**, thresholds 85% (statements/branches/functions/lines) |
 | DOM env | **jsdom** |
 | Component testing | **@testing-library/react** + `@testing-library/user-event` + `@testing-library/jest-dom` |
+| E2E | **Playwright** (`playwright.config.ts`, tests in `e2e/`) |
 | Path alias | `@/*` resolved in `vitest.config.ts` |
 
 Scripts:
 
 ```bash
-npm test            # run once
-npm run test:watch  # watch mode
-npm run test:coverage  # run + enforce the 85% gate
+npm test               # unit: run once
+npm run test:watch     # unit: watch mode
+npm run test:coverage  # unit: run + enforce the 85% gate
+npm run test:e2e       # e2e: Playwright (auto-builds + starts the app)
+npm run test:e2e:ui    # e2e: Playwright debug UI
 ```
 
 ---
@@ -83,14 +86,41 @@ Coverage is enforced over the **business-logic layer**, which is where bugs cost
 
 ## 6. Definition of Done (every PR)
 
-- [ ] New/changed **logic** has colocated tests.
+- [ ] New/changed **logic** has colocated unit tests; new user-facing flows have an e2e test.
 - [ ] `npm run test:coverage` passes (≥85%, gate green).
-- [ ] `npm run typecheck` and `npm run build` pass.
+- [ ] `npm run typecheck`, `npm run lint`, and `npm run build` pass.
 - [ ] No network/DB calls in unit tests.
+- [ ] **CI is green** (the same checks run in GitHub Actions).
 
 ---
 
-## 7. Current status (Phase 2)
+## 7. Continuous Integration (CI/CD)
 
-Infra live; logic layer at **100%** coverage (types, env, ghostbuster rules, jobs board helper,
-auth schema, `cn`). 61 tests. The gate is wired and green.
+GitHub Actions ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) is the automated gate.
+
+- **Triggers (one run per change):** `pull_request` into `main` validates feature branches; `push`
+  runs only on `main` (post-merge). This avoids the double run you get when both events fire for the
+  same commit. To get CI on a branch before it's ready, open a **draft PR**.
+- **Jobs (a DAG — the app is built exactly once):**
+  - **`static`** — `typecheck` + `lint`.
+  - **`test`** — `test:coverage` (**fails below 85%**); uploads the coverage artifact.
+  - **`build`** — `npm run build`, then uploads the `.next` output as an artifact (cache excluded).
+  - **`e2e`** (`needs: build`) — restores the build artifact, installs Playwright Chromium, and runs
+    `test:e2e` via `next start` (**no rebuild**), with **dummy public Supabase env** (no secrets).
+    Uploads the Playwright report.
+  - `static`, `test`, and `build` run in parallel; only `e2e` waits on `build`.
+- **Node:** 22 (npm cache). Superseded runs are cancelled. Least-privilege `permissions: contents: read`.
+
+> Branch protection on `main` should require the `static` / `test` / `build` (and ideally `e2e`)
+> checks before merge — configure this in GitHub repo settings.
+
+**Deployment (CD)** is not wired yet — planned via Vercel (Next app) + Supabase migrations in a later
+phase; this document is updated when it lands.
+
+---
+
+## 8. Current status
+
+Unit infra live; logic layer at **100%** coverage (types, env, ghostbuster rules, jobs board helper,
+auth schema, `cn`) across 61 tests. Playwright e2e live with an auth smoke suite (login render +
+unauthenticated redirect). CI runs the full gate on every branch and PR.

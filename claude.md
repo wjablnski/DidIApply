@@ -34,7 +34,8 @@ The product has two clients that share one backend:
 - **Validation:** **Zod** on every API ingress/egress and every DB boundary
 - **Client state (Kanban DnD):** Zustand (or clean React Context), fully decoupled from the view layer
 - **Extension:** Chrome Manifest V3 (content script + background service worker + popup)
-- **Testing:** **Vitest** + @testing-library/react + v8 coverage — **≥85% coverage gate is mandatory and enforced** (see [Spec 05](docs/specs/05-testing-strategy.md))
+- **Testing:** **Vitest** + @testing-library/react (unit) + **Playwright** (e2e) + v8 coverage — **≥85% coverage gate is mandatory and enforced** (see [Spec 05](docs/specs/05-testing-strategy.md))
+- **CI/CD:** **GitHub Actions** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) — parallel `static` (typecheck+lint) · `test` (85% gate) · `build` (once) jobs, then `e2e` reuses the build artifact; runs on PRs to `main` and pushes to `main`
 
 > ### ⚠️ Testing mandate (read this)
 > The repo must stay at **≥85% test coverage**, and **every piece of business logic — existing and
@@ -74,8 +75,17 @@ src/
 └── types/              # Centralized TS types & shared Zod schemas (job, parse-job)
 
 supabase/migrations/    # SQL migrations (0001_init.sql = Spec 01)
-vitest.config.ts        # test + 85% coverage gate  •  vitest.setup.ts
+e2e/                    # Playwright end-to-end tests  •  playwright.config.ts
+vitest.config.ts        # unit tests + 85% coverage gate  •  vitest.setup.ts
+.github/workflows/      # ci.yml — the automated quality gate
+.claude/skills/         # project skills for Claude sessions (see below)
 ```
+
+### Contributor / AI skills
+
+Project-scoped Claude Code skills live in [`.claude/skills/`](.claude/skills/) and encode this repo's
+conventions so any session applies them consistently: `add-feature`, `add-shadcn-component`,
+`supabase-data-access`, `chrome-extension-mv3`, `write-tests`. Index: [`.claude/skills/README.md`](.claude/skills/README.md).
 
 ### Planned extension structure
 
@@ -115,6 +125,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 
 | Date | Change | Document |
 | --- | --- | --- |
+| 2026-07-08 | Tooling — GitHub Actions CI, Playwright e2e, and project skills (`.claude/skills/`) | [2026-07-08-ci-and-skills.md](docs/changes/2026-07-08-ci-and-skills.md) |
 | 2026-07-08 | Phase 2 — Foundation: Next.js + Supabase + shadcn/ui scaffold, auth, DB migration, Vitest 85% gate | [2026-07-08-phase-2-foundation.md](docs/changes/2026-07-08-phase-2-foundation.md) |
 | 2026-07-08 | Phase 1 — Initial SDD bootstrap: registry + 4 core specs | [2026-07-08-initial-specs.md](docs/changes/2026-07-08-initial-specs.md) |
 
@@ -144,6 +155,9 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 npm run dev            # start Next.js dev server
 npm run build          # production build
 npm run typecheck      # tsc --noEmit
-npm test               # run tests once
-npm run test:coverage  # tests + enforce the 85% coverage gate
+npm test               # unit tests once
+npm run test:coverage  # unit tests + enforce the 85% coverage gate
+npm run test:e2e       # Playwright e2e (auto-builds + starts the app)
 ```
+
+The same checks run in CI on every push/PR — see [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
