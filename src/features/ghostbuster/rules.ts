@@ -1,0 +1,79 @@
+import { GhostBand, GhostReason, GhostSeverity, ghostBand } from '@/types/job';
+import type { z } from 'zod';
+
+/**
+ * Canonical Ghostbuster reason registry — the single source of truth for
+ * `ghost_reasons.code` and their default weights (Spec 02 §5.1). Weights are
+ * tunable here without touching the `/api/parse-job` route.
+ */
+
+export const GHOST_RULE_CODES = [
+  'stale_posting',
+  'reposted_frequently',
+  'high_applicant_count',
+  'no_salary_disclosed',
+  'vague_description',
+  'evergreen_language',
+  'data_harvest_signals',
+  'mismatched_company',
+] as const;
+
+export type GhostRuleCode = (typeof GHOST_RULE_CODES)[number];
+
+type Severity = z.infer<typeof GhostSeverity>;
+
+export interface GhostRuleDef {
+  code: GhostRuleCode;
+  label: string;
+  weight: number;
+  severity: Severity;
+  source: 'heuristic' | 'llm' | 'hybrid';
+}
+
+export const GHOST_RULES: Record<GhostRuleCode, GhostRuleDef> = {
+  stale_posting: { code: 'stale_posting', label: 'Posted over 30 days ago', weight: 20, severity: 'medium', source: 'heuristic' },
+  reposted_frequently: { code: 'reposted_frequently', label: 'Reposted repeatedly', weight: 25, severity: 'high', source: 'hybrid' },
+  high_applicant_count: { code: 'high_applicant_count', label: 'Unusually high applicant count', weight: 10, severity: 'low', source: 'heuristic' },
+  no_salary_disclosed: { code: 'no_salary_disclosed', label: 'No salary disclosed', weight: 8, severity: 'low', source: 'heuristic' },
+  vague_description: { code: 'vague_description', label: 'Vague, boilerplate description', weight: 15, severity: 'medium', source: 'llm' },
+  evergreen_language: { code: 'evergreen_language', label: 'Evergreen "always hiring" language', weight: 20, severity: 'high', source: 'llm' },
+  data_harvest_signals: { code: 'data_harvest_signals', label: 'Possible data-harvesting signals', weight: 22, severity: 'high', source: 'llm' },
+  mismatched_company: { code: 'mismatched_company', label: 'Title/company/domain mismatch', weight: 12, severity: 'medium', source: 'hybrid' },
+};
+
+/** Clamp a raw score into the valid 0–100 integer range. */
+export function clampScore(n: number): number {
+  if (Number.isNaN(n)) return 0;
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+/** Sum reason weights into a final ghost score (Spec 02 §5.1). */
+export function computeGhostScore(reasons: Pick<GhostReason, 'weight'>[]): number {
+  return clampScore(reasons.reduce((sum, r) => sum + r.weight, 0));
+}
+
+/** Build a `GhostReason` from a rule code, using registry defaults. */
+export function reasonFromCode(
+  code: GhostRuleCode,
+  overrides: Partial<Pick<GhostReason, 'label' | 'weight' | 'severity'>> = {},
+): GhostReason {
+  const rule = GHOST_RULES[code];
+  return {
+    code,
+    label: overrides.label ?? rule.label,
+    weight: overrides.weight ?? rule.weight,
+    severity: overrides.severity ?? rule.severity,
+  };
+}
+
+export interface GhostSummary {
+  score: number;
+  band: z.infer<typeof GhostBand>;
+  reasons: GhostReason[];
+}
+
+/** Combine a set of reasons into the final score + band used by the API/UI. */
+export function summarizeGhost(reasons: GhostReason[]): GhostSummary {
+  const score = computeGhostScore(reasons);
+  return { score, band: ghostBand(score), reasons };
+}
