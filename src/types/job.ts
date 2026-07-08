@@ -1,0 +1,109 @@
+import { z } from 'zod';
+
+/**
+ * Shared domain types for a tracked job application.
+ *
+ * This module is the SINGLE SOURCE OF TRUTH for the `Job` shape and its enums.
+ * It is imported by the API route handlers, the dashboard, and (types only) the
+ * extension. It must stay 1:1 with the Supabase schema in
+ * `docs/specs/01-database-schema.md` and `supabase/migrations`.
+ */
+
+// --- Enums (mirror the Postgres enums) ---------------------------------------
+
+export const WORK_MODES = ['remote', 'hybrid', 'on_site'] as const;
+export const WorkMode = z.enum(WORK_MODES);
+export type WorkMode = z.infer<typeof WorkMode>;
+
+export const CONTRACT_TYPES = [
+  'full_time',
+  'part_time',
+  'contract',
+  'internship',
+  'temporary',
+] as const;
+export const ContractType = z.enum(CONTRACT_TYPES);
+export type ContractType = z.infer<typeof ContractType>;
+
+/** Kanban columns, in board order. */
+export const JOB_STATUSES = [
+  'saved',
+  'applied',
+  'interviewing',
+  'offer',
+  'rejected',
+  'ghosted',
+] as const;
+export const JobStatus = z.enum(JOB_STATUSES);
+export type JobStatus = z.infer<typeof JobStatus>;
+
+// --- Ghostbuster ------------------------------------------------------------
+
+export const GhostSeverity = z.enum(['low', 'medium', 'high']);
+export type GhostSeverity = z.infer<typeof GhostSeverity>;
+
+/** A single auditable reason contributing to `ghost_score`. See Spec 02 §5.1. */
+export const GhostReason = z.object({
+  code: z.string(),
+  label: z.string(),
+  weight: z.number().int().min(0).max(100),
+  severity: GhostSeverity,
+});
+export type GhostReason = z.infer<typeof GhostReason>;
+
+export const GhostBand = z.enum(['clear', 'caution', 'high_risk']);
+export type GhostBand = z.infer<typeof GhostBand>;
+
+/** Map a 0–100 ghost score to its risk band (thresholds per Spec 02 §5.1). */
+export function ghostBand(score: number): GhostBand {
+  if (score >= 60) return 'high_risk';
+  if (score >= 30) return 'caution';
+  return 'clear';
+}
+
+// --- Job --------------------------------------------------------------------
+
+/** A fully persisted job row (matches `public.jobs`). */
+export const Job = z
+  .object({
+    id: z.uuid(),
+    user_id: z.uuid(),
+    title: z.string().min(1),
+    company: z.string().min(1),
+    salary_min: z.number().nonnegative().nullable(),
+    salary_max: z.number().nonnegative().nullable(),
+    currency: z.string().length(3).nullable(),
+    work_mode: WorkMode.nullable(),
+    contract_type: ContractType.nullable(),
+    description: z.string().nullable(),
+    status: JobStatus,
+    url: z.url().nullable(),
+    ghost_score: z.number().int().min(0).max(100),
+    ghost_reasons: z.array(GhostReason),
+    source_url: z.url().nullable(),
+    created_at: z.string(),
+    updated_at: z.string(),
+  })
+  .refine(
+    (j) =>
+      j.salary_max == null || j.salary_min == null || j.salary_max >= j.salary_min,
+    { message: 'salary_max must be ≥ salary_min', path: ['salary_max'] },
+  );
+export type Job = z.infer<typeof Job>;
+
+/** Fields a user may edit from the dashboard detail dialog. */
+export const JobUpdate = z
+  .object({
+    title: z.string().min(1),
+    company: z.string().min(1),
+    salary_min: z.number().nonnegative().nullable(),
+    salary_max: z.number().nonnegative().nullable(),
+    currency: z.string().length(3).nullable(),
+    work_mode: WorkMode.nullable(),
+    contract_type: ContractType.nullable(),
+    description: z.string().nullable(),
+    status: JobStatus,
+    url: z.url().nullable(),
+  })
+  .partial();
+export type JobUpdate = z.infer<typeof JobUpdate>;
