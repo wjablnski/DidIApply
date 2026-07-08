@@ -12,10 +12,14 @@ Added the automated quality gate (GitHub Actions), end-to-end testing (Playwrigh
 project-scoped Claude Code **skills** that encode this repo's conventions.
 
 ### Added — CI/CD
-- **`.github/workflows/ci.yml`** — runs on every branch push and PR into `main`:
-  - **`quality` job:** `npm ci` → `typecheck` → `lint` → `test:coverage` (**fails below 85%**) → `build`; uploads the coverage artifact.
-  - **`e2e` job** (needs `quality`): installs Playwright Chromium and runs the e2e suite against a production build started with **dummy public Supabase env** (no secrets); uploads the HTML report on failure.
-  - Node 22 with npm cache, run cancellation per ref, least-privilege permissions.
+- **`.github/workflows/ci.yml`** — deduped triggers (`pull_request` for feature branches, `push` only
+  on `main`) so each commit runs the pipeline **once**, structured as a DAG that **builds exactly once**:
+  - **`static`** — typecheck + lint.
+  - **`test`** — `test:coverage` (**fails below 85%**); uploads coverage.
+  - **`build`** — `npm run build`, uploads the `.next` output as an artifact (cache excluded).
+  - **`e2e`** (`needs: build`) — restores the build artifact and runs Playwright via `next start`
+    (**no rebuild**), with **dummy public Supabase env** (no secrets); uploads the report.
+  - `static`/`test`/`build` run in parallel; Node 22 with npm cache, run cancellation, least-privilege permissions.
 
 ### Added — e2e testing
 - **Playwright** (`@playwright/test`), `playwright.config.ts` (production build via `webServer`,

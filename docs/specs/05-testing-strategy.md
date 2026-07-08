@@ -98,16 +98,21 @@ Coverage is enforced over the **business-logic layer**, which is where bugs cost
 
 GitHub Actions ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) is the automated gate.
 
-- **Triggers:** every branch `push` and every `pull_request` into `main`. Superseded runs are cancelled.
-- **`quality` job:** `npm ci` → `typecheck` → `lint` → `test:coverage` (**fails below 85%**) → `build`.
-  Uploads the coverage report artifact.
-- **`e2e` job** (needs `quality`): installs the Playwright Chromium browser and runs `test:e2e`
-  against a production build started with **dummy public Supabase env** (no secrets required).
-  Uploads the Playwright HTML report on failure.
-- **Node:** 22 (npm cache enabled). Least-privilege `permissions: contents: read`.
+- **Triggers (one run per change):** `pull_request` into `main` validates feature branches; `push`
+  runs only on `main` (post-merge). This avoids the double run you get when both events fire for the
+  same commit. To get CI on a branch before it's ready, open a **draft PR**.
+- **Jobs (a DAG — the app is built exactly once):**
+  - **`static`** — `typecheck` + `lint`.
+  - **`test`** — `test:coverage` (**fails below 85%**); uploads the coverage artifact.
+  - **`build`** — `npm run build`, then uploads the `.next` output as an artifact (cache excluded).
+  - **`e2e`** (`needs: build`) — restores the build artifact, installs Playwright Chromium, and runs
+    `test:e2e` via `next start` (**no rebuild**), with **dummy public Supabase env** (no secrets).
+    Uploads the Playwright report.
+  - `static`, `test`, and `build` run in parallel; only `e2e` waits on `build`.
+- **Node:** 22 (npm cache). Superseded runs are cancelled. Least-privilege `permissions: contents: read`.
 
-> Branch protection on `main` should require the `quality` (and ideally `e2e`) checks before merge —
-> configure this in GitHub repo settings.
+> Branch protection on `main` should require the `static` / `test` / `build` (and ideally `e2e`)
+> checks before merge — configure this in GitHub repo settings.
 
 **Deployment (CD)** is not wired yet — planned via Vercel (Next app) + Supabase migrations in a later
 phase; this document is updated when it lands.

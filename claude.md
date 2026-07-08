@@ -35,7 +35,7 @@ The product has two clients that share one backend:
 - **Client state (Kanban DnD):** Zustand (or clean React Context), fully decoupled from the view layer
 - **Extension:** Chrome Manifest V3 (content script + background service worker + popup)
 - **Testing:** **Vitest** + @testing-library/react (unit) + **Playwright** (e2e) + v8 coverage — **≥85% coverage gate is mandatory and enforced** (see [Spec 05](docs/specs/05-testing-strategy.md))
-- **CI/CD:** **GitHub Actions** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) — typecheck · lint · test (85% gate) · build · e2e on every branch push and PR to `main`
+- **CI/CD:** **GitHub Actions** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) — parallel `static` (typecheck+lint) · `test` (85% gate) · `build` (once) jobs, then `e2e` reuses the build artifact; runs on PRs to `main` and pushes to `main`
 
 > ### ⚠️ Testing mandate (read this)
 > The repo must stay at **≥85% test coverage**, and **every piece of business logic — existing and
