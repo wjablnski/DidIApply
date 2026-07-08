@@ -22,7 +22,9 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: 'npm run build && npm run start',
+    // In CI the build is produced by a prior job and restored, so just start it.
+    // Locally, build first for convenience.
+    command: process.env.CI ? 'npm run start' : 'npm run build && npm run start',
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
