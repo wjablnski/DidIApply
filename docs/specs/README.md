@@ -10,6 +10,7 @@ written before the relevant spec here exists and is approved.**
 2. **[02 — Parse-Job API](02-api-parse-job.md)** — how raw pages become structured, scored jobs.
 3. **[03 — Extension Architecture](03-extension-architecture.md)** — how the browser client captures pages and renders ghost indicators.
 4. **[04 — Dashboard UI/UX](04-dashboard-ui-ux.md)** — how users manage jobs on the Kanban board.
+5. **[05 — Testing Strategy](05-testing-strategy.md)** — the mandatory ≥85% coverage gate and what it measures.
 
 ## Spec status legend
 
@@ -22,10 +23,11 @@ written before the relevant spec here exists and is approved.**
 
 | Spec | Status |
 | --- | --- |
-| 01 — Database Schema | 🟡 Draft |
-| 02 — Parse-Job API | 🟡 Draft |
-| 03 — Extension Architecture | 🟡 Draft |
-| 04 — Dashboard UI/UX | 🟡 Draft |
+| 01 — Database Schema | 🔵 Implemented (migration `0001_init.sql` + shared Zod types) |
+| 02 — Parse-Job API | 🟢 Approved (contracts defined; route lands Phase 3) |
+| 03 — Extension Architecture | 🟢 Approved (build in Phase 5) |
+| 04 — Dashboard UI/UX | 🟢 Approved (build in Phase 4) |
+| 05 — Testing Strategy | 🔵 Implemented (Vitest + 85% gate live) |
 
 ## How to change a spec
 

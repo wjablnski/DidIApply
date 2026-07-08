@@ -34,6 +34,12 @@ The product has two clients that share one backend:
 - **Validation:** **Zod** on every API ingress/egress and every DB boundary
 - **Client state (Kanban DnD):** Zustand (or clean React Context), fully decoupled from the view layer
 - **Extension:** Chrome Manifest V3 (content script + background service worker + popup)
+- **Testing:** **Vitest** + @testing-library/react + v8 coverage — **≥85% coverage gate is mandatory and enforced** (see [Spec 05](docs/specs/05-testing-strategy.md))
+
+> ### ⚠️ Testing mandate (read this)
+> The repo must stay at **≥85% test coverage**, and **every piece of business logic — existing and
+> new — ships with colocated tests**. `npm run test:coverage` enforces the gate; do not merge code
+> that drops below it or leaves new logic untested. Full policy: [Spec 05 — Testing Strategy](docs/specs/05-testing-strategy.md).
 
 ---
 
@@ -45,22 +51,30 @@ The product has two clients that share one backend:
 4. **Typed boundaries everywhere.** Discriminated-union message passing in the extension; Zod-validated payloads on the API.
 5. **Security by decoupling.** The extension never holds API keys and never talks to OpenAI directly — it pipes page content to `/api/parse-job`.
 6. **Living documentation.** Every major change ships with a `docs/changes/` entry linked from this registry.
+7. **Test-first quality gate.** Every unit of business logic ships with tests; the repo holds **≥85% coverage** (enforced). Logic that is hard to test belongs in a `features/**` module, not a component — "thin pages, fat features" keeps it testable.
 
-### Planned Next.js directory structure
+### Next.js directory structure (live as of Phase 2)
 
 ```
 src/
 ├── app/                # App Router pages + API route handlers ONLY (thin)
-│   └── api/parse-job/  # Extension ingress endpoint
+│   ├── (auth)/login/   # Sign in / sign up
+│   ├── (dashboard)/    # Protected app (Kanban lands Phase 4)
+│   └── api/parse-job/  # Extension ingress endpoint (Phase 3)
+├── proxy.ts            # Next "proxy" (ex-middleware): session refresh + route guard
 ├── components/
 │   ├── ui/             # Pristine shadcn/ui components (never hand-edited)
-│   └── shared/         # Domain-agnostic layout/nav wrappers
-├── features/           # Business domains
-│   ├── jobs/           # Kanban, job CRUD, job detail
-│   ├── ghostbuster/    # Ghost scoring UI + heuristics helpers
+│   └── shared/         # theme-provider, mode-toggle, layout/nav wrappers
+├── features/           # Business domains (fat features, colocated *.test.ts)
+│   ├── auth/           # schema, server actions, login form
+│   ├── jobs/           # Kanban, job CRUD, board helpers
+│   ├── ghostbuster/    # Ghost scoring rules + heuristics helpers
 │   └── analytics/      # Charts / stats
-├── lib/                # supabaseClient.ts, openai.ts, third-party init
-└── types/              # Centralized TS types & shared Zod schemas
+├── lib/                # env.ts, supabase/{client,server,middleware}.ts, openai.ts, utils.ts
+└── types/              # Centralized TS types & shared Zod schemas (job, parse-job)
+
+supabase/migrations/    # SQL migrations (0001_init.sql = Spec 01)
+vitest.config.ts        # test + 85% coverage gate  •  vitest.setup.ts
 ```
 
 ### Planned extension structure
@@ -91,6 +105,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 | 02 | [Parse-Job API](docs/specs/02-api-parse-job.md) | `/api/parse-job` route handler, LLM structured output, ghost heuristics |
 | 03 | [Extension Architecture](docs/specs/03-extension-architecture.md) | Popup ↔ background ↔ content script, typed messaging, storage toggle |
 | 04 | [Dashboard UI/UX](docs/specs/04-dashboard-ui-ux.md) | Kanban board with shadcn/ui, DnD state, dialogs, analytics |
+| 05 | [Testing Strategy](docs/specs/05-testing-strategy.md) | Vitest, coverage gate (**≥85%**), what's tested/excluded |
 
 ---
 
@@ -100,15 +115,16 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 
 | Date | Change | Document |
 | --- | --- | --- |
+| 2026-07-08 | Phase 2 — Foundation: Next.js + Supabase + shadcn/ui scaffold, auth, DB migration, Vitest 85% gate | [2026-07-08-phase-2-foundation.md](docs/changes/2026-07-08-phase-2-foundation.md) |
 | 2026-07-08 | Phase 1 — Initial SDD bootstrap: registry + 4 core specs | [2026-07-08-initial-specs.md](docs/changes/2026-07-08-initial-specs.md) |
 
 ---
 
 ## 6. Roadmap (phases)
 
-- **Phase 1 — SDD Bootstrap** *(current)*: Registry + specifications. **No app code.**
-- **Phase 2 — Foundation**: Next.js + Supabase scaffold, auth, DB migrations, base shadcn/ui setup.
-- **Phase 3 — Parse-Job API**: `/api/parse-job` with LLM structured output + ghost heuristics.
+- **Phase 1 — SDD Bootstrap** ✅: Registry + specifications.
+- **Phase 2 — Foundation** ✅: Next.js + Supabase + shadcn/ui scaffold, auth, DB migration, Vitest 85% gate.
+- **Phase 3 — Parse-Job API** *(next)*: `/api/parse-job` with LLM structured output + ghost heuristics.
 - **Phase 4 — Dashboard**: Kanban board, job CRUD, detail dialog.
 - **Phase 5 — Extension**: MV3 popup/background/content + ghost overlay + settings toggle.
 - **Phase 6 — Analytics & polish**: Ghost analytics, dark/light QA, hardening.
@@ -118,5 +134,16 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 ## 7. Contributing Conventions
 
 - **Branches:** `feat/…`, `fix/…`, `spec/…`, `docs/…` (short-lived, from `main`).
-- **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) — `feat:`, `fix:`, `docs:`, `style:` (+ scope).
+- **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) — `feat:`, `fix:`, `docs:`, `style:`, `test:` (+ scope).
 - **PRs:** Detailed description + link to the relevant `docs/changes/` entry + review checklist. No blind merges to `main`.
+- **Quality gate (every PR):** `npm run typecheck`, `npm run test:coverage` (**≥85%**), and `npm run build` must pass; new logic must include tests.
+
+### Local commands
+
+```bash
+npm run dev            # start Next.js dev server
+npm run build          # production build
+npm run typecheck      # tsc --noEmit
+npm test               # run tests once
+npm run test:coverage  # tests + enforce the 85% coverage gate
+```
