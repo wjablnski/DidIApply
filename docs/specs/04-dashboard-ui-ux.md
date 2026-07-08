@@ -1,0 +1,132 @@
+# Spec 04 — Dashboard UI/UX (Kanban)
+
+- **Status:** 🟡 Draft
+- **Owner:** Frontend
+- **Depends on:** [01 — Database Schema](01-database-schema.md), [02 — Parse-Job API](02-api-parse-job.md)
+- **Consumed by:** —
+
+---
+
+## 1. Goal
+
+The web dashboard where users manage tracked applications on a **Kanban board**, inspect each job
+(including its Ghostbuster score), and view basic analytics. **Every** UI element is built from
+**shadcn/ui** and is dark/light-mode compatible with consistent spacing and typography.
+
+---
+
+## 2. Information Architecture
+
+```
+/(app)
+├── /board        → Kanban board (default)
+├── /job/[id]     → deep-link opens the Job Detail dialog over the board
+└── /analytics    → Ghost & pipeline analytics
+```
+
+Top-level navigation uses shadcn/ui **`tabs`** (Board / Analytics) inside a shared app shell
+(`src/components/shared/`). Theme toggle in the shell (dark/light).
+
+---
+
+## 3. Kanban Board
+
+### 3.1 Columns = `job_status`
+In board order: **Saved · Applied · Interviewing · Offer · Rejected · Ghosted**
+(matches the `job_status` enum in [Spec 01 §3](01-database-schema.md#3-enumerated-types)).
+
+### 3.2 Layout
+- One column per status; each column header shows the status label + a shadcn/ui **`badge`** count.
+- Cards render with shadcn/ui **`card`**. Columns scroll independently; the board scrolls
+  horizontally on narrow viewports (no page-level horizontal scroll).
+
+### 3.3 Job Card contents
+- Title (truncated), company, salary range (formatted with `currency`), work-mode `badge`,
+  contract-type `badge`.
+- **Ghost badge:** color-coded by band — `clear` (muted), `caution` (amber), `high_risk` (red) —
+  showing `ghost_score`. Hover/focus shows a tooltip summarizing top `ghost_reasons`.
+- Per-card shadcn/ui **`dropdown-menu`** (⋯): Open details, Move to status ▸, Open original URL, Delete.
+
+### 3.4 Drag & Drop
+- Dragging a card to another column updates `status`.
+- **State separation (mandatory):** DnD/board state lives in a **Zustand** store
+  (`src/features/jobs/store/boardStore.ts`), completely decoupled from the presentational
+  components. The view reads selectors; it never owns board mutation logic.
+- **Optimistic update:** move the card immediately in the store, then call the `updateJobStatus`
+  **Server Action**. On failure, roll back and show an error **`toast`**.
+
+---
+
+## 4. Job Detail — shadcn/ui `dialog`
+
+Opened by clicking a card or navigating to `/job/[id]`. Contents:
+
+- Full title, company, canonical URL (link out), source URL.
+- Editable fields (status, salary, work mode, contract type, notes) — mutations via Server Actions,
+  validated with the shared **Zod** `Job` schema.
+- **Ghostbuster panel:** big score, band, and the list of `ghost_reasons` rendered as
+  severity-colored `badge`s with their human labels.
+- Save → success `toast`; validation error → inline + error `toast`.
+
+---
+
+## 5. Analytics Tab
+
+- Pipeline funnel: count of jobs per `status`.
+- Ghost overview: distribution across bands (`clear`/`caution`/`high_risk`), most common
+  `ghost_reasons.code`, average `ghost_score`.
+- Built from shadcn/ui primitives (`card`, `tabs`, `badge`); charts follow the project chart palette.
+
+---
+
+## 6. Required shadcn/ui Components
+
+| Component | Usage |
+| --- | --- |
+| `card` | Job cards, analytics tiles |
+| `dialog` | Job detail / edit |
+| `badge` | Status counts, work-mode/contract, ghost band, ghost reasons |
+| `dropdown-menu` | Per-card actions |
+| `tabs` | Board / Analytics nav |
+| `toast` | Success/error feedback (optimistic-move rollback) |
+| `switch`, `button`, `input`, `select`, `tooltip` | Detail form, theme toggle, filters |
+
+> No custom unstyled components where a shadcn/ui equivalent exists. `src/components/ui/` stays
+> pristine; composition happens in `src/features/jobs/`.
+
+---
+
+## 7. Data & State Flow
+
+```
+Server Component (board page)
+   → fetch jobs (Supabase, RLS, user session)
+   → hydrate Zustand boardStore
+        ↑ selectors            ↓ actions (optimistic)
+   Presentational components   Server Actions (updateJobStatus, updateJob, deleteJob)
+                                   → Supabase (Zod-validated) → revalidate
+```
+
+- **Reads:** Server Components fetch RLS-scoped jobs on the server.
+- **Writes:** **Server Actions** only (no direct client→DB writes), each Zod-validated.
+- **Client state:** only ephemeral board/DnD/UI state lives client-side (Zustand).
+
+---
+
+## 8. Theming & Accessibility
+
+- Dark/light via shadcn/ui theming; verify contrast for ghost-band colors in both modes.
+- All interactive elements keyboard-navigable; DnD has a keyboard alternative (move via
+  `dropdown-menu`). Ghost badges expose `aria-label` with the risk summary.
+
+---
+
+## 9. Acceptance Criteria
+
+- [ ] Board renders six columns matching the `job_status` enum, in order.
+- [ ] Cards, dialog, badges, dropdown-menu, tabs, toast are all shadcn/ui.
+- [ ] DnD state is in Zustand, decoupled from view; moves are optimistic with rollback + toast.
+- [ ] Job mutations go through Server Actions, Zod-validated against the shared `Job` schema.
+- [ ] Ghost band colors are legible in dark and light mode.
+- [ ] `/job/[id]` deep-links open the detail dialog.
+- [ ] No page-level horizontal scroll; the board region scrolls instead.
