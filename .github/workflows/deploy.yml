@@ -1,0 +1,90 @@
+name: Deploy
+
+# Continuous delivery skeleton (host-agnostic). See docs/specs/06-environments.md.
+#
+#   push to `staging` -> deploy the STAGING tier
+#   push to `main`    -> deploy the PRODUCTION tier
+#
+# HOW ENVIRONMENTS ARE SPLIT
+# --------------------------
+# The repo holds ONLY local env values (.env.example). Every other tier's values
+# live in GitHub *Environment* secrets and are injected here at build/deploy time.
+#
+# In GitHub: Settings -> Environments -> create `staging` and `production`, and add
+# the SAME secret NAMES to each with that tier's VALUES:
+#   NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
+#   SUPABASE_SERVICE_ROLE_KEY, OPENAI_API_KEY,
+#   SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF
+# Add a required-reviewer rule on `production` to gate prod deploys.
+#
+# Because the job sets `environment:` to the tier, `${{ secrets.X }}` automatically
+# resolves to THAT environment's value — one job definition, per-tier values.
+# The migrate/deploy steps are safe to merge before secrets exist (guarded below).
+
+on:
+  push:
+    branches: [main, staging]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy (${{ github.ref_name == 'main' && 'production' || 'staging' }})
+    runs-on: ubuntu-latest
+    # Selects which Environment's secrets apply to this run.
+    environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+    env:
+      APP_ENV: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+
+      # --- Database migrations (per tier) ---
+      - name: Apply Supabase migrations
+        if: ${{ env.SUPABASE_ACCESS_TOKEN != '' && env.SUPABASE_PROJECT_REF != '' }}
+        run: |
+          npx --yes supabase link --project-ref "$SUPABASE_PROJECT_REF"
+          npx --yes supabase db push
+
+      - name: Skip migrations (secrets not configured)
+        if: ${{ env.SUPABASE_ACCESS_TOKEN == '' || env.SUPABASE_PROJECT_REF == '' }}
+        run: echo "Supabase secrets not set for '$APP_ENV' — skipping migrations. See docs/specs/06-environments.md."
+
+      # --- Build with the selected environment's values injected ---
+      # NEXT_PUBLIC_* are inlined into the bundle at build time, so they must be
+      # present here. Server-only secrets are also passed for the deploy step /
+      # the host's runtime.
+      - name: Build app
+        env:
+          NEXT_PUBLIC_APP_ENV: ${{ env.APP_ENV }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: npm run build
+
+      # --- Deploy (host-agnostic placeholder) ---
+      # Pass the server-only secrets on to your host's runtime env here.
+      - name: Deploy app
+        env:
+          NEXT_PUBLIC_APP_ENV: ${{ env.APP_ENV }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          echo "TODO: deploy the built app for tier '$APP_ENV'."
+          echo "Provide the env vars above to your host's runtime (Vercel / Docker / etc.)."
+          echo "See docs/specs/06-environments.md (CD)."
