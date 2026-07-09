@@ -75,6 +75,14 @@ Opened by clicking a card or navigating to `/job/[id]`. Contents:
 - Pipeline funnel: count of jobs per `status`.
 - Ghost overview: distribution across bands (`clear`/`caution`/`high_risk`), most common
   `ghost_reasons.code`, average `ghost_score`.
+- **Insights (actionable):** a highlighted card surfacing the counts most worth acting on:
+  - **`atRiskPursued`** — `high_risk` postings in an active-pursuit status (`applied`/`interviewing`):
+    "you've applied to N likely-ghost postings" (rendered in a warning tone when > 0).
+  - **`expired`** — postings carrying the deterministic `expired_posting` signal (JSON-LD
+    `validThrough` in the past).
+  - **`salaryDisclosed`** — how many postings disclosed pay (`N / total`).
+- All aggregations are **pure functions** in `src/features/analytics/stats.ts` (unit-tested); the panel
+  is presentation only.
 - Built from shadcn/ui primitives (`card`, `tabs`, `badge`); charts follow the project chart palette.
 
 ---

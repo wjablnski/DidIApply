@@ -108,7 +108,12 @@
     "ghostTitle": "Ryzyko ghostingu",
     "ghostDescription": "Rozkład według poziomów ryzyka.",
     "topReasons": "Najczęstsze sygnały ghostingu",
-    "noReasons": "Brak sygnałów ghostingu."
+    "noReasons": "Brak sygnałów ghostingu.",
+    "insightsTitle": "Wnioski",
+    "insightsDescription": "Sygnały warte uwagi.",
+    "atRiskPursued": "Aplikacje do ryzykownych ofert",
+    "expiredPostings": "Wygasłe oferty",
+    "salaryDisclosed": "Podane wynagrodzenie"
   },
   "popup": {
     "signedInAs": "Zalogowano jako {email}",

@@ -43,3 +43,44 @@ export function topGhostReasons(jobs: Job[], limit = 5): ReasonTally[] {
   }
   return [...tally.values()].sort((a, b) => b.count - a.count).slice(0, limit);
 }
+
+// --- Actionable ghost insights (Spec 04 §5) --------------------------------
+
+/** Statuses where the user has actively invested effort (worth flagging ghost risk). */
+export const ACTIVE_PURSUIT_STATUSES = ['applied', 'interviewing'] as const satisfies readonly JobStatus[];
+
+/** High-risk postings the user has actually applied to / is interviewing for — the ones worth worrying about. */
+export function atRiskPursuedCount(jobs: Job[]): number {
+  const active = new Set<JobStatus>(ACTIVE_PURSUIT_STATUSES);
+  return jobs.filter((j) => active.has(j.status) && ghostBand(j.ghost_score) === 'high_risk').length;
+}
+
+/** Number of jobs carrying a given ghost-reason code (e.g. the deterministic `expired_posting`). */
+export function reasonCodeCount(jobs: Job[], code: string): number {
+  return jobs.filter((job) => job.ghost_reasons.some((reason) => reason.code === code)).length;
+}
+
+/** Number of jobs that disclosed any salary figure. */
+export function salaryDisclosedCount(jobs: Job[]): number {
+  return jobs.filter((job) => job.salary_min !== null || job.salary_max !== null).length;
+}
+
+export interface GhostInsights {
+  /** High-risk postings in an active-pursuit status. */
+  atRiskPursued: number;
+  /** Postings flagged as expired (JSON-LD `validThrough` in the past). */
+  expired: number;
+  /** Postings that disclosed a salary. */
+  salaryDisclosed: number;
+  total: number;
+}
+
+/** Bundle the actionable insight counts for the dashboard's Insights card. */
+export function ghostInsights(jobs: Job[]): GhostInsights {
+  return {
+    atRiskPursued: atRiskPursuedCount(jobs),
+    expired: reasonCodeCount(jobs, 'expired_posting'),
+    salaryDisclosed: salaryDisclosedCount(jobs),
+    total: jobs.length,
+  };
+}
