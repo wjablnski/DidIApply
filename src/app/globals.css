@@ -127,4 +127,8 @@
   html {
     @apply font-sans;
   }
+  /* Tailwind v4's preflight drops the button pointer cursor; restore it app-wide. */
+  button:not(:disabled) {
+    cursor: pointer;
+  }
 }
