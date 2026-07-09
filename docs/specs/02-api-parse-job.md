@@ -1,7 +1,7 @@
 # Spec 02 — Parse-Job API (`/api/parse-job`)
 
-- **Status:** 🔵 Implemented (route + hybrid heuristics live — Phase 3; see [change log](../changes/2026-07-09-parse-job-api.md))
-- **Owner:** Backend
+- **Status:** 🟡 Revised draft — **deterministic** extraction (schema.org JSON-LD + per-site adapters), **no LLM**. Supersedes the Phase-3 LLM strategy; **implementation pending**. History: [Phase 3 (LLM) change log](../changes/2026-07-09-parse-job-api.md) · [this revision](../changes/2026-07-09-parse-strategy-deterministic.md)
+- **Owner:** Backend + Extension
 - **Depends on:** [01 — Database Schema](01-database-schema.md)
 - **Consumed by:** [03 — Extension Architecture](03-extension-architecture.md)
 
@@ -9,17 +9,31 @@
 
 ## 1. Goal
 
-A single Next.js **Route Handler** that turns a raw captured job page into a **clean, structured,
-ghost-scored** `Job` record. It is the *only* component allowed to call the LLM. It:
+Turn a captured job page into a **clean, structured, ghost-scored** `Job` record **without any LLM**.
+Extraction is **deterministic and tiered**, and runs **client-side in the extension** (it has the live,
+rendered DOM — the only place JSON-LD scripts and adapter selectors are available):
 
-1. Accepts raw text/HTML + capture metadata from the extension (or dashboard).
-2. Authenticates the request against the user's Supabase session (server-to-server).
-3. Uses **LLM structured outputs** to extract normalized job fields as strict JSON.
-4. Runs the **Ghostbuster** heuristic + LLM reasoning to compute `ghost_score` + `ghost_reasons`.
-5. Persists the job (RLS-scoped) and returns the full structured payload.
+1. **Tier 1 — schema.org `JobPosting` JSON-LD.** Most major boards embed this structured-data block
+   for Google Jobs indexing; it is a machine-readable, standardized object — effectively a free,
+   exact "API" on the page.
+2. **Tier 2 — per-site adapters.** A small registry of CSS-selector maps keyed by hostname, for
+   boards that ship no (or incomplete) JSON-LD.
+3. **No Tier 3.** An optional LLM fallback *may* return later (gated, off by default) — explicitly
+   **out of scope** for this revision.
 
-> **Security invariant:** The extension never sees the OpenAI key and never calls OpenAI. All LLM
-> traffic is server-side. See [Extension spec §Security](03-extension-architecture.md#8-security-model).
+The extension sends the **already-extracted structured draft** to `/api/parse-job`. The route no
+longer parses content; it **validates (Zod) → scores (deterministic heuristics) → persists (RLS)**
+and returns the payload.
+
+> **Why no LLM.** The LLM bought generality (parse *any* unknown page) at real cost: per-save money,
+> latency, and a hard external dependency that fails **every** save during an OpenAI quota/outage
+> event. For a finite, known set of target boards, deterministic extraction is cheaper, instant,
+> private, offline-capable, reproducible, and fully unit-testable. Rationale + trade-offs:
+> [change log](../changes/2026-07-09-parse-strategy-deterministic.md).
+
+> **Security invariant.** **No third-party parsing service and no API keys are involved in parsing at
+> all.** The server remains the trust boundary for auth / RLS / persistence; the extension holds no
+> secrets and only the structured fields (never the raw page body) leave the browser.
 
 ---
 
@@ -32,9 +46,9 @@ Authorization: (via Supabase auth cookie/session — see §3)
 ```
 
 ### Behavior modes
-- **`persist: true` (default):** parse → score → insert into `public.jobs` → return saved row.
-- **`persist: false`:** parse → score → return payload **without** saving (used for in-page ghost
-  preview before the user decides to save).
+- **`persist: true` (default):** validate → score → insert into `public.jobs` → return saved row.
+- **`persist: false`:** validate → score → return payload **without** saving (used for the in-page
+  ghost preview before the user decides to save).
 
 ---
 
@@ -48,41 +62,65 @@ Authorization: (via Supabase auth cookie/session — see §3)
 
 ---
 
-## 4. Request & Response Contracts (Zod)
+## 4. Contracts (Zod)
 
-### 4.1 Request — `ParseJobRequest`
+All schemas live in `src/types/` and are imported by **both** the route and the extension (single
+source of truth — the extension produces `ExtractedJobDraft`, the server consumes it).
+
+### 4.1 `ExtractedJobDraft` — produced client-side by the extractor
+
+```ts
+export const ExtractedJobDraft = z.object({
+  title: z.string().min(1),
+  company: z.string().min(1),
+  salary_min: z.number().nonnegative().nullable(),
+  salary_max: z.number().nonnegative().nullable(),
+  currency: z.string().length(3).nullable(),       // ISO 4217, e.g. PLN/EUR/USD
+  work_mode: WorkMode.nullable(),
+  contract_type: ContractType.nullable(),
+  description: z.string().nullable(),
+  url: z.string().url(),
+  postedAt: z.string().datetime().nullable(),      // JSON-LD `datePosted` (real date!)
+  validThrough: z.string().datetime().nullable(),  // JSON-LD `validThrough` (real expiry!)
+});
+```
+
+- **`title` + `company` are mandatory.** If neither tier can fill both, the extension does **not**
+  offer to save (and a request that slips through is rejected `422`).
+- Everything else is `nullable` — a partial draft is still useful and honest (no invented salaries).
+
+### 4.2 Request — `ParseJobRequest`
 
 ```ts
 export const ParseJobRequest = z.object({
-  // Raw captured content — at least one of rawText / rawHtml is required.
-  rawText: z.string().min(1).max(50_000).optional(),
-  rawHtml: z.string().max(500_000).optional(),
-  // Capture context
+  extracted: ExtractedJobDraft,
+  extractor: z.enum(['json-ld', 'adapter']),   // which tier produced the draft (observability)
+  completeness: z.number().min(0).max(1),      // deterministic field-coverage (replaces LLM confidence)
   sourceUrl: z.string().url(),
   pageTitle: z.string().max(500).optional(),
   capturedAt: z.string().datetime(),
-  // Optional signals the content script already extracted (help the heuristics).
+  // Extra hints the content script scraped for the heuristics (not always in JSON-LD).
   signals: z.object({
-    postedDateText: z.string().optional(),   // e.g. "Posted 45 days ago"
-    applicantCountText: z.string().optional(),// e.g. "Over 200 applicants"
+    postedDateText: z.string().optional(),     // e.g. "Posted 45 days ago"
+    applicantCountText: z.string().optional(), // e.g. "Over 200 applicants"
     repostHint: z.boolean().optional(),
   }).partial().optional(),
   persist: z.boolean().default(true),
-}).refine(v => v.rawText || v.rawHtml, { message: 'rawText or rawHtml is required' });
+});
 ```
 
-- **Payload cap:** `rawHtml` is size-limited; the content script should pre-strip scripts/styles
-  (see Extension spec) to stay under the cap.
+- **Raw page text/HTML is no longer sent.** Only structured fields leave the page → smaller payload,
+  meaningful privacy improvement, and no server-side HTML parsing dependency.
 
-### 4.2 Response — `ParseJobResponse`
+### 4.3 Response — `ParseJobResponse`
 
 ```ts
 export const ParseJobResponse = z.object({
   job: Job.partial({ id: true, user_id: true }), // full Job when persisted; id/user_id omitted when persist:false
   parsing: z.object({
-    model: z.string(),
-    confidence: z.number().min(0).max(1), // LLM extraction confidence
-    warnings: z.array(z.string()),        // e.g. "salary inferred from range text"
+    extractor: z.enum(['json-ld', 'adapter']),
+    completeness: z.number().min(0).max(1),
+    warnings: z.array(z.string()),               // e.g. "salary omitted", "adapter fallback used"
   }),
   ghost: z.object({
     score: z.number().int().min(0).max(100),
@@ -92,7 +130,10 @@ export const ParseJobResponse = z.object({
 });
 ```
 
-### 4.3 Error envelope
+> Change vs Phase 3: `parsing.model` + `parsing.confidence` (LLM concepts) are replaced by
+> `parsing.extractor` + `parsing.completeness` (deterministic).
+
+### 4.4 Error envelope
 
 ```ts
 { error: { code: string; message: string; details?: unknown } }
@@ -100,100 +141,150 @@ export const ParseJobResponse = z.object({
 
 | HTTP | `code` | When |
 | --- | --- | --- |
-| 400 | `invalid_request` | Zod validation of request failed. |
+| 400 | `invalid_request` | Zod validation of `ParseJobRequest` failed. |
 | 401 | `unauthenticated` | No valid Supabase session. |
 | 409 | `duplicate_job` | `(user_id, url)` already exists (persist mode). |
-| 422 | `unparseable_content` | LLM could not extract a job with min confidence. |
+| 422 | `unparseable_content` | Draft missing required fields (no `title`/`company` extractable). |
 | 429 | `rate_limited` | Per-user rate limit exceeded (see §7). |
-| 502 | `llm_upstream_error` | OpenAI call failed after retries. |
 | 500 | `internal_error` | Anything else. |
+
+> **Removed:** `502 llm_upstream_error` — there is no upstream model to fail.
 
 ---
 
-## 5. LLM Extraction (structured output)
+## 5. Deterministic Extraction (client-side, in the extension)
 
-- Model: an OpenAI model that supports **structured outputs / JSON schema** (server-configurable via
-  `src/lib/openai.ts`). Default is set in env, not hard-coded in the route.
-- The request forces a **JSON schema** that mirrors the extractable subset of `Job`
-  (`title`, `company`, `salary_min/max`, `currency`, `work_mode`, `contract_type`, `description`, `url`).
-- **Prompt contract:** system prompt instructs the model to (a) extract only what is present,
-  (b) return `null` for unknown fields (never hallucinate salaries), (c) normalize enums to our
-  vocabulary, (d) output a `confidence` and `warnings[]`.
-- The route **re-validates** the LLM JSON with Zod before use. On schema mismatch → one retry, then `422`.
+### 5.1 Tier 1 — `JobPosting` JSON-LD
+- Collect every `<script type="application/ld+json">`; `JSON.parse` each defensively (tolerate a
+  single object, an array, and a top-level `@graph`).
+- Select the node whose `@type` is (or includes) `"JobPosting"`.
+- Map to `ExtractedJobDraft`:
+  - `title` → `title`
+  - `hiringOrganization.name` (or string) → `company`
+  - `baseSalary` (`MonetaryAmount` → `value` / `minValue` / `maxValue`, `currency`) → `salary_min/max`, `currency`
+  - `employmentType` → `contract_type` (normalized to our enum, else `null`)
+  - `jobLocationType` (`TELECOMMUTE`) / `applicantLocationRequirements` → `work_mode` (else `null`)
+  - `description` → HTML-stripped `description`
+  - `datePosted` → `postedAt`; `validThrough` → `validThrough`; `url`/`sameAs` → `url`
+- Missing fields are `null`; a node that yields `title` + `company` is a **Tier-1 success**.
 
-### 5.1 Ghostbuster heuristics
+### 5.2 Tier 2 — per-site adapters
+- Registry keyed by hostname → `(doc: Document) => Partial<ExtractedJobDraft>`. Runs **only** when
+  Tier 1 is absent or fails the `title`+`company` gate.
+- **Initial adapters:** `justjoin.it`, `pracuj.pl` (target boards with weak/no JSON-LD).
+  LinkedIn / Indeed / Glassdoor generally satisfy Tier 1.
+- Each adapter is a **pure function** unit-tested against **saved HTML fixtures** (Spec 05, 85% gate).
+  Adapters are the only site-coupled code; when a board changes its markup, only its adapter (and its
+  fixture) changes — the pipeline and contract stay put.
 
-Ghost scoring is a **hybrid**: deterministic heuristics produce most of the score (auditable,
-cheap), and the LLM adds a bounded "reasoning" component for signals only prose reveals. Final
-`ghost_score = clamp(sum(reason.weight), 0, 100)`.
+### 5.3 Completeness score
+- Deterministic: a weighted fraction of the core field set that got filled (`title`/`company`
+  required; `salary`, `work_mode`, `contract_type`, `description`, `postedAt` optional-weighted).
+- Replaces the LLM `confidence`. It is **informational** (surfaced in the dashboard / warnings), not a
+  gate beyond the hard `title`+`company` requirement.
 
-**Canonical reason codes** (the authoritative source of truth for `ghost_reasons.code` in
+### 5.4 Ghostbuster heuristics (now fully deterministic)
+
+Real `postedAt` / `validThrough` from JSON-LD make staleness and expiry **exact** rather than parsed
+from fuzzy "posted N days ago" text. Every reason code is now a heuristic — the former LLM-only codes
+become simple keyword/length checks over the extracted `description`.
+
+**Canonical reason codes** (authoritative source for `ghost_reasons.code` in
 [Spec 01 §5](01-database-schema.md#5-ghost_reasons-json-shape)):
 
 | `code` | Signal | Source | Default weight | Severity |
 | --- | --- | --- | --- | --- |
-| `stale_posting` | Posted > 30 days ago | heuristic (`signals.postedDateText`) | 20 | medium |
-| `reposted_frequently` | Same title+company seen reposted repeatedly | heuristic + LLM | 25 | high |
+| `stale_posting` | `postedAt` > 30 days ago (fallback: `signals.postedDateText`) | date/heuristic | 20 | medium |
+| `expired_posting` | `validThrough` is in the past | date (JSON-LD) | 25 | high |
+| `reposted_frequently` | `repostHint`, or repeated title+company in the user's history | heuristic | 25 | high |
 | `high_applicant_count` | "Over N applicants" with N large | heuristic | 10 | low |
-| `no_salary_disclosed` | No salary anywhere in posting | heuristic | 8 | low |
-| `vague_description` | Generic boilerplate, no concrete duties | LLM | 15 | medium |
-| `evergreen_language` | "Always hiring", "building a pipeline" | LLM | 20 | high |
-| `data_harvest_signals` | Excessive PII asks / off-platform redirect | LLM | 22 | high |
-| `mismatched_company` | Title/company/domain inconsistency | heuristic + LLM | 12 | medium |
+| `no_salary_disclosed` | No salary in the draft | heuristic | 8 | low |
+| `vague_description` | Description very short / generic boilerplate, no concrete duties | text heuristic | 15 | medium |
+| `evergreen_language` | "Always hiring", "building a pipeline" phrases | text heuristic | 20 | high |
+| `data_harvest_signals` | Off-platform redirect / excessive PII asks in the description | text heuristic | 22 | high |
+| `mismatched_company` | `company` vs `sourceUrl` domain inconsistency | heuristic | 12 | medium |
 
-- Weights and thresholds live in a single config module (`src/features/ghostbuster/rules.ts`) so
-  they are tunable without touching the route. This table is the spec of record.
-- **Bands:** `clear` = 0–29, `caution` = 30–59, `high_risk` = 60–100. The extension injects the
-  in-page ghost overlay only for `high_risk` (see [Extension spec §7](03-extension-architecture.md#7-ghostbuster-overlay)).
+- `expired_posting` is **new** — only affordable now that we have real `validThrough` dates.
+- Weights/thresholds stay in one config module (`src/features/ghostbuster/rules.ts`), tunable without
+  touching the route. **Final** `ghost_score = clamp(sum(reason.weight), 0, 100)`.
+- **Bands:** `clear` = 0–29, `caution` = 30–59, `high_risk` = 60–100. The extension injects the in-page
+  overlay only for `high_risk` (see [Extension spec §7](03-extension-architecture.md#7-ghostbuster-overlay)).
 
 ---
 
 ## 6. Processing Pipeline
 
 ```
-request
-  → Zod validate (ParseJobRequest)                 [400 on fail]
-  → resolve Supabase user session                  [401 on fail]
-  → rate-limit check (per user)                    [429 on fail]
-  → sanitize rawHtml → text (strip script/style)
-  → LLM structured extraction → Zod validate       [422 on low confidence / mismatch]
-  → run heuristic rules (signals + extracted text)
-  → merge heuristic + LLM ghost reasons → score/band
-  → if persist: insert job (RLS) → [409 on dup]
+[extension content script]
+  scan DOM
+    → Tier 1: JSON-LD JobPosting
+    → (fallback) Tier 2: per-site adapter
+    → ExtractedJobDraft + completeness   [no title/company ⇒ don't offer save]
+  → POST /api/parse-job
+
+[route handler — thin]
+  → Zod validate (ParseJobRequest)        [400 on fail]
+  → resolve Supabase user session         [401 on fail]
+  → rate-limit check (per user)           [429 on fail]
+  → require title + company               [422 unparseable_content]
+  → run deterministic ghost heuristics → score/band
+  → if persist: insert job (RLS)          [409 on dup]
   → return ParseJobResponse
 ```
 
-- All steps are pure/testable functions under `src/features/ghostbuster/` and
-  `src/features/jobs/` so the route handler stays thin.
+- **No network call leaves the server during parsing.** All steps are pure/testable functions under
+  `src/features/ghostbuster/` and `src/features/jobs/`; the route handler stays thin.
 
 ---
 
-## 7. Rate Limiting & Cost Control
+## 7. Rate Limiting
 
-- **Per-user** token-bucket keyed by `auth.uid()`. **Phase 3 decision:** shipped as an **in-memory**
-  token bucket (`src/features/jobs/lib/rate-limit.ts`, 10 parses/min) — a per-instance baseline. A
-  **durable backing store** (Supabase table or Upstash) is the tracked follow-up for multi-instance
-  correctness; the `consume` contract is stable across that swap.
-- Hard cap on `rawText`/`rawHtml` size (§4.1) to bound token usage.
-- Cache identical `(user_id, sourceUrl)` parse results briefly to avoid duplicate LLM calls on
-  re-scan.
+- Keep the **per-user** token-bucket keyed by `auth.uid()` (`src/features/jobs/lib/rate-limit.ts`,
+  10 saves/min) — it now protects the **DB write / abuse surface**, not token cost.
+- Payload caps are trivial now (the structured draft is tiny; no raw body).
+- Optional short-TTL dedup cache on `(user_id, sourceUrl)` to collapse re-scans.
 
 ---
 
 ## 8. Observability
 
-- Log (server-side, no PII beyond user id): model used, latency, token counts, confidence,
-  final ghost band, error codes. Never log full posting bodies at info level.
+- Log (server-side, no PII beyond user id): `extractor` tier, `completeness`, final ghost band, error
+  codes, latency. No posting bodies at info level. (No token/model metrics — there is no model.)
 
 ---
 
 ## 9. Acceptance Criteria
 
-- [ ] `ParseJobRequest` / `ParseJobResponse` Zod schemas live in `src/types/` and are imported by
-      both the route and (request type only) the extension.
+- [ ] `ExtractedJobDraft`, `ParseJobRequest`, `ParseJobResponse` Zod schemas live in `src/types/` and
+      are shared by the route and the extension.
+- [ ] The extension extracts **client-side**: Tier 1 JSON-LD, then Tier 2 adapter; `title`+`company`
+      required before "Save" is offered.
+- [ ] **No OpenAI dependency remains anywhere** — npm package, `src/lib/openai.ts`, `extraction.ts`,
+      `getOpenAIApiKey`/`OPENAI_MODEL`, and the `llm_upstream_error` code are all gone.
 - [ ] Unauthenticated call → `401`; job insert respects RLS.
-- [ ] LLM output is Zod-validated; malformed output retries once then `422`.
 - [ ] Ghost score is reproducible for identical input given fixed rules + deterministic heuristics.
 - [ ] `persist: false` returns a payload without writing to the DB.
 - [ ] Duplicate save returns `409`, not a second row.
-- [ ] No OpenAI key or service-role key is reachable from any client bundle.
+- [ ] The JSON-LD mapper and every adapter are **pure and unit-tested against HTML fixtures** under the
+      ≥85% gate.
+
+---
+
+## 10. Implementation Plan (when this revision is approved)
+
+> Documented here so the code change is a straight execution of an approved spec (SDD).
+
+**Remove:** `src/lib/openai.ts`; the LLM half of `src/features/jobs/extraction.ts`; `getOpenAIApiKey`
++ `OPENAI_MODEL` from `src/lib/env.ts`; the `openai` npm dependency; the `llm_upstream_error` code.
+
+**Add (extension):** `extension/src/content/extractors/` — `jsonLd.ts`, `adapters/{justjoinit.ts,
+pracujpl.ts,index.ts}`, and an `index.ts` orchestrator (`extract(doc) → { draft, extractor,
+completeness }`). Content script sends the draft instead of `rawText`.
+
+**Add (shared/server):** `ExtractedJobDraft` type; a `completeness` util; heuristics gain the date
+checks (`stale_posting` via `postedAt`, `expired_posting` via `validThrough`) and the text checks that
+replace the former LLM codes.
+
+**Companion:** [Spec 03](03-extension-architecture.md) gains a short section — the content script now
+emits a structured `ExtractedJobDraft`, not raw page text — updated alongside the implementation (and
+after the Phase-5 extension PR merges, to avoid a mid-flight clash).
