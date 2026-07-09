@@ -1,6 +1,6 @@
 # Spec 02 — Parse-Job API (`/api/parse-job`)
 
-- **Status:** 🟡 Draft
+- **Status:** 🔵 Implemented (route + hybrid heuristics live — Phase 3; see [change log](../changes/2026-07-09-parse-job-api.md))
 - **Owner:** Backend
 - **Depends on:** [01 — Database Schema](01-database-schema.md)
 - **Consumed by:** [03 — Extension Architecture](03-extension-architecture.md)
@@ -170,8 +170,10 @@ request
 
 ## 7. Rate Limiting & Cost Control
 
-- **Per-user** token-bucket (e.g. N parses/minute) keyed by `auth.uid()`; backing store TBD
-  (Supabase table or Upstash) — decided in Phase 3.
+- **Per-user** token-bucket keyed by `auth.uid()`. **Phase 3 decision:** shipped as an **in-memory**
+  token bucket (`src/features/jobs/lib/rate-limit.ts`, 10 parses/min) — a per-instance baseline. A
+  **durable backing store** (Supabase table or Upstash) is the tracked follow-up for multi-instance
+  correctness; the `consume` contract is stable across that swap.
 - Hard cap on `rawText`/`rawHtml` size (§4.1) to bound token usage.
 - Cache identical `(user_id, sourceUrl)` parse results briefly to avoid duplicate LLM calls on
   re-scan.
