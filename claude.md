@@ -35,7 +35,8 @@ The product has two clients that share one backend:
 - **Client state (Kanban DnD):** Zustand (or clean React Context), fully decoupled from the view layer
 - **Extension:** Chrome Manifest V3 (content script + background service worker + popup)
 - **Testing:** **Vitest** + @testing-library/react (unit) + **Playwright** (e2e) + v8 coverage — **≥85% coverage gate is mandatory and enforced** (see [Spec 05](docs/specs/05-testing-strategy.md))
-- **CI/CD:** **GitHub Actions** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) — parallel `static` (typecheck+lint) · `test` (85% gate) · `build` (once) jobs, then `e2e` reuses the build artifact; runs on PRs to `main` and pushes to `main`
+- **CI/CD:** **GitHub Actions** — [`ci.yml`](.github/workflows/ci.yml): parallel `static` (typecheck+lint) · `test` (85% gate) · `build` (once) jobs, then `e2e` reuses the build artifact (PRs + pushes to `main`); [`deploy.yml`](.github/workflows/deploy.yml): per-tier CD skeleton
+- **Environments:** `test` / `staging` / `production` tiers via a single **`APP_ENV`** switch; one **isolated Supabase project per tier** (see [Spec 06](docs/specs/06-environments.md))
 
 > ### ⚠️ Testing mandate (read this)
 > The repo must stay at **≥85% test coverage**, and **every piece of business logic — existing and
@@ -77,8 +78,9 @@ src/
 supabase/migrations/    # SQL migrations (0001_init.sql = Spec 01)
 e2e/                    # Playwright end-to-end tests  •  playwright.config.ts
 vitest.config.ts        # unit tests + 85% coverage gate  •  vitest.setup.ts
-.github/workflows/      # ci.yml — the automated quality gate
+.github/workflows/      # ci.yml (quality gate) + deploy.yml (per-tier CD skeleton)
 .claude/skills/         # project skills for Claude sessions (see below)
+.env.example            # LOCAL dev only; other tiers' secrets live in CI/CD (GitHub Environments)
 ```
 
 ### Contributor / AI skills
@@ -116,6 +118,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 | 03 | [Extension Architecture](docs/specs/03-extension-architecture.md) | Popup ↔ background ↔ content script, typed messaging, storage toggle |
 | 04 | [Dashboard UI/UX](docs/specs/04-dashboard-ui-ux.md) | Kanban board with shadcn/ui, DnD state, dialogs, analytics |
 | 05 | [Testing Strategy](docs/specs/05-testing-strategy.md) | Vitest, coverage gate (**≥85%**), what's tested/excluded |
+| 06 | [Environments](docs/specs/06-environments.md) | test / staging / production across DB, app, extension; `APP_ENV`; CD |
 
 ---
 
@@ -125,6 +128,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 
 | Date | Change | Document |
 | --- | --- | --- |
+| 2026-07-08 | Environments — `APP_ENV` config, per-tier Supabase, env templates, CD skeleton (Spec 06) | [2026-07-08-environments.md](docs/changes/2026-07-08-environments.md) |
 | 2026-07-08 | Tooling — GitHub Actions CI, Playwright e2e, and project skills (`.claude/skills/`) | [2026-07-08-ci-and-skills.md](docs/changes/2026-07-08-ci-and-skills.md) |
 | 2026-07-08 | Phase 2 — Foundation: Next.js + Supabase + shadcn/ui scaffold, auth, DB migration, Vitest 85% gate | [2026-07-08-phase-2-foundation.md](docs/changes/2026-07-08-phase-2-foundation.md) |
 | 2026-07-08 | Phase 1 — Initial SDD bootstrap: registry + 4 core specs | [2026-07-08-initial-specs.md](docs/changes/2026-07-08-initial-specs.md) |
