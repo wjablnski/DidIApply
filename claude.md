@@ -72,7 +72,7 @@ src/
 ├── features/           # Business domains (fat features, colocated *.test.ts)
 │   ├── auth/           # schema, server actions, login form
 │   ├── i18n/           # setLocale Server Action (cookie persistence)
-│   ├── jobs/           # parse-job pipeline (content, extraction, assemble, rate-limit) + board helpers
+│   ├── jobs/           # parse-job pipeline + Kanban board (store/, components/, actions, board helpers)
 │   ├── ghostbuster/    # Ghost scoring rules + heuristics helpers
 │   └── analytics/      # Charts / stats
 ├── lib/                # env.ts, i18n.ts (locale core), supabase/*, openai.ts, utils.ts
@@ -130,6 +130,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 
 | Date | Change | Document |
 | --- | --- | --- |
+| 2026-07-09 | Phase 4 — Dashboard: Kanban board, drag-and-drop, job detail dialog, analytics (Spec 04) | [2026-07-09-dashboard-kanban.md](docs/changes/2026-07-09-dashboard-kanban.md) |
 | 2026-07-09 | Phase 3 — Parse-Job API: `/api/parse-job` LLM extraction + Ghostbuster hybrid heuristics (Spec 02) | [2026-07-09-parse-job-api.md](docs/changes/2026-07-09-parse-job-api.md) |
 | 2026-07-09 | Internationalization — `next-intl`, Polish-default / English, cookie locale + switcher (Spec 06) | [2026-07-09-internationalization.md](docs/changes/2026-07-09-internationalization.md) |
 | 2026-07-08 | Tooling — GitHub Actions CI, Playwright e2e, and project skills (`.claude/skills/`) | [2026-07-08-ci-and-skills.md](docs/changes/2026-07-08-ci-and-skills.md) |
@@ -143,8 +144,8 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 - **Phase 1 — SDD Bootstrap** ✅: Registry + specifications.
 - **Phase 2 — Foundation** ✅: Next.js + Supabase + shadcn/ui scaffold, auth, DB migration, Vitest 85% gate.
 - **Phase 3 — Parse-Job API** ✅: `/api/parse-job` with LLM structured extraction + Ghostbuster hybrid heuristics.
-- **Phase 4 — Dashboard** *(next)*: Kanban board, job CRUD, detail dialog.
-- **Phase 5 — Extension**: MV3 popup/background/content + ghost overlay + settings toggle.
+- **Phase 4 — Dashboard** ✅: Kanban board, drag-and-drop, job detail dialog, analytics.
+- **Phase 5 — Extension** *(next)*: MV3 popup/background/content + ghost overlay + settings toggle.
 - **Phase 6 — Analytics & polish**: Ghost analytics, dark/light QA, hardening.
 
 ---

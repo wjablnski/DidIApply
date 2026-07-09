@@ -51,7 +51,8 @@ export const GhostReason = z.object({
 });
 export type GhostReason = z.infer<typeof GhostReason>;
 
-export const GhostBand = z.enum(['clear', 'caution', 'high_risk']);
+export const GHOST_BANDS = ['clear', 'caution', 'high_risk'] as const;
+export const GhostBand = z.enum(GHOST_BANDS);
 export type GhostBand = z.infer<typeof GhostBand>;
 
 /** Map a 0–100 ghost score to its risk band (thresholds per Spec 02 §5.1). */

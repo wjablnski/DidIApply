@@ -59,7 +59,10 @@ Coverage is enforced over the **business-logic layer**, which is where bugs cost
 - `src/features/**` — feature logic (rules, reducers, stores, hooks, pure helpers).
 
 **Excluded** (`coverage.exclude`, with rationale):
-- `src/components/**` — presentational shadcn/ui + view components. Covered by component/e2e tests where they carry logic, not by the unit gate.
+- `src/components/**` **and every `src/**/*.tsx`** — presentational shadcn/ui + view components
+  (including feature-level components like the Kanban board). Covered by component/e2e tests where
+  they carry logic, not by the unit gate; logic worth locking down is extracted into tested `*.ts`
+  `features/**` modules.
 - `src/lib/supabase/**`, `src/lib/openai.ts` — thin SDK wrappers around third-party clients; exercised by integration tests against a live Supabase / mocked OpenAI.
 - `src/features/**/actions.ts` — Next.js **Server Actions**; require a live Supabase session, covered by integration/e2e.
 - `src/**/index.ts` — barrels (no logic).

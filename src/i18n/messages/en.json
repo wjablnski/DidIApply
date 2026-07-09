@@ -24,9 +24,91 @@
   "dashboard": {
     "signedInAs": "Signed in as {email}",
     "signOut": "Sign out",
-    "boardComingTitle": "Your board is coming next",
-    "boardComingDescription": "The Kanban board (Spec 04) lands in Phase 4. Foundation, auth, and the data model are in place.",
-    "nextUp": "Next up: the parse-job API (Phase 3), then the Kanban board and job detail dialog."
+    "tabs": {
+      "board": "Board",
+      "analytics": "Analytics"
+    }
+  },
+  "board": {
+    "emptyTitle": "No jobs yet",
+    "emptyDescription": "Save a job with the DidIApply extension and it will show up here.",
+    "moveError": "Couldn't move the job. Please try again.",
+    "status": {
+      "saved": "Saved",
+      "applied": "Applied",
+      "interviewing": "Interviewing",
+      "offer": "Offer",
+      "rejected": "Rejected",
+      "ghosted": "Ghosted"
+    },
+    "card": {
+      "actions": "Job actions",
+      "openDetails": "Open details",
+      "moveTo": "Move to",
+      "openOriginal": "Open original posting",
+      "delete": "Delete"
+    }
+  },
+  "job": {
+    "workMode": {
+      "remote": "Remote",
+      "hybrid": "Hybrid",
+      "on_site": "On-site"
+    },
+    "contractType": {
+      "full_time": "Full-time",
+      "part_time": "Part-time",
+      "contract": "Contract",
+      "internship": "Internship",
+      "temporary": "Temporary"
+    },
+    "ghostBand": {
+      "clear": "Clear",
+      "caution": "Caution",
+      "high_risk": "High risk"
+    },
+    "salary": {
+      "range": "{min} – {max}",
+      "from": "From {value}",
+      "upTo": "Up to {value}",
+      "notDisclosed": "Salary not disclosed"
+    },
+    "ghostScoreAria": "Ghost score {score} of 100, {band}",
+    "detail": {
+      "title": "Job details",
+      "openOriginal": "Open original posting",
+      "statusLabel": "Status",
+      "titleLabel": "Title",
+      "companyLabel": "Company",
+      "salaryMinLabel": "Salary min",
+      "salaryMaxLabel": "Salary max",
+      "currencyLabel": "Currency",
+      "workModeLabel": "Work mode",
+      "contractTypeLabel": "Contract type",
+      "descriptionLabel": "Notes / description",
+      "unset": "—",
+      "ghostbusterTitle": "Ghostbuster",
+      "reasonsEmpty": "No ghost signals detected.",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "saved": "Job updated.",
+      "saveError": "Couldn't save changes.",
+      "delete": "Delete",
+      "deleted": "Job deleted.",
+      "deleteError": "Couldn't delete the job."
+    }
+  },
+  "analytics": {
+    "empty": "No data yet — save some jobs to see analytics.",
+    "totalJobs": "Total jobs",
+    "avgScore": "Average ghost score",
+    "pipelineTitle": "Pipeline",
+    "pipelineDescription": "Applications by status.",
+    "ghostTitle": "Ghost risk",
+    "ghostDescription": "Distribution across risk bands.",
+    "topReasons": "Most common ghost signals",
+    "noReasons": "No ghost signals yet."
   },
   "metadata": {
     "title": "DidIApply — Job Tracker & Ghosting Detector",

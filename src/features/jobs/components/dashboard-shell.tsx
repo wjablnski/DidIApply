@@ -1,0 +1,130 @@
+'use client';
+
+import { useCallback, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
+
+import type { Job } from '@/types/job';
+import { createBoardStore } from '@/features/jobs/store/board-store';
+import { deleteJob, updateJob, updateJobStatus } from '@/features/jobs/actions';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AnalyticsPanel } from '@/features/analytics/components/analytics-panel';
+import { Board } from './board';
+import { BoardContextProvider, type BoardContextValue } from './board-context';
+import { JobDetailDialog } from './job-detail-dialog';
+
+/**
+ * Client shell owning the board store + the optimistic-mutation orchestration
+ * (Spec 04 §3.4): each action mutates the store immediately, calls the Server
+ * Action, and rolls back with an error toast on failure. Board and Analytics
+ * both read from the same store; the detail dialog edits it.
+ */
+export function DashboardShell({
+  initialJobs,
+  initialSelectedId = null,
+  preview = false,
+}: {
+  initialJobs: Job[];
+  initialSelectedId?: string | null;
+  /** Mock mode: mutate the store optimistically and skip the Server Actions. */
+  preview?: boolean;
+}) {
+  const tTabs = useTranslations('dashboard.tabs');
+  const tBoard = useTranslations('board');
+  const tDetail = useTranslations('job.detail');
+  const [store] = useState(() => createBoardStore(initialJobs));
+  const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
+
+  const move = useCallback<BoardContextValue['move']>(
+    (id, status) => {
+      const prev = store.getState().jobs.find((job) => job.id === id)?.status;
+      if (!prev || prev === status) return;
+      store.getState().setStatus(id, status);
+      if (preview) return;
+      void updateJobStatus(id, status).then((res) => {
+        if (res.error) {
+          store.getState().setStatus(id, prev);
+          toast.error(tBoard('moveError'));
+        }
+      });
+    },
+    [store, tBoard, preview],
+  );
+
+  const remove = useCallback<BoardContextValue['remove']>(
+    (id) => {
+      const job = store.getState().jobs.find((j) => j.id === id);
+      if (!job) return;
+      store.getState().removeJob(id);
+      setSelectedId((current) => (current === id ? null : current));
+      if (preview) {
+        toast.success(tDetail('deleted'));
+        return;
+      }
+      void deleteJob(id).then((res) => {
+        if (res.error) {
+          store.getState().addJob(job);
+          toast.error(tDetail('deleteError'));
+        } else {
+          toast.success(tDetail('deleted'));
+        }
+      });
+    },
+    [store, tDetail, preview],
+  );
+
+  const save = useCallback<BoardContextValue['save']>(
+    async (id, patch) => {
+      const job = store.getState().jobs.find((j) => j.id === id);
+      if (!job) return false;
+
+      const record = job as unknown as Record<string, unknown>;
+      const previous = Object.fromEntries(
+        Object.keys(patch).map((key) => [key, record[key]]),
+      ) as Partial<Job>;
+
+      store.getState().applyUpdate(id, patch as Partial<Job>);
+      if (preview) {
+        toast.success(tDetail('saved'));
+        return true;
+      }
+      const res = await updateJob(id, patch);
+      if (res.error) {
+        store.getState().applyUpdate(id, previous);
+        toast.error(tDetail('saveError'));
+        return false;
+      }
+      toast.success(tDetail('saved'));
+      return true;
+    },
+    [store, tDetail, preview],
+  );
+
+  const value: BoardContextValue = {
+    store,
+    selectedId,
+    openDetail: (id) => setSelectedId(id),
+    closeDetail: () => setSelectedId(null),
+    move,
+    remove,
+    save,
+  };
+
+  return (
+    <BoardContextProvider value={value}>
+      <Tabs defaultValue="board">
+        <TabsList>
+          <TabsTrigger value="board">{tTabs('board')}</TabsTrigger>
+          <TabsTrigger value="analytics">{tTabs('analytics')}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="board">
+          <Board />
+        </TabsContent>
+        <TabsContent value="analytics">
+          <AnalyticsPanel />
+        </TabsContent>
+      </Tabs>
+      <JobDetailDialog />
+    </BoardContextProvider>
+  );
+}

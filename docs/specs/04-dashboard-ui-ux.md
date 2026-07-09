@@ -1,6 +1,6 @@
 # Spec 04 — Dashboard UI/UX (Kanban)
 
-- **Status:** 🟡 Draft
+- **Status:** 🔵 Implemented (Kanban board, DnD, detail dialog, analytics — Phase 4; see [change log](../changes/2026-07-09-dashboard-kanban.md))
 - **Owner:** Frontend
 - **Depends on:** [01 — Database Schema](01-database-schema.md), [02 — Parse-Job API](02-api-parse-job.md)
 - **Consumed by:** —

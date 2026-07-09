@@ -3,18 +3,17 @@ import { getTranslations } from 'next-intl/server';
 
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { signOut } from '@/features/auth/actions';
+import { jobsFromRows } from '@/features/jobs/lib/row';
+import { DashboardShell } from '@/features/jobs/components/dashboard-shell';
 import { LocaleToggle } from '@/components/shared/locale-toggle';
 import { ModeToggle } from '@/components/shared/mode-toggle';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ job?: string }>;
+}) {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -24,9 +23,18 @@ export default async function DashboardPage() {
   if (!user) redirect('/login');
 
   const t = await getTranslations('dashboard');
+  const { job: selectedId } = await searchParams;
+
+  // Reads happen in the Server Component (RLS-scoped); rows validated at the boundary.
+  const { data: rows } = await supabase
+    .from('jobs')
+    .select('*')
+    .eq('user_id', user.id)
+    .order('created_at', { ascending: false });
+  const jobs = jobsFromRows(rows ?? []);
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-6">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-6">
       <header className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">DidIApply</h1>
@@ -45,13 +53,7 @@ export default async function DashboardPage() {
         </div>
       </header>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('boardComingTitle')}</CardTitle>
-          <CardDescription>{t('boardComingDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent className="text-sm text-muted-foreground">{t('nextUp')}</CardContent>
-      </Card>
+      <DashboardShell initialJobs={jobs} initialSelectedId={selectedId ?? null} />
     </main>
   );
 }
