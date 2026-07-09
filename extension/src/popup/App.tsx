@@ -55,15 +55,27 @@ function Popup() {
   async function onSave() {
     setSaving(true);
     setStatus(null);
-    const captured = await sendMessage({ type: 'CAPTURE_ACTIVE_PAGE' });
-    if (captured.type !== 'PAGE_CAPTURED') {
-      setStatus(t('saveFailed'));
+    try {
+      // 1. Ask the content script (via the SW) to capture the active tab.
+      const captured = await sendMessage({ type: 'CAPTURE_ACTIVE_PAGE' });
+      if (captured.type !== 'PAGE_CAPTURED') {
+        // Surface the real reason (e.g. "Could not capture the active tab" when
+        // the content script isn't present) instead of a generic failure.
+        setStatus(captured.type === 'ERROR' ? captured.payload.message : t('saveFailed'));
+        return;
+      }
+      // 2. Parse + persist server-side; show the API's message on failure.
+      const result = await sendMessage({ type: 'SAVE_JOB', payload: captured.payload });
+      if (result.type === 'SAVE_RESULT') {
+        setStatus(result.payload.ok ? t('saved') : result.payload.error || t('saveFailed'));
+      } else if (result.type === 'ERROR') {
+        setStatus(result.payload.message || t('saveFailed'));
+      } else {
+        setStatus(t('saveFailed'));
+      }
+    } finally {
       setSaving(false);
-      return;
     }
-    const result = await sendMessage({ type: 'SAVE_JOB', payload: captured.payload });
-    setStatus(result.type === 'SAVE_RESULT' && result.payload.ok ? t('saved') : t('saveFailed'));
-    setSaving(false);
   }
 
   async function toggle(key: keyof ExtensionSettings, value: boolean) {
