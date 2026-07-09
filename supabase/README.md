@@ -5,12 +5,11 @@ bad migration in one tier can never touch another. See [Spec 06 — Environments
 
 | Tier | Project (suggested) | Used by |
 | --- | --- | --- |
-| test | `didiapply-test` | CI / preview deploys |
 | staging | `didiapply-staging` | staging deploy |
 | production | `didiapply-prod` | production deploy |
 
-Local development can either point at the `test` project or run the full local stack
-(`supabase start`).
+Local development can either point at the `staging` project or run the full local stack
+(`supabase start`). CI needs no real project — its e2e uses dummy public values.
 
 ## Migrations (single source of truth)
 
@@ -20,6 +19,7 @@ All schema changes live in [`migrations/`](migrations) and are applied **identic
 # One-time per machine
 npm i -g supabase            # or use: npx supabase <cmd>
 export SUPABASE_ACCESS_TOKEN=<personal-access-token>   # from Supabase dashboard
+export SUPABASE_DB_PASSWORD=<tier-db-password>          # set at project creation
 
 # Point at a tier's project, then push the migrations
 supabase link --project-ref <project-ref-for-the-tier>

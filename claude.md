@@ -36,7 +36,7 @@ The product has two clients that share one backend:
 - **Extension:** Chrome Manifest V3 (content script + background service worker + popup)
 - **Testing:** **Vitest** + @testing-library/react (unit) + **Playwright** (e2e) + v8 coverage — **≥85% coverage gate is mandatory and enforced** (see [Spec 05](docs/specs/05-testing-strategy.md))
 - **CI/CD:** **GitHub Actions** — [`ci.yml`](.github/workflows/ci.yml): parallel `static` (typecheck+lint) · `test` (85% gate) · `build` (once) jobs, then `e2e` reuses the build artifact (PRs + pushes to `main`); [`deploy.yml`](.github/workflows/deploy.yml): per-tier CD skeleton
-- **Environments:** `test` / `staging` / `production` tiers via a single **`APP_ENV`** switch; one **isolated Supabase project per tier** (see [Spec 06](docs/specs/06-environments.md))
+- **Environments:** **`staging`** / **`production`** tiers (+ local `development`) via a single **`APP_ENV`** switch; one **isolated Supabase project per deployed tier** (see [Spec 06](docs/specs/06-environments.md))
 
 > ### ⚠️ Testing mandate (read this)
 > The repo must stay at **≥85% test coverage**, and **every piece of business logic — existing and
@@ -118,7 +118,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 | 03 | [Extension Architecture](docs/specs/03-extension-architecture.md) | Popup ↔ background ↔ content script, typed messaging, storage toggle |
 | 04 | [Dashboard UI/UX](docs/specs/04-dashboard-ui-ux.md) | Kanban board with shadcn/ui, DnD state, dialogs, analytics |
 | 05 | [Testing Strategy](docs/specs/05-testing-strategy.md) | Vitest, coverage gate (**≥85%**), what's tested/excluded |
-| 06 | [Environments](docs/specs/06-environments.md) | test / staging / production across DB, app, extension; `APP_ENV`; CD |
+| 06 | [Environments](docs/specs/06-environments.md) | staging / production (+ local dev) across DB, app, extension; `APP_ENV`; CD |
 
 ---
 

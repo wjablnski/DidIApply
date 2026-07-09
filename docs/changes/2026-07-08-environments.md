@@ -1,4 +1,4 @@
-# 2026-07-08 — Multi-environment setup (test / staging / production)
+# 2026-07-08 — Multi-environment setup (staging / production)
 
 - **Type:** Platform / Configuration
 - **Branch:** `feat/multi-environment-setup` (stacks on the CI branch)
@@ -8,13 +8,13 @@
 
 ## What changed
 
-Introduced cleanly separated **test / staging / production** tiers across the database, web app, and
+Introduced cleanly separated **staging / production** tiers (plus local development) across the database, web app, and
 (future) extension, driven by a single canonical `APP_ENV` switch. Host-agnostic per the current
 "deploy target undecided" decision. Full design: [Spec 06 — Environments](../specs/06-environments.md).
 
 ### Added — config
-- **`APP_ENV`** in [`src/lib/env.ts`](../../src/lib/env.ts): `getAppEnv()` (`development | test | staging
-  | production`) resolves `NEXT_PUBLIC_APP_ENV` → `APP_ENV` → default `development`, throws on an
+- **`APP_ENV`** in [`src/lib/env.ts`](../../src/lib/env.ts): `getAppEnv()` (`development | staging |
+  production`) resolves `NEXT_PUBLIC_APP_ENV` → `APP_ENV` → default `development`, throws on an
   unknown value; plus `isProduction()`. Unit-tested (85% gate maintained).
 - **`EnvBadge`** ([`src/components/shared/env-badge.tsx`](../../src/components/shared/env-badge.tsx)) —
   shows the tier in the dashboard header, renders nothing in production.
@@ -22,7 +22,7 @@ Introduced cleanly separated **test / staging / production** tiers across the da
 ### Env config stays local; other tiers live in CI/CD
 - **The repo keeps only local values.** `.env.example` (copied to `.env.local`) gains
   `APP_ENV`/`NEXT_PUBLIC_APP_ENV` and is the **only** env file committed — there are **no**
-  `.env.<tier>.example` files. test/staging/production values live in **GitHub Environment secrets**
+  `.env.<tier>.example` files. staging/production values live in **GitHub Environment secrets**
   and are injected at build/deploy time.
 - [`supabase/README.md`](../../supabase/README.md) — per-tier project isolation + migration workflow;
   `supabase/.gitignore` for CLI working files.
@@ -58,12 +58,13 @@ Introduced cleanly separated **test / staging / production** tiers across the da
 
 ## Follow-ups
 
-- Create the three Supabase projects; in each GitHub Environment (`staging` / `production`) add the
-  tier's secrets (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
-  `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`);
-  add a required reviewer on `production`.
+- Create the two Supabase projects (`didiapply-staging`, `didiapply-prod`); in each GitHub Environment
+  (`staging` / `production`) add the tier's secrets (`NEXT_PUBLIC_SUPABASE_URL`,
+  `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`,
+  `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`); add a required reviewer on
+  `production`. Full steps: [Spec 06 §9](../specs/06-environments.md#9-setup-steps).
 - Pick a deploy host and replace the `deploy` placeholder step.
-- Phase 5: extension build variants (`build:ext:test|staging|prod`).
+- Phase 5: extension build variants (`build:ext:staging|prod`).
 
 ---
 
