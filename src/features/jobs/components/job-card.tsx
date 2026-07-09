@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -77,16 +78,18 @@ export function JobCard({ job }: { job: Job }) {
                   {tCard('openDetails')}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuLabel>{tCard('moveTo')}</DropdownMenuLabel>
-                {JOB_STATUSES.map((status) => (
-                  <DropdownMenuItem
-                    key={status}
-                    disabled={status === job.status}
-                    onClick={() => move(job.id, status)}
-                  >
-                    {tStatus(status)}
-                  </DropdownMenuItem>
-                ))}
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>{tCard('moveTo')}</DropdownMenuLabel>
+                  {JOB_STATUSES.map((status) => (
+                    <DropdownMenuItem
+                      key={status}
+                      disabled={status === job.status}
+                      onClick={() => move(job.id, status)}
+                    >
+                      {tStatus(status)}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 {job.url ? (
                   <DropdownMenuItem
