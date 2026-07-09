@@ -26,7 +26,7 @@ written before the relevant spec here exists and is approved.**
 | --- | --- |
 | 01 — Database Schema | 🔵 Implemented (migration `0001_init.sql` + shared Zod types) |
 | 02 — Parse-Job API | 🟡 Revised draft (LLM → **deterministic** JSON-LD + adapters; route/heuristics live from Phase 3, new extraction strategy **implementation pending**) |
-| 03 — Extension Architecture | 🟢 Approved (build in Phase 5) |
+| 03 — Extension Architecture | 🔵 Implemented (MV3 popup + background + content + ghost overlay) |
 | 04 — Dashboard UI/UX | 🔵 Implemented (Kanban board, DnD, detail dialog, analytics) |
 | 05 — Testing Strategy | 🔵 Implemented (Vitest + 85% gate live) |
 | 06 — Internationalization | 🔵 Implemented (web app; extension in Phase 5) |
