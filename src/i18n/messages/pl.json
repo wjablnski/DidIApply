@@ -110,6 +110,19 @@
     "topReasons": "Najczęstsze sygnały ghostingu",
     "noReasons": "Brak sygnałów ghostingu."
   },
+  "popup": {
+    "signedInAs": "Zalogowano jako {email}",
+    "notSignedIn": "Nie zalogowano",
+    "openDashboard": "Otwórz panel",
+    "signIn": "Zaloguj się",
+    "saveJob": "Zapisz tę ofertę",
+    "saving": "Zapisywanie…",
+    "saved": "Zapisano na Twojej tablicy.",
+    "saveFailed": "Nie udało się zapisać oferty.",
+    "settingsTitle": "Ustawienia",
+    "showGhostIndicators": "Wskaźniki ghostingu na stronie",
+    "autoScan": "Automatyczne skanowanie ofert"
+  },
   "metadata": {
     "title": "DidIApply — Śledzenie aplikacji i wykrywanie ghostingu",
     "description": "Śledź każdą aplikację o pracę na tablicy Kanban i wykrywaj ogłoszenia widma / fałszywe."

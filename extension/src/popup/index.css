@@ -1,0 +1,2 @@
+/* Reuse the app's Tailwind v4 setup + shadcn design tokens (single source of truth). */
+@import '../../../src/app/globals.css';

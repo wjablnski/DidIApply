@@ -72,6 +72,12 @@ export async function POST(request: Request) {
       });
     } catch (err) {
       if (err instanceof ApiPipelineError) throw err; // unparseable after retry
+      // Log the real upstream cause (status/code) so it's diagnosable server-side;
+      // the client-facing message stays generic and secret-free.
+      const e = err as { status?: number; code?: string; message?: string };
+      console.error(
+        `[parse-job] extraction call failed: status=${e.status ?? '?'} code=${e.code ?? '?'} — ${e.message ?? String(err)}`,
+      );
       throw new ApiPipelineError('llm_upstream_error', 'The extraction service is unavailable.');
     }
     if (extraction.confidence < MIN_EXTRACTION_CONFIDENCE) {
