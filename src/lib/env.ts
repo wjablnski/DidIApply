@@ -6,6 +6,33 @@
  * key or the OpenAI key to any client bundle — those are read server-side only.
  */
 
+// --- Deployment tier (test / staging / production) --------------------------
+// The canonical environment switch. Do NOT overload NODE_ENV (it only knows
+// development/production/test). See docs/specs/06-environments.md.
+
+export const APP_ENVS = ['development', 'test', 'staging', 'production'] as const;
+export type AppEnv = (typeof APP_ENVS)[number];
+
+/**
+ * The current deployment tier. Reads `NEXT_PUBLIC_APP_ENV` (available on both
+ * server and client) first, then the server-only `APP_ENV`, defaulting to
+ * `development`. Throws if an explicit value is not a known tier.
+ */
+export function getAppEnv(): AppEnv {
+  const raw = process.env.NEXT_PUBLIC_APP_ENV ?? process.env.APP_ENV;
+  if (raw === undefined || raw === '') return 'development';
+  if (!(APP_ENVS as readonly string[]).includes(raw)) {
+    throw new Error(`Invalid APP_ENV "${raw}". Expected one of: ${APP_ENVS.join(', ')}.`);
+  }
+  return raw as AppEnv;
+}
+
+export function isProduction(): boolean {
+  return getAppEnv() === 'production';
+}
+
+// --- Supabase / OpenAI ------------------------------------------------------
+
 export interface SupabaseEnv {
   url: string;
   anonKey: string;

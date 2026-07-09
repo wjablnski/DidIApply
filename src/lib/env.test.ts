@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getOpenAIApiKey, getSupabaseEnv } from './env';
+import { getAppEnv, getOpenAIApiKey, getSupabaseEnv, isProduction } from './env';
 
 const SUPABASE_KEYS = ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY'] as const;
 
@@ -33,6 +33,51 @@ describe('getSupabaseEnv', () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://proj.supabase.co';
     delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     expect(() => getSupabaseEnv()).toThrow(/Missing Supabase env/);
+  });
+});
+
+describe('getAppEnv', () => {
+  const keys = ['NEXT_PUBLIC_APP_ENV', 'APP_ENV'] as const;
+  const original: Record<string, string | undefined> = {};
+
+  beforeEach(() => {
+    for (const key of keys) {
+      original[key] = process.env[key];
+      delete process.env[key];
+    }
+  });
+  afterEach(() => {
+    for (const key of keys) {
+      if (original[key] === undefined) delete process.env[key];
+      else process.env[key] = original[key];
+    }
+  });
+
+  it('defaults to development when unset', () => {
+    expect(getAppEnv()).toBe('development');
+    expect(isProduction()).toBe(false);
+  });
+
+  it('reads a valid tier', () => {
+    process.env.APP_ENV = 'staging';
+    expect(getAppEnv()).toBe('staging');
+  });
+
+  it('reports production', () => {
+    process.env.NEXT_PUBLIC_APP_ENV = 'production';
+    expect(getAppEnv()).toBe('production');
+    expect(isProduction()).toBe(true);
+  });
+
+  it('prefers NEXT_PUBLIC_APP_ENV over APP_ENV', () => {
+    process.env.NEXT_PUBLIC_APP_ENV = 'test';
+    process.env.APP_ENV = 'production';
+    expect(getAppEnv()).toBe('test');
+  });
+
+  it('throws on an invalid tier', () => {
+    process.env.APP_ENV = 'qa';
+    expect(() => getAppEnv()).toThrow(/Invalid APP_ENV/);
   });
 });
 

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { signOut } from '@/features/auth/actions';
 import { ModeToggle } from '@/components/shared/mode-toggle';
+import { EnvBadge } from '@/components/shared/env-badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -25,7 +26,10 @@ export default async function DashboardPage() {
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-6">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">DidIApply</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight">DidIApply</h1>
+            <EnvBadge />
+          </div>
           <p className="text-sm text-muted-foreground">Signed in as {user.email}</p>
         </div>
         <div className="flex items-center gap-2">
