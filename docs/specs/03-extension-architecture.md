@@ -168,7 +168,21 @@ The popup exposes a **shadcn/ui `Switch`** bound to `showGhostIndicators`:
 
 ---
 
-## 10. Acceptance Criteria
+## 10. Internationalization (i18n)
+
+Per [Spec 06 — Internationalization](06-internationalization.md), the extension is **Polish-first**
+and shares the web app's message tree rather than forking translations:
+
+- The popup (React + shadcn/ui) renders every string from the **shared `pl.json` / `en.json`
+  catalogs** via a `use-intl`-compatible provider — no duplicate copy, same namespaces.
+- Locale is read/written through **`chrome.storage.sync`** (mirroring the settings toggle above),
+  defaulting to `pl`; the injected Shadow-DOM ghost overlay reads the same value so in-page badges
+  match the user's language.
+- Adding a locale stays a JSON-plus-array change (Spec 06 §8) — no popup or content-script edits.
+
+---
+
+## 11. Acceptance Criteria
 
 - [ ] All messages flow through the typed `OutboundMessage`/`InboundMessage` unions — no `any`.
 - [ ] Content script is split into the modules in §2 (no single mega-file).
@@ -176,3 +190,4 @@ The popup exposes a **shadcn/ui `Switch`** bound to `showGhostIndicators`:
 - [ ] The extension makes **no** direct request to OpenAI; the only external POST is to `/api/parse-job`.
 - [ ] Popup is built entirely from **shadcn/ui** components (incl. `Switch`), dark/light compatible.
 - [ ] Settings persist across browser restarts via `chrome.storage.local`.
+- [ ] Popup strings come from the shared i18n catalogs (Polish default); no hardcoded UI literals.

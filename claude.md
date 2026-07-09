@@ -29,6 +29,7 @@ The product has two clients that share one backend:
 
 - **Framework:** Next.js (App Router) + TypeScript (strict)
 - **UI:** Tailwind CSS + **shadcn/ui** for **every** component (dashboard *and* extension popup). Dark/light mode mandatory.
+- **i18n:** **`next-intl`** — Polish (`pl`, **default**) + English (`en`), cookie-based (no URL prefix), type-safe messages. All user-facing copy lives in catalogs (see [Spec 06](docs/specs/06-internationalization.md))
 - **Database & Auth:** Supabase (Postgres + Row Level Security + Auth)
 - **LLM:** OpenAI structured outputs (server-side only — never called from the extension)
 - **Validation:** **Zod** on every API ingress/egress and every DB boundary
@@ -63,15 +64,18 @@ src/
 │   ├── (dashboard)/    # Protected app (Kanban lands Phase 4)
 │   └── api/parse-job/  # Extension ingress endpoint (Phase 3)
 ├── proxy.ts            # Next "proxy" (ex-middleware): session refresh + route guard
+├── i18n/               # next-intl request config + messages/{pl,en}.json (Spec 06)
+├── i18n.d.ts           # AppConfig augmentation → type-safe t() keys (off en.json)
 ├── components/
 │   ├── ui/             # Pristine shadcn/ui components (never hand-edited)
-│   └── shared/         # theme-provider, mode-toggle, layout/nav wrappers
+│   └── shared/         # theme-provider, mode-toggle, locale-toggle, layout/nav wrappers
 ├── features/           # Business domains (fat features, colocated *.test.ts)
 │   ├── auth/           # schema, server actions, login form
+│   ├── i18n/           # setLocale Server Action (cookie persistence)
 │   ├── jobs/           # Kanban, job CRUD, board helpers
 │   ├── ghostbuster/    # Ghost scoring rules + heuristics helpers
 │   └── analytics/      # Charts / stats
-├── lib/                # env.ts, supabase/{client,server,middleware}.ts, openai.ts, utils.ts
+├── lib/                # env.ts, i18n.ts (locale core), supabase/*, openai.ts, utils.ts
 └── types/              # Centralized TS types & shared Zod schemas (job, parse-job)
 
 supabase/migrations/    # SQL migrations (0001_init.sql = Spec 01)
@@ -116,6 +120,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 | 03 | [Extension Architecture](docs/specs/03-extension-architecture.md) | Popup ↔ background ↔ content script, typed messaging, storage toggle |
 | 04 | [Dashboard UI/UX](docs/specs/04-dashboard-ui-ux.md) | Kanban board with shadcn/ui, DnD state, dialogs, analytics |
 | 05 | [Testing Strategy](docs/specs/05-testing-strategy.md) | Vitest, coverage gate (**≥85%**), what's tested/excluded |
+| 06 | [Internationalization](docs/specs/06-internationalization.md) | Polish-default / English i18n, `next-intl`, cookie locale, catalogs, switcher |
 
 ---
 
@@ -125,6 +130,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 
 | Date | Change | Document |
 | --- | --- | --- |
+| 2026-07-09 | Internationalization — `next-intl`, Polish-default / English, cookie locale + switcher (Spec 06) | [2026-07-09-internationalization.md](docs/changes/2026-07-09-internationalization.md) |
 | 2026-07-08 | Tooling — GitHub Actions CI, Playwright e2e, and project skills (`.claude/skills/`) | [2026-07-08-ci-and-skills.md](docs/changes/2026-07-08-ci-and-skills.md) |
 | 2026-07-08 | Phase 2 — Foundation: Next.js + Supabase + shadcn/ui scaffold, auth, DB migration, Vitest 85% gate | [2026-07-08-phase-2-foundation.md](docs/changes/2026-07-08-phase-2-foundation.md) |
 | 2026-07-08 | Phase 1 — Initial SDD bootstrap: registry + 4 core specs | [2026-07-08-initial-specs.md](docs/changes/2026-07-08-initial-specs.md) |
