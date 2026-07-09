@@ -3,7 +3,7 @@
  *
  * Getters throw only when CALLED (i.e. at request time), never at module import,
  * so `next build` succeeds without secrets present. Never expose the service-role
- * key or the OpenAI key to any client bundle — those are read server-side only.
+ * key to any client bundle — it is read server-side only.
  */
 
 export interface SupabaseEnv {
@@ -22,13 +22,3 @@ export function getSupabaseEnv(): SupabaseEnv {
   return { url, anonKey };
 }
 
-export function getOpenAIApiKey(): string {
-  const key = process.env.OPENAI_API_KEY;
-  if (!key) {
-    throw new Error('Missing OPENAI_API_KEY (server-side only, see .env.example).');
-  }
-  return key;
-}
-
-/** Model id used for parse-job structured output; overridable via env. */
-export const OPENAI_MODEL = process.env.OPENAI_MODEL ?? 'gpt-4o-mini';

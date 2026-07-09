@@ -11,7 +11,7 @@
 
 A Manifest V3 Chrome Extension that lets a user, from any job posting page:
 
-1. **Capture** the posting and send it to `/api/parse-job` (never to OpenAI directly).
+1. **Capture** the posting (deterministic client-side extraction) and send the structured draft to `/api/parse-job` — never to any third-party service.
 2. **Save** the parsed job to their DidIApply account.
 3. See a **subtle in-page "ghost" overlay** next to the title when a posting is `high_risk`.
 4. **Toggle** those in-page indicators on/off from the popup — persisted in `chrome.storage.local`.
@@ -33,12 +33,23 @@ The extension is deliberately **decomposed** into small modules; no monolithic c
 
 ```
 content/
-├── index.ts          # thin orchestrator: wire events, subscribe to messages
-├── domScanner.ts     # find job title node, extract rawText/signals, strip noise
+├── content-script.ts # thin orchestrator: build a structured draft, scan signals, wire messages
+├── extractors/       # deterministic extraction (Spec 02 §5) — no LLM
+│   ├── extract.ts    #   orchestrator: Tier 1 JSON-LD → Tier 2 adapter → ExtractedJobDraft
+│   ├── jsonLd.ts     #   schema.org JobPosting JSON-LD mapper
+│   ├── dom.ts        #   shared adapter helpers (selectors, salary text)
+│   └── adapters/     #   per-site adapters (justjoin.it, pracuj.pl) + hostname registry
+├── domScanner.ts     # locate the job-title node + scrape ghost signals (posted date, applicants)
 ├── badgeInjector.ts  # inject / update / remove the ghost overlay element
 ├── overlayState.ts   # track injected nodes so they can be fully removed
 └── styles.ts         # scoped CSS for the injected badge (Shadow DOM)
 ```
+
+> **Extraction is client-side and deterministic (Spec 02, deterministic revision).** The content
+> script builds a structured **`ExtractedJobDraft`** on the page — Tier 1 schema.org `JobPosting`
+> JSON-LD, then a Tier 2 per-site adapter — and sends *that* (plus scraped `signals`) as the
+> `ParseJobRequest`. It no longer ships raw page text/HTML. If neither tier yields a `title` **and**
+> `company`, the content script does not offer to save (replies `ERROR`).
 
 ---
 
@@ -84,7 +95,7 @@ Popup ── CAPTURE_ACTIVE_PAGE ──▶ Background
                                Content(domScanner) ── PAGE_CAPTURED ──▶ Background
                                                                          │ fetch POST /api/parse-job
                                                                          ▼
-                                                                     Next.js API (LLM + ghost)
+                                                                     Next.js API (validate draft + ghost)
                                                                          │
                                Background ◀── ParseJobResponse ─────────┘
                                    │ SAVE_RESULT
@@ -144,11 +155,12 @@ The popup exposes a **shadcn/ui `Switch`** bound to `showGhostIndicators`:
 
 ## 8. Security Model
 
-- **No secrets in the extension.** No OpenAI key, no Supabase service-role key — ever.
+- **No secrets in the extension.** No Supabase service-role key — ever. (There is no LLM/OpenAI key
+  anywhere in the product; extraction is deterministic and local.)
 - The extension authenticates to the API using the **user's Supabase session**; `/api/parse-job`
-  does the privileged LLM + DB work server-side (see [Spec 02 §3](02-api-parse-job.md#3-authentication)).
+  does the privileged DB work server-side (see [Spec 02 §3](02-api-parse-job.md#3-authentication)).
 - `host_permissions` are scoped; `content_security_policy` forbids remote code.
-- The content script sends only the **minimum** page content needed and pre-strips `<script>`/`<style>`.
+- The content script sends only the **structured draft fields** (never the raw page body).
 
 ---
 
@@ -187,7 +199,7 @@ and shares the web app's message tree rather than forking translations:
 - [ ] All messages flow through the typed `OutboundMessage`/`InboundMessage` unions — no `any`.
 - [ ] Content script is split into the modules in §2 (no single mega-file).
 - [ ] Toggling `showGhostIndicators` off removes **all** injected nodes immediately from every tab.
-- [ ] The extension makes **no** direct request to OpenAI; the only external POST is to `/api/parse-job`.
+- [ ] The extension makes **no** request to any third-party service; the only external POST is to `/api/parse-job`.
 - [ ] Popup is built entirely from **shadcn/ui** components (incl. `Switch`), dark/light compatible.
 - [ ] Settings persist across browser restarts via `chrome.storage.local`.
 - [ ] Popup strings come from the shared i18n catalogs (Polish default); no hardcoded UI literals.

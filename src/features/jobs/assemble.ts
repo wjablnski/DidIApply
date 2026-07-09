@@ -1,18 +1,16 @@
 /**
- * Assemble the parsed job payload (Spec 02 §6, step "merge → score/band").
+ * Assemble the parsed job payload (Spec 02 §6, "score/band" step).
  *
- * Pure: merge deterministic heuristic reasons with the LLM's prose signals,
- * compute the ghost score/band, and shape the response payload + DB insert.
- * No I/O — the route does the OpenAI and Supabase calls around this.
+ * Pure: score the deterministic heuristic reasons, shape the response payload +
+ * DB insert, and derive non-fatal warnings. No I/O — the route does the Supabase
+ * calls around this. Extraction already happened client-side (the draft is the
+ * input); there is no LLM.
  */
 
 import type { GhostReason } from '@/types/job';
-import type { ParsedJobPayload } from '@/types/parse-job';
-import { GHOST_RULES, reasonFromCode, summarizeGhost, type GhostSummary } from '@/features/ghostbuster/rules';
+import type { ExtractedJobDraft, ExtractorKind, ParsedJobPayload } from '@/types/parse-job';
+import { summarizeGhost, type GhostSummary } from '@/features/ghostbuster/rules';
 import { dedupeReasons } from '@/features/ghostbuster/heuristics';
-import type { LlmJobExtraction } from './extraction';
-
-const NOTE_MAX = 100;
 
 function isHttpUrl(url: string | null): url is string {
   if (!url) return false;
@@ -24,17 +22,24 @@ function isHttpUrl(url: string | null): url is string {
   }
 }
 
-/** Turn the LLM's ghost signals into canonical reasons, folding notes into the label. */
-export function llmReasons(extraction: LlmJobExtraction): GhostReason[] {
-  return extraction.ghost_signals.map((signal) => {
-    const note = signal.note.trim().slice(0, NOTE_MAX);
-    const label = note ? `${GHOST_RULES[signal.code].label} — ${note}` : undefined;
-    return reasonFromCode(signal.code, label ? { label } : {});
-  });
+/** Non-fatal notes about extraction gaps, surfaced in the dashboard. */
+export function draftWarnings(extracted: ExtractedJobDraft, extractor: ExtractorKind): string[] {
+  const warnings: string[] = [];
+  if (extractor === 'adapter') {
+    warnings.push('Structured data (JSON-LD) unavailable; used a site adapter.');
+  }
+  if (extracted.salary_min === null && extracted.salary_max === null) {
+    warnings.push('No salary found in the posting.');
+  }
+  if (!extracted.description || !extracted.description.trim()) {
+    warnings.push('No description extracted.');
+  }
+  return warnings;
 }
 
 export interface AssembleInput {
-  extraction: LlmJobExtraction;
+  extracted: ExtractedJobDraft;
+  extractor: ExtractorKind;
   heuristicReasons: GhostReason[];
   sourceUrl: string;
 }
@@ -43,24 +48,24 @@ export interface AssembledJob {
   /** Draft payload (no id/user_id/timestamps until persisted). */
   payload: ParsedJobPayload;
   ghost: GhostSummary;
-  parsing: { confidence: number; warnings: string[] };
+  warnings: string[];
 }
 
-/** Merge reasons, score, and build the draft `ParsedJobPayload` + parsing metadata. */
+/** Score reasons and build the draft `ParsedJobPayload` + warnings. */
 export function assembleParsedJob(input: AssembleInput): AssembledJob {
-  const reasons = dedupeReasons(input.heuristicReasons, llmReasons(input.extraction));
+  const reasons = dedupeReasons(input.heuristicReasons);
   const ghost = summarizeGhost(reasons);
-  const url = isHttpUrl(input.extraction.url) ? input.extraction.url : input.sourceUrl;
+  const url = isHttpUrl(input.extracted.url) ? input.extracted.url : input.sourceUrl;
 
   const payload: ParsedJobPayload = {
-    title: input.extraction.title,
-    company: input.extraction.company,
-    salary_min: input.extraction.salary_min,
-    salary_max: input.extraction.salary_max,
-    currency: input.extraction.currency,
-    work_mode: input.extraction.work_mode,
-    contract_type: input.extraction.contract_type,
-    description: input.extraction.description,
+    title: input.extracted.title,
+    company: input.extracted.company,
+    salary_min: input.extracted.salary_min,
+    salary_max: input.extracted.salary_max,
+    currency: input.extracted.currency,
+    work_mode: input.extracted.work_mode,
+    contract_type: input.extracted.contract_type,
+    description: input.extracted.description,
     status: 'saved',
     url,
     ghost_score: ghost.score,
@@ -68,11 +73,7 @@ export function assembleParsedJob(input: AssembleInput): AssembledJob {
     source_url: input.sourceUrl,
   };
 
-  return {
-    payload,
-    ghost,
-    parsing: { confidence: input.extraction.confidence, warnings: input.extraction.warnings },
-  };
+  return { payload, ghost, warnings: draftWarnings(input.extracted, input.extractor) };
 }
 
 /** Shape a draft payload into a `public.jobs` insert row scoped to the user. */

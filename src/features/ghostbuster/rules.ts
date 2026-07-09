@@ -9,6 +9,7 @@ import type { z } from 'zod';
 
 export const GHOST_RULE_CODES = [
   'stale_posting',
+  'expired_posting',
   'reposted_frequently',
   'high_applicant_count',
   'no_salary_disclosed',
@@ -22,23 +23,25 @@ export type GhostRuleCode = (typeof GHOST_RULE_CODES)[number];
 
 type Severity = z.infer<typeof GhostSeverity>;
 
+/** All signals are now deterministic: `date` (real JSON-LD dates), `text` (keyword/length checks on the description), or other `heuristic`. */
 export interface GhostRuleDef {
   code: GhostRuleCode;
   label: string;
   weight: number;
   severity: Severity;
-  source: 'heuristic' | 'llm' | 'hybrid';
+  source: 'heuristic' | 'text' | 'date';
 }
 
 export const GHOST_RULES: Record<GhostRuleCode, GhostRuleDef> = {
-  stale_posting: { code: 'stale_posting', label: 'Posted over 30 days ago', weight: 20, severity: 'medium', source: 'heuristic' },
-  reposted_frequently: { code: 'reposted_frequently', label: 'Reposted repeatedly', weight: 25, severity: 'high', source: 'hybrid' },
+  stale_posting: { code: 'stale_posting', label: 'Posted over 30 days ago', weight: 20, severity: 'medium', source: 'date' },
+  expired_posting: { code: 'expired_posting', label: 'Posting has expired', weight: 25, severity: 'high', source: 'date' },
+  reposted_frequently: { code: 'reposted_frequently', label: 'Reposted repeatedly', weight: 25, severity: 'high', source: 'heuristic' },
   high_applicant_count: { code: 'high_applicant_count', label: 'Unusually high applicant count', weight: 10, severity: 'low', source: 'heuristic' },
   no_salary_disclosed: { code: 'no_salary_disclosed', label: 'No salary disclosed', weight: 8, severity: 'low', source: 'heuristic' },
-  vague_description: { code: 'vague_description', label: 'Vague, boilerplate description', weight: 15, severity: 'medium', source: 'llm' },
-  evergreen_language: { code: 'evergreen_language', label: 'Evergreen "always hiring" language', weight: 20, severity: 'high', source: 'llm' },
-  data_harvest_signals: { code: 'data_harvest_signals', label: 'Possible data-harvesting signals', weight: 22, severity: 'high', source: 'llm' },
-  mismatched_company: { code: 'mismatched_company', label: 'Title/company/domain mismatch', weight: 12, severity: 'medium', source: 'hybrid' },
+  vague_description: { code: 'vague_description', label: 'Vague, boilerplate description', weight: 15, severity: 'medium', source: 'text' },
+  evergreen_language: { code: 'evergreen_language', label: 'Evergreen "always hiring" language', weight: 20, severity: 'high', source: 'text' },
+  data_harvest_signals: { code: 'data_harvest_signals', label: 'Possible data-harvesting signals', weight: 22, severity: 'high', source: 'text' },
+  mismatched_company: { code: 'mismatched_company', label: 'Title/company/domain mismatch', weight: 12, severity: 'medium', source: 'heuristic' },
 };
 
 /** Clamp a raw score into the valid 0–100 integer range. */

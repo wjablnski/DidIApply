@@ -10,7 +10,6 @@ describe('statusForCode', () => {
     ['duplicate_job', 409],
     ['unparseable_content', 422],
     ['rate_limited', 429],
-    ['llm_upstream_error', 502],
     ['internal_error', 500],
   ])('maps %s → %i', (code, status) => {
     expect(statusForCode(code)).toBe(status);

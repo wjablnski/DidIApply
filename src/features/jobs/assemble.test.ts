@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { GHOST_RULES, reasonFromCode, summarizeGhost } from '@/features/ghostbuster/rules';
-import type { LlmJobExtraction } from './extraction';
-import { assembleParsedJob, llmReasons, toJobInsert } from './assemble';
+import type { ExtractedJobDraft } from '@/types/parse-job';
+import { reasonFromCode, summarizeGhost } from '@/features/ghostbuster/rules';
+import { assembleParsedJob, draftWarnings, toJobInsert } from './assemble';
 
-function extraction(overrides: Partial<LlmJobExtraction> = {}): LlmJobExtraction {
+function draft(overrides: Partial<ExtractedJobDraft> = {}): ExtractedJobDraft {
   return {
     title: 'Engineer',
     company: 'Acme',
@@ -15,50 +15,52 @@ function extraction(overrides: Partial<LlmJobExtraction> = {}): LlmJobExtraction
     contract_type: 'full_time',
     description: 'Build things.',
     url: 'https://acme.example/jobs/1',
-    confidence: 0.8,
-    warnings: ['salary inferred'],
-    ghost_signals: [],
+    postedAt: null,
+    validThrough: null,
     ...overrides,
   };
 }
 
-describe('llmReasons', () => {
-  it('maps signals to canonical reasons and folds the note into the label', () => {
-    const reasons = llmReasons(extraction({ ghost_signals: [{ code: 'vague_description', note: 'no duties' }] }));
-    expect(reasons[0].code).toBe('vague_description');
-    expect(reasons[0].label).toBe(`${GHOST_RULES.vague_description.label} — no duties`);
+describe('draftWarnings', () => {
+  it('notes the adapter fallback, missing salary, and missing description', () => {
+    const warnings = draftWarnings(
+      draft({ salary_min: null, salary_max: null, description: null }),
+      'adapter',
+    );
+    expect(warnings).toEqual([
+      'Structured data (JSON-LD) unavailable; used a site adapter.',
+      'No salary found in the posting.',
+      'No description extracted.',
+    ]);
   });
 
-  it('uses the default label when the note is blank', () => {
-    const reasons = llmReasons(extraction({ ghost_signals: [{ code: 'evergreen_language', note: '  ' }] }));
-    expect(reasons[0].label).toBe(GHOST_RULES.evergreen_language.label);
+  it('is empty for a complete JSON-LD draft', () => {
+    expect(draftWarnings(draft({ salary_min: 100 }), 'json-ld')).toEqual([]);
   });
 });
 
 describe('assembleParsedJob', () => {
-  it('merges heuristic + LLM reasons and scores them', () => {
-    const heuristicReasons = [reasonFromCode('no_salary_disclosed')];
-    const ext = extraction({ ghost_signals: [{ code: 'evergreen_language', note: 'always hiring' }] });
+  it('scores the heuristic reasons and shapes the payload', () => {
+    const heuristicReasons = [reasonFromCode('no_salary_disclosed'), reasonFromCode('vague_description')];
     const { payload, ghost } = assembleParsedJob({
-      extraction: ext,
+      extracted: draft(),
+      extractor: 'json-ld',
       heuristicReasons,
       sourceUrl: 'https://acme.example/jobs/1',
     });
 
-    const expected = summarizeGhost([
-      reasonFromCode('no_salary_disclosed'),
-      reasonFromCode('evergreen_language'),
-    ]);
+    const expected = summarizeGhost(heuristicReasons);
     expect(ghost.score).toBe(expected.score);
     expect(payload.ghost_score).toBe(expected.score);
-    expect(payload.ghost_reasons.map((r) => r.code)).toEqual(['no_salary_disclosed', 'evergreen_language']);
+    expect(payload.ghost_reasons.map((r) => r.code)).toEqual(['no_salary_disclosed', 'vague_description']);
     expect(payload.status).toBe('saved');
     expect(payload.source_url).toBe('https://acme.example/jobs/1');
   });
 
   it('keeps a valid extracted url', () => {
     const { payload } = assembleParsedJob({
-      extraction: extraction({ url: 'https://acme.example/jobs/1' }),
+      extracted: draft({ url: 'https://acme.example/jobs/1' }),
+      extractor: 'json-ld',
       heuristicReasons: [],
       sourceUrl: 'https://board.example/x',
     });
@@ -68,7 +70,8 @@ describe('assembleParsedJob', () => {
   it('falls back to the source url when the extracted url is invalid or null', () => {
     for (const url of [null, 'not-a-url', 'ftp://nope']) {
       const { payload } = assembleParsedJob({
-        extraction: extraction({ url }),
+        extracted: draft({ url }),
+        extractor: 'adapter',
         heuristicReasons: [],
         sourceUrl: 'https://board.example/x',
       });
@@ -76,20 +79,22 @@ describe('assembleParsedJob', () => {
     }
   });
 
-  it('passes confidence and warnings through to parsing metadata', () => {
-    const { parsing } = assembleParsedJob({
-      extraction: extraction({ confidence: 0.42, warnings: ['a', 'b'] }),
+  it('returns warnings alongside the payload', () => {
+    const { warnings } = assembleParsedJob({
+      extracted: draft({ salary_min: null, salary_max: null }),
+      extractor: 'adapter',
       heuristicReasons: [],
       sourceUrl: 'https://x.example',
     });
-    expect(parsing).toEqual({ confidence: 0.42, warnings: ['a', 'b'] });
+    expect(warnings).toContain('No salary found in the posting.');
   });
 });
 
 describe('toJobInsert', () => {
   it('adds the user id and maps all persisted columns', () => {
     const { payload } = assembleParsedJob({
-      extraction: extraction({ salary_min: 100, salary_max: 200, currency: 'USD' }),
+      extracted: draft({ salary_min: 100, salary_max: 200, currency: 'USD' }),
+      extractor: 'json-ld',
       heuristicReasons: [],
       sourceUrl: 'https://x.example',
     });
