@@ -151,6 +151,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 - **Phase 4 — Dashboard** ✅: Kanban board, drag-and-drop, job detail dialog, analytics.
 - **Phase 5 — Extension** ✅: MV3 popup/background/content + Shadow-DOM ghost overlay + settings toggle.
 - **Phase 6 — Analytics & polish** *(next)*: Ghost analytics, dark/light QA, hardening.
+- **Phase 7 — One-click / auto-capture** *(planned)*: the extension should **automatically capture and save the posting when the user clicks "Apply"** (or an equivalent action button) on the job page — no popup step. The content script detects the apply/submit control (per-site adapters already know each board's DOM), runs the existing deterministic extraction, and fires `SAVE_JOB` on click. Needs a companion [Spec 03](docs/specs/03-extension-architecture.md) section (apply-button detection + a consent/settings toggle so capture is opt-in) before implementation, per SDD.
 
 ---
 
