@@ -3,12 +3,26 @@ import { describe, expect, it, vi } from 'vitest';
 import { callParseJob } from './api';
 import type { ParseJobRequest } from '@/types/parse-job';
 
-const request = {
-  rawText: 'Engineer at Acme',
+const request: ParseJobRequest = {
+  extracted: {
+    title: 'Engineer',
+    company: 'Acme',
+    salary_min: null,
+    salary_max: null,
+    currency: null,
+    work_mode: null,
+    contract_type: null,
+    description: null,
+    url: null,
+    postedAt: null,
+    validThrough: null,
+  },
+  extractor: 'json-ld',
+  completeness: 0.5,
   sourceUrl: 'https://x.example/1',
   capturedAt: '2026-07-09T00:00:00.000Z',
   persist: false,
-} as ParseJobRequest;
+};
 
 function response(init: { ok: boolean; status: number; body: unknown }) {
   return {

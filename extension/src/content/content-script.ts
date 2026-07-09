@@ -7,6 +7,7 @@
 import type { GhostBand, GhostReason } from '@/types/job';
 import type { ParseJobRequest } from '@/types/parse-job';
 import { findTitleElement, scanPage } from './domScanner';
+import { extract } from './extractors/extract';
 import { injectOverlay, removeAllOverlays } from './badgeInjector';
 import { OverlayRegistry } from './overlayState';
 import { shouldInject } from './styles';
@@ -17,10 +18,18 @@ import { getSettings } from '../shared/settings-store';
 const registry = new OverlayRegistry();
 let lastResult: { score: number; band: GhostBand; reasons: GhostReason[] } | null = null;
 
-function buildRequest(): ParseJobRequest {
+/**
+ * Deterministically extract a structured draft (JSON-LD → adapter) and pair it
+ * with the scraped signals. null when the page yields no usable posting.
+ */
+function buildRequest(): ParseJobRequest | null {
+  const result = extract(document, location.href);
+  if (!result) return null;
   const scan = scanPage(document);
   return {
-    rawText: scan.rawText,
+    extracted: result.draft,
+    extractor: result.extractor,
+    completeness: result.completeness,
     sourceUrl: location.href,
     pageTitle: scan.pageTitle,
     capturedAt: new Date().toISOString(),
@@ -42,7 +51,7 @@ async function passiveScan(): Promise<void> {
   const settings = await getSettings();
   if (!settings.autoScan) return;
   const request = buildRequest();
-  if (!request.rawText) return;
+  if (!request) return;
   const reply = await sendMessage({ type: 'PARSE_JOB', payload: request });
   if (reply.type !== 'PARSE_RESULT') return;
   lastResult = {
@@ -55,7 +64,12 @@ async function passiveScan(): Promise<void> {
 
 chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
   if (isOutboundMessage(message) && message.type === 'CAPTURE_ACTIVE_PAGE') {
-    sendResponse({ type: 'PAGE_CAPTURED', payload: buildRequest() });
+    const request = buildRequest();
+    sendResponse(
+      request
+        ? { type: 'PAGE_CAPTURED', payload: request }
+        : { type: 'ERROR', payload: { code: 'no_posting', message: 'Could not read a job posting on this page.' } },
+    );
     return true;
   }
   if (isInboundMessage(message) && message.type === 'SETTINGS_CHANGED') {

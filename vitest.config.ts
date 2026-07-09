@@ -38,7 +38,6 @@ export default defineConfig({
         '**/*.tsx', // view layer (components/popup) — excluded per Spec 05; logic lives in *.ts
         '**/index.ts', // barrels (chrome glue)
         'src/lib/supabase/**',
-        'src/lib/openai.ts',
         'src/features/**/actions.ts',
         'extension/src/background/service-worker.ts', // MV3 SW entry orchestrator (chrome glue)
         'extension/src/content/content-script.ts', // content entry orchestrator (chrome glue)

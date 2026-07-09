@@ -3,67 +3,87 @@ import { describe, expect, it } from 'vitest';
 import {
   ApiError,
   ApiErrorCode,
-  ExtractedJob,
+  ExtractedJobDraft,
   ParseJobRequest,
   ParseJobResponse,
   ParsedJobPayload,
 } from './parse-job';
 
+const validDraft = {
+  title: 'Dev',
+  company: 'Acme',
+  salary_min: null,
+  salary_max: null,
+  currency: null,
+  work_mode: null,
+  contract_type: null,
+  description: null,
+  url: null,
+  postedAt: null,
+  validThrough: null,
+};
+
+describe('ExtractedJobDraft', () => {
+  it('parses a draft with nullable fields', () => {
+    expect(ExtractedJobDraft.parse(validDraft).title).toBe('Dev');
+  });
+
+  it('requires a non-empty title and company', () => {
+    expect(ExtractedJobDraft.safeParse({ ...validDraft, title: '' }).success).toBe(false);
+    expect(ExtractedJobDraft.safeParse({ ...validDraft, company: '' }).success).toBe(false);
+  });
+
+  it('accepts ISO dates for postedAt / validThrough', () => {
+    const parsed = ExtractedJobDraft.parse({
+      ...validDraft,
+      postedAt: '2026-06-01T00:00:00.000Z',
+      validThrough: '2026-08-01T00:00:00.000Z',
+    });
+    expect(parsed.postedAt).toBe('2026-06-01T00:00:00.000Z');
+  });
+});
+
 describe('ParseJobRequest', () => {
   const base = {
+    extracted: validDraft,
+    extractor: 'json-ld' as const,
+    completeness: 0.5,
     sourceUrl: 'https://boards.example.com/job/9',
     capturedAt: '2026-07-08T12:00:00.000Z',
   };
 
-  it('accepts a request with rawText and defaults persist to true', () => {
-    const parsed = ParseJobRequest.parse({ ...base, rawText: 'Job description here' });
-    expect(parsed.persist).toBe(true);
+  it('accepts a well-formed request and defaults persist to true', () => {
+    expect(ParseJobRequest.parse(base).persist).toBe(true);
   });
 
-  it('accepts a request with rawHtml only', () => {
-    expect(ParseJobRequest.safeParse({ ...base, rawHtml: '<div>job</div>' }).success).toBe(true);
+  it('rejects a request without an extracted draft', () => {
+    const { extracted, ...withoutDraft } = base;
+    void extracted;
+    expect(ParseJobRequest.safeParse(withoutDraft).success).toBe(false);
   });
 
-  it('rejects when neither rawText nor rawHtml is present', () => {
-    expect(ParseJobRequest.safeParse({ ...base }).success).toBe(false);
+  it('rejects an unknown extractor kind', () => {
+    expect(ParseJobRequest.safeParse({ ...base, extractor: 'llm' }).success).toBe(false);
+  });
+
+  it('rejects completeness outside 0..1', () => {
+    expect(ParseJobRequest.safeParse({ ...base, completeness: 1.5 }).success).toBe(false);
   });
 
   it('rejects an invalid sourceUrl', () => {
-    expect(
-      ParseJobRequest.safeParse({ ...base, rawText: 'x', sourceUrl: 'not-a-url' }).success,
-    ).toBe(false);
+    expect(ParseJobRequest.safeParse({ ...base, sourceUrl: 'not-a-url' }).success).toBe(false);
   });
 
   it('rejects an invalid capturedAt datetime', () => {
-    expect(
-      ParseJobRequest.safeParse({ ...base, rawText: 'x', capturedAt: 'yesterday' }).success,
-    ).toBe(false);
+    expect(ParseJobRequest.safeParse({ ...base, capturedAt: 'yesterday' }).success).toBe(false);
   });
 
   it('accepts optional signals', () => {
     const parsed = ParseJobRequest.parse({
       ...base,
-      rawText: 'x',
       signals: { postedDateText: 'Posted 45 days ago', repostHint: true },
     });
     expect(parsed.signals?.repostHint).toBe(true);
-  });
-});
-
-describe('ExtractedJob', () => {
-  it('parses an extraction with nullable fields', () => {
-    const parsed = ExtractedJob.parse({
-      title: 'Dev',
-      company: 'Acme',
-      salary_min: null,
-      salary_max: null,
-      currency: null,
-      work_mode: null,
-      contract_type: null,
-      description: null,
-      url: null,
-    });
-    expect(parsed.title).toBe('Dev');
   });
 });
 
@@ -99,42 +119,26 @@ describe('ParsedJobPayload', () => {
 });
 
 describe('ParseJobResponse', () => {
-  it('parses a full response', () => {
+  it('parses a full response with the deterministic parsing metadata', () => {
     const response = {
-      job: {
-        title: 'Dev',
-        company: 'Acme',
-        salary_min: null,
-        salary_max: null,
-        currency: null,
-        work_mode: null,
-        contract_type: null,
-        description: null,
-        status: 'saved',
-        url: null,
-        ghost_score: 65,
-        ghost_reasons: [
-          { code: 'evergreen_language', label: 'Always hiring', weight: 20, severity: 'high' },
-        ],
-        source_url: null,
-      },
-      parsing: { model: 'gpt-4o-mini', confidence: 0.9, warnings: [] },
+      job: { ...validDraft, status: 'saved', ghost_score: 65, ghost_reasons: [], source_url: null },
+      parsing: { extractor: 'adapter', completeness: 0.6, warnings: ['No salary found in the posting.'] },
       ghost: {
         score: 65,
         band: 'high_risk',
-        reasons: [
-          { code: 'evergreen_language', label: 'Always hiring', weight: 20, severity: 'high' },
-        ],
+        reasons: [{ code: 'evergreen_language', label: 'Always hiring', weight: 20, severity: 'high' }],
       },
     };
-    expect(ParseJobResponse.parse(response).ghost.band).toBe('high_risk');
+    const parsed = ParseJobResponse.parse(response);
+    expect(parsed.ghost.band).toBe('high_risk');
+    expect(parsed.parsing.extractor).toBe('adapter');
   });
 });
 
 describe('ApiError', () => {
-  it('validates known error codes', () => {
+  it('validates known error codes and rejects the removed llm code', () => {
     expect(ApiErrorCode.parse('rate_limited')).toBe('rate_limited');
-    expect(ApiErrorCode.safeParse('teapot').success).toBe(false);
+    expect(ApiErrorCode.safeParse('llm_upstream_error').success).toBe(false);
   });
 
   it('validates the error envelope', () => {

@@ -1,20 +1,18 @@
 import { NextResponse } from 'next/server';
 
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { getOpenAIClient } from '@/lib/openai';
-import { OPENAI_MODEL } from '@/lib/env';
 import { ParseJobRequest, ParseJobResponse, type ApiErrorCode } from '@/types/parse-job';
 import { ApiPipelineError, errorBody, statusForCode } from '@/features/jobs/lib/api-error';
-import { resolveContent } from '@/features/jobs/lib/content';
 import { perMinuteLimiter } from '@/features/jobs/lib/rate-limit';
 import { runHeuristics } from '@/features/ghostbuster/heuristics';
-import { MIN_EXTRACTION_CONFIDENCE, runExtraction, type ChatClient } from '@/features/jobs/extraction';
 import { assembleParsedJob, toJobInsert } from '@/features/jobs/assemble';
 
 /**
- * POST /api/parse-job — Spec 02. Thin orchestration: every step below is a pure,
- * unit-tested function from `features/**`; this handler only wires them to the
- * session, the (server-only) OpenAI client, and the RLS-scoped DB write.
+ * POST /api/parse-job — Spec 02 (deterministic). Thin orchestration: the
+ * extension already extracted a structured draft (JSON-LD → adapter); this
+ * handler only validates it, scores it with the pure heuristics from
+ * `features/**`, and writes it through the RLS-scoped session. No LLM, no
+ * outbound network call.
  */
 
 const PARSES_PER_MINUTE = 10;
@@ -54,45 +52,26 @@ export async function POST(request: Request) {
   }
 
   try {
-    // 4. Normalize content for the LLM.
-    const content = resolveContent(req);
-    if (!content) {
-      throw new ApiPipelineError('unparseable_content', 'No readable content in the request.');
+    // 4. Require the meaningful fields (the extension gates on these too).
+    const { extracted } = req;
+    if (!extracted.title.trim() || !extracted.company.trim()) {
+      throw new ApiPipelineError('unparseable_content', 'Could not read a job posting from the page.');
     }
 
-    // 5. LLM structured extraction (validated + retried inside runExtraction).
-    const openai = getOpenAIClient();
-    let extraction;
-    try {
-      extraction = await runExtraction(openai as unknown as ChatClient, {
-        content,
-        sourceUrl: req.sourceUrl,
-        pageTitle: req.pageTitle,
-        signals: req.signals,
-      });
-    } catch (err) {
-      if (err instanceof ApiPipelineError) throw err; // unparseable after retry
-      // Log the real upstream cause (status/code) so it's diagnosable server-side;
-      // the client-facing message stays generic and secret-free.
-      const e = err as { status?: number; code?: string; message?: string };
-      console.error(
-        `[parse-job] extraction call failed: status=${e.status ?? '?'} code=${e.code ?? '?'} — ${e.message ?? String(err)}`,
-      );
-      throw new ApiPipelineError('llm_upstream_error', 'The extraction service is unavailable.');
-    }
-    if (extraction.confidence < MIN_EXTRACTION_CONFIDENCE) {
-      throw new ApiPipelineError('unparseable_content', 'Extraction confidence was too low.');
-    }
-
-    // 6. Deterministic heuristics + merge/score.
+    // 5. Deterministic ghost heuristics + score.
     const heuristicReasons = runHeuristics({
+      extracted,
       signals: req.signals,
-      hasSalaryFigure: extraction.salary_min !== null || extraction.salary_max !== null,
-      text: content,
+      sourceUrl: req.sourceUrl,
     });
-    const assembled = assembleParsedJob({ extraction, heuristicReasons, sourceUrl: req.sourceUrl });
+    const assembled = assembleParsedJob({
+      extracted,
+      extractor: req.extractor,
+      heuristicReasons,
+      sourceUrl: req.sourceUrl,
+    });
 
-    // 7. Persist (RLS-scoped) unless this is a preview.
+    // 6. Persist (RLS-scoped) unless this is a preview.
     let job = assembled.payload;
     if (req.persist) {
       const { data, error } = await supabase
@@ -117,13 +96,13 @@ export async function POST(request: Request) {
       };
     }
 
-    // 8. Validate egress and respond.
+    // 7. Validate egress and respond.
     const response = ParseJobResponse.parse({
       job,
       parsing: {
-        model: OPENAI_MODEL,
-        confidence: assembled.parsing.confidence,
-        warnings: assembled.parsing.warnings,
+        extractor: req.extractor,
+        completeness: req.completeness,
+        warnings: assembled.warnings,
       },
       ghost: { score: assembled.ghost.score, band: assembled.ghost.band, reasons: assembled.ghost.reasons },
     });

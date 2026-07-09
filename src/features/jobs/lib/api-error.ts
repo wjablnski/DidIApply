@@ -15,7 +15,6 @@ export const STATUS_BY_CODE: Record<ApiErrorCode, number> = {
   duplicate_job: 409,
   unparseable_content: 422,
   rate_limited: 429,
-  llm_upstream_error: 502,
   internal_error: 500,
 };
 

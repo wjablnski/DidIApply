@@ -4,7 +4,26 @@ import { routeMessage, type RouterDeps } from './router';
 import type { ParseJobResult } from './api';
 import type { ParseJobRequest, ParseJobResponse } from '@/types/parse-job';
 
-const request = { rawText: 'x', sourceUrl: 'https://x.example', capturedAt: '2026-07-09T00:00:00.000Z' } as ParseJobRequest;
+const request: ParseJobRequest = {
+  extracted: {
+    title: 'Engineer',
+    company: 'Acme',
+    salary_min: null,
+    salary_max: null,
+    currency: null,
+    work_mode: null,
+    contract_type: null,
+    description: null,
+    url: null,
+    postedAt: null,
+    validThrough: null,
+  },
+  extractor: 'json-ld',
+  completeness: 0.5,
+  sourceUrl: 'https://x.example',
+  capturedAt: '2026-07-09T00:00:00.000Z',
+  persist: false,
+};
 
 function okResult(jobId?: string): ParseJobResult {
   return {
@@ -12,7 +31,7 @@ function okResult(jobId?: string): ParseJobResult {
     status: 200,
     data: {
       job: { id: jobId },
-      parsing: { model: 'm', confidence: 1, warnings: [] },
+      parsing: { extractor: 'json-ld', completeness: 1, warnings: [] },
       ghost: { score: 0, band: 'clear', reasons: [] },
     } as unknown as ParseJobResponse,
   };
