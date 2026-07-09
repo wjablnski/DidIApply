@@ -103,8 +103,8 @@ extension/
 ├── vite.config.ts · tsconfig.json
 └── src/
     ├── popup/          # shadcn/ui popup (auth, quick-save, Switch settings) — use-intl shared catalogs
-    ├── background/     # MV3 service worker: router.ts (pure) + api.ts (fetch) + index.ts (glue)
-    ├── content/        # decomposed: domScanner · overlayState · styles · badgeInjector · index.ts
+    ├── background/     # MV3 service worker: router.ts (pure) + api.ts (fetch) + service-worker.ts (glue)
+    ├── content/        # decomposed: domScanner · overlayState · styles · badgeInjector · content-script.ts
     └── shared/         # messages.ts (typed unions) · settings.ts · messaging/settings-store (glue)
 ```
 

@@ -29,12 +29,12 @@ protocol; the extension holds **no secrets** and only ever POSTs to `/api/parse-
 ### Added — background (`extension/src/background/`)
 - `router.ts` — pure `routeMessage(msg, deps)`: every request → exactly one reply; all side effects
   injected (tested). `api.ts` — `callParseJob(fetch, base, req)` with `credentials: 'include'`
-  (tested with a fake fetch). `index.ts` — SW entry wiring real deps (glue).
+  (tested with a fake fetch). `service-worker.ts` — SW entry wiring real deps (glue).
 
 ### Added — content (`extension/src/content/`)
 - `domScanner.ts` (title/text/signals), `overlayState.ts` (node registry), `styles.ts` (inject
   predicate + Shadow CSS + aria label), `badgeInjector.ts` (Shadow-DOM host) — all unit-tested
-  (jsdom). `index.ts` — orchestrator (glue).
+  (jsdom). `content-script.ts` — orchestrator (glue).
 
 ### Added — popup + API
 - `extension/src/popup/` — shadcn/ui (Card/Switch/Button/Badge), reuses the app's components + design
@@ -48,8 +48,13 @@ protocol; the extension holds **no secrets** and only ever POSTs to `/api/parse-
 
 - **Pure logic, injected side effects.** The router, API caller, scanner, overlay state, and styles
   are pure/dependency-injected, so the extension's real behavior is unit-tested (**99% coverage** on
-  the gated set) without a browser. Chrome glue (`*/index.ts`, `messaging.ts`, `settings-store.ts`)
-  and the popup `.tsx` are excluded, mirroring Spec 05's view-layer policy.
+  the gated set) without a browser. Chrome glue (`service-worker.ts`, `content-script.ts`,
+  `messaging.ts`, `settings-store.ts`) and the popup `.tsx` are excluded, mirroring Spec 05's
+  view-layer policy.
+- **Unique entry basenames.** The background and content entrypoints are `service-worker.ts` and
+  `content-script.ts` — **not** both `index.ts`. @crxjs 2.7.1 collides on a shared entry basename and
+  mis-wires `service-worker-loader.js` to the *content* chunk (the SW then runs content code and the
+  popup gets no responder). Distinct basenames are the fix.
 - **SWC React plugin, not Babel.** `@vitejs/plugin-react` pulled Babel 8, conflicting with Next's
   Babel 7 — `@vitejs/plugin-react-swc` avoids the conflict entirely.
 - **Single source of truth reused.** The extension imports `ParseJobRequest`/`Response` from

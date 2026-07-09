@@ -17,7 +17,9 @@ export default defineManifest({
     default_title: 'DidIApply',
   },
   background: {
-    service_worker: 'src/background/index.ts',
+    // Distinct basename from the content entry: @crxjs mis-wires the SW loader
+    // when two entrypoints share a basename (both were `index.ts`).
+    service_worker: 'src/background/service-worker.ts',
     type: 'module',
   },
   content_scripts: [
@@ -29,7 +31,7 @@ export default defineManifest({
         'https://*.pracuj.pl/*',
         'https://*.justjoin.it/*',
       ],
-      js: ['src/content/index.ts'],
+      js: ['src/content/content-script.ts'],
       run_at: 'document_idle',
     },
   ],
