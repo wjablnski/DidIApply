@@ -22,9 +22,12 @@ import { JobDetailDialog } from './job-detail-dialog';
 export function DashboardShell({
   initialJobs,
   initialSelectedId = null,
+  preview = false,
 }: {
   initialJobs: Job[];
   initialSelectedId?: string | null;
+  /** Mock mode: mutate the store optimistically and skip the Server Actions. */
+  preview?: boolean;
 }) {
   const tTabs = useTranslations('dashboard.tabs');
   const tBoard = useTranslations('board');
@@ -37,6 +40,7 @@ export function DashboardShell({
       const prev = store.getState().jobs.find((job) => job.id === id)?.status;
       if (!prev || prev === status) return;
       store.getState().setStatus(id, status);
+      if (preview) return;
       void updateJobStatus(id, status).then((res) => {
         if (res.error) {
           store.getState().setStatus(id, prev);
@@ -44,7 +48,7 @@ export function DashboardShell({
         }
       });
     },
-    [store, tBoard],
+    [store, tBoard, preview],
   );
 
   const remove = useCallback<BoardContextValue['remove']>(
@@ -53,6 +57,10 @@ export function DashboardShell({
       if (!job) return;
       store.getState().removeJob(id);
       setSelectedId((current) => (current === id ? null : current));
+      if (preview) {
+        toast.success(tDetail('deleted'));
+        return;
+      }
       void deleteJob(id).then((res) => {
         if (res.error) {
           store.getState().addJob(job);
@@ -62,7 +70,7 @@ export function DashboardShell({
         }
       });
     },
-    [store, tDetail],
+    [store, tDetail, preview],
   );
 
   const save = useCallback<BoardContextValue['save']>(
@@ -76,6 +84,10 @@ export function DashboardShell({
       ) as Partial<Job>;
 
       store.getState().applyUpdate(id, patch as Partial<Job>);
+      if (preview) {
+        toast.success(tDetail('saved'));
+        return true;
+      }
       const res = await updateJob(id, patch);
       if (res.error) {
         store.getState().applyUpdate(id, previous);
@@ -85,7 +97,7 @@ export function DashboardShell({
       toast.success(tDetail('saved'));
       return true;
     },
-    [store, tDetail],
+    [store, tDetail, preview],
   );
 
   const value: BoardContextValue = {

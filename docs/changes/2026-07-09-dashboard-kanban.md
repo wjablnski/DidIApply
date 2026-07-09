@@ -34,7 +34,14 @@ status columns, a **job detail dialog** for editing, per-card actions, ghost bad
 - `src/features/analytics/components/analytics-panel.tsx`.
 - `src/components/ui/textarea.tsx` (added via the shadcn CLI).
 
+### Added — dev tooling
+- `src/app/preview/` — a **dev-only** `/preview` route (404s in production) that renders the board
+  with `MOCK_JOBS` spanning every scenario (all statuses/bands, salary + enum variants, 0..many ghost
+  reasons). `DashboardShell` gained a `preview` flag that mutates optimistically and skips the Server
+  Actions, so drag-and-drop, the dialog, and analytics can be felt with no backend.
+
 ### Changed
+- `src/app/globals.css` — restore `cursor: pointer` on enabled buttons (Tailwind v4 preflight drops it).
 - `src/app/(dashboard)/dashboard/page.tsx` — fetches RLS-scoped jobs (Server Component), renders the
   shell; reads `?job=` for the deep-linked dialog.
 - `src/app/(dashboard)/job/[id]/page.tsx` — deep link → `/dashboard?job=<id>`.
