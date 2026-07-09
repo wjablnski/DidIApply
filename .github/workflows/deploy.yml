@@ -14,7 +14,7 @@ name: Deploy
 # the SAME secret NAMES to each with that tier's VALUES:
 #   NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
 #   SUPABASE_SERVICE_ROLE_KEY, OPENAI_API_KEY,
-#   SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF
+#   SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF, SUPABASE_DB_PASSWORD
 # Add a required-reviewer rule on `production` to gate prod deploys.
 #
 # Because the job sets `environment:` to the tier, `${{ secrets.X }}` automatically
@@ -43,6 +43,7 @@ jobs:
       APP_ENV: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -70,13 +70,13 @@ describe('getAppEnv', () => {
   });
 
   it('prefers NEXT_PUBLIC_APP_ENV over APP_ENV', () => {
-    process.env.NEXT_PUBLIC_APP_ENV = 'test';
+    process.env.NEXT_PUBLIC_APP_ENV = 'staging';
     process.env.APP_ENV = 'production';
-    expect(getAppEnv()).toBe('test');
+    expect(getAppEnv()).toBe('staging');
   });
 
   it('throws on an invalid tier', () => {
-    process.env.APP_ENV = 'qa';
+    process.env.APP_ENV = 'test';
     expect(() => getAppEnv()).toThrow(/Invalid APP_ENV/);
   });
 });

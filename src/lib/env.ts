@@ -6,11 +6,11 @@
  * key or the OpenAI key to any client bundle — those are read server-side only.
  */
 
-// --- Deployment tier (test / staging / production) --------------------------
+// --- Deployment tier (staging / production; `development` locally) ----------
 // The canonical environment switch. Do NOT overload NODE_ENV (it only knows
 // development/production/test). See docs/specs/06-environments.md.
 
-export const APP_ENVS = ['development', 'test', 'staging', 'production'] as const;
+export const APP_ENVS = ['development', 'staging', 'production'] as const;
 export type AppEnv = (typeof APP_ENVS)[number];
 
 /**
