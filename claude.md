@@ -11,7 +11,7 @@
 **DidIApply** is a Job Application Tracker & **Ghosting Detector** SaaS. It helps job seekers:
 
 - **Capture** job offers directly from the page they are browsing (via a Chrome Extension).
-- **Parse** the raw job posting into clean structured data using an LLM (server-side only).
+- **Parse** the raw job posting into clean structured data **deterministically** — schema.org `JobPosting` JSON-LD + per-site adapters (no LLM).
 - **Detect ghost / fake postings** ("Ghostbuster") — old, reposted, data-harvesting, or inactive ads — and surface a risk score both in-page and in the dashboard.
 - **Organize** every application on a **Kanban board** with statuses (Saved → Applied → Interviewing → Offer → Rejected → Ghosted).
 
@@ -21,7 +21,7 @@ The product has two clients that share one backend:
 | --- | --- | --- |
 | **Chrome Extension** (MV3) | Capture pages, inject ghost indicators, quick-save jobs | TypeScript, shadcn/ui popup, chrome.storage |
 | **Web Dashboard** | Kanban tracker, analytics, job detail management | Next.js (App Router), shadcn/ui |
-| **Backend** | Auth, DB, LLM parsing, ghost heuristics | Next.js Route Handlers, Supabase, OpenAI |
+| **Backend** | Auth, DB, draft validation & ghost heuristics | Next.js Route Handlers, Supabase |
 
 ---
 
@@ -31,7 +31,7 @@ The product has two clients that share one backend:
 - **UI:** Tailwind CSS + **shadcn/ui** for **every** component (dashboard *and* extension popup). Dark/light mode mandatory.
 - **i18n:** **`next-intl`** — Polish (`pl`, **default**) + English (`en`), cookie-based (no URL prefix), type-safe messages. All user-facing copy lives in catalogs (see [Spec 06](docs/specs/06-internationalization.md))
 - **Database & Auth:** Supabase (Postgres + Row Level Security + Auth)
-- **LLM:** OpenAI structured outputs (server-side only — never called from the extension)
+- **Extraction:** **deterministic** — schema.org `JobPosting` JSON-LD + per-site adapters, client-side in the extension (**no LLM**; Phase 3 used OpenAI, since removed — see [Spec 02](docs/specs/02-api-parse-job.md) + change log)
 - **Validation:** **Zod** on every API ingress/egress and every DB boundary
 - **Client state (Kanban DnD):** Zustand (or clean React Context), fully decoupled from the view layer
 - **Extension:** Chrome Manifest V3 (content script + background service worker + popup)
@@ -51,7 +51,7 @@ The product has two clients that share one backend:
 2. **Domain-Modular structure.** Code is organized by business domain under `src/features/`, not by technical type.
 3. **Thin pages, fat features.** `src/app/` only routes; logic lives in features, server actions, and `src/lib/`.
 4. **Typed boundaries everywhere.** Discriminated-union message passing in the extension; Zod-validated payloads on the API.
-5. **Security by decoupling.** The extension never holds API keys and never talks to OpenAI directly — it pipes page content to `/api/parse-job`.
+5. **Security by decoupling.** The extension holds no secrets and talks to no third-party service. It extracts structured data locally (JSON-LD + adapters) and sends a **validated draft** to `/api/parse-job`; the server is the trust boundary for auth, RLS, and storage.
 6. **Living documentation.** Every major change ships with a `docs/changes/` entry linked from this registry.
 7. **Test-first quality gate.** Every unit of business logic ships with tests; the repo holds **≥85% coverage** (enforced). Logic that is hard to test belongs in a `features/**` module, not a component — "thin pages, fat features" keeps it testable.
 
@@ -62,7 +62,7 @@ src/
 ├── app/                # App Router pages + API route handlers ONLY (thin)
 │   ├── (auth)/login/   # Sign in / sign up
 │   ├── (dashboard)/    # Protected app (Kanban lands Phase 4)
-│   └── api/parse-job/  # Extension ingress: LLM extract + ghost score (thin handler)
+│   └── api/parse-job/  # Extension ingress: validate draft + ghost score (thin handler)
 ├── proxy.ts            # Next "proxy" (ex-middleware): session refresh + route guard
 ├── i18n/               # next-intl request config + messages/{pl,en}.json (Spec 06)
 ├── i18n.d.ts           # AppConfig augmentation → type-safe t() keys (off en.json)
@@ -75,7 +75,7 @@ src/
 │   ├── jobs/           # parse-job pipeline + Kanban board (store/, components/, actions, board helpers)
 │   ├── ghostbuster/    # Ghost scoring rules + heuristics helpers
 │   └── analytics/      # Charts / stats
-├── lib/                # env.ts, i18n.ts (locale core), supabase/*, openai.ts, utils.ts
+├── lib/                # env.ts, i18n.ts (locale core), supabase/*, utils.ts
 └── types/              # Centralized TS types & shared Zod schemas (job, parse-job)
 
 supabase/migrations/    # SQL migrations (0001_init.sql = Spec 01)
@@ -118,7 +118,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 | --- | --- | --- |
 | — | [Spec Index](docs/specs/README.md) | Overview & reading order |
 | 01 | [Database Schema](docs/specs/01-database-schema.md) | Supabase `users` + `jobs`, enums, RLS, indexes, Zod mapping |
-| 02 | [Parse-Job API](docs/specs/02-api-parse-job.md) | `/api/parse-job` route handler, LLM structured output, ghost heuristics |
+| 02 | [Parse-Job API](docs/specs/02-api-parse-job.md) | `/api/parse-job` route handler, deterministic extraction (JSON-LD + adapters), ghost heuristics |
 | 03 | [Extension Architecture](docs/specs/03-extension-architecture.md) | Popup ↔ background ↔ content script, typed messaging, storage toggle |
 | 04 | [Dashboard UI/UX](docs/specs/04-dashboard-ui-ux.md) | Kanban board with shadcn/ui, DnD state, dialogs, analytics |
 | 05 | [Testing Strategy](docs/specs/05-testing-strategy.md) | Vitest, coverage gate (**≥85%**), what's tested/excluded |
@@ -132,6 +132,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 
 | Date | Change | Document |
 | --- | --- | --- |
+| 2026-07-09 | Parse strategy — Spec 02 revised: LLM → **deterministic** extraction (JSON-LD + per-site adapters), OpenAI removed (spec/docs; implementation pending) | [2026-07-09-parse-strategy-deterministic.md](docs/changes/2026-07-09-parse-strategy-deterministic.md) |
 | 2026-07-09 | Phase 5 — Chrome Extension (MV3): popup + background router + content scan + Shadow-DOM overlay (Spec 03) | [2026-07-09-extension-mv3.md](docs/changes/2026-07-09-extension-mv3.md) |
 | 2026-07-09 | Phase 4 — Dashboard: Kanban board, drag-and-drop, job detail dialog, analytics (Spec 04) | [2026-07-09-dashboard-kanban.md](docs/changes/2026-07-09-dashboard-kanban.md) |
 | 2026-07-09 | Phase 3 — Parse-Job API: `/api/parse-job` LLM extraction + Ghostbuster hybrid heuristics (Spec 02) | [2026-07-09-parse-job-api.md](docs/changes/2026-07-09-parse-job-api.md) |
@@ -146,7 +147,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 
 - **Phase 1 — SDD Bootstrap** ✅: Registry + specifications.
 - **Phase 2 — Foundation** ✅: Next.js + Supabase + shadcn/ui scaffold, auth, DB migration, Vitest 85% gate.
-- **Phase 3 — Parse-Job API** ✅: `/api/parse-job` with LLM structured extraction + Ghostbuster hybrid heuristics.
+- **Phase 3 — Parse-Job API** ✅: `/api/parse-job` + Ghostbuster heuristics. *(Extraction strategy revised — LLM → deterministic JSON-LD + adapters; [Spec 02](docs/specs/02-api-parse-job.md) + change log. Implementation pending.)*
 - **Phase 4 — Dashboard** ✅: Kanban board, drag-and-drop, job detail dialog, analytics.
 - **Phase 5 — Extension** ✅: MV3 popup/background/content + Shadow-DOM ghost overlay + settings toggle.
 - **Phase 6 — Analytics & polish** *(next)*: Ghost analytics, dark/light QA, hardening.

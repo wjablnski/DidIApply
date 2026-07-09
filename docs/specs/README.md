@@ -7,7 +7,7 @@ written before the relevant spec here exists and is approved.**
 ## Reading order
 
 1. **[01 — Database Schema](01-database-schema.md)** — the data model everything else references.
-2. **[02 — Parse-Job API](02-api-parse-job.md)** — how raw pages become structured, scored jobs.
+2. **[02 — Parse-Job API](02-api-parse-job.md)** — how captured pages become structured, scored jobs (deterministic: JSON-LD + adapters).
 3. **[03 — Extension Architecture](03-extension-architecture.md)** — how the browser client captures pages and renders ghost indicators.
 4. **[04 — Dashboard UI/UX](04-dashboard-ui-ux.md)** — how users manage jobs on the Kanban board.
 5. **[05 — Testing Strategy](05-testing-strategy.md)** — the mandatory ≥85% coverage gate and what it measures.
@@ -25,7 +25,7 @@ written before the relevant spec here exists and is approved.**
 | Spec | Status |
 | --- | --- |
 | 01 — Database Schema | 🔵 Implemented (migration `0001_init.sql` + shared Zod types) |
-| 02 — Parse-Job API | 🔵 Implemented (route + LLM extraction + hybrid heuristics live) |
+| 02 — Parse-Job API | 🟡 Revised draft (LLM → **deterministic** JSON-LD + adapters; route/heuristics live from Phase 3, new extraction strategy **implementation pending**) |
 | 03 — Extension Architecture | 🔵 Implemented (MV3 popup + background + content + ghost overlay) |
 | 04 — Dashboard UI/UX | 🔵 Implemented (Kanban board, DnD, detail dialog, analytics) |
 | 05 — Testing Strategy | 🔵 Implemented (Vitest + 85% gate live) |
