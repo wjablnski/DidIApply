@@ -1,0 +1,35 @@
+{
+  "common": {
+    "theme": {
+      "toggle": "Toggle theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "locale": {
+      "label": "Change language"
+    }
+  },
+  "auth": {
+    "welcomeTitle": "Welcome to DidIApply",
+    "welcomeDescription": "Sign in or create an account to track your applications.",
+    "emailLabel": "Email",
+    "passwordLabel": "Password",
+    "signIn": "Sign in",
+    "createAccount": "Create account",
+    "pleaseWait": "Please wait…",
+    "invalidCredentials": "Enter a valid email and a password of at least 6 characters.",
+    "signupCheckEmail": "Account created. Check your email to confirm, then sign in."
+  },
+  "dashboard": {
+    "signedInAs": "Signed in as {email}",
+    "signOut": "Sign out",
+    "boardComingTitle": "Your board is coming next",
+    "boardComingDescription": "The Kanban board (Spec 04) lands in Phase 4. Foundation, auth, and the data model are in place.",
+    "nextUp": "Next up: the parse-job API (Phase 3), then the Kanban board and job detail dialog."
+  },
+  "metadata": {
+    "title": "DidIApply — Job Tracker & Ghosting Detector",
+    "description": "Track every job application on a Kanban board and detect ghost / fake postings."
+  }
+}

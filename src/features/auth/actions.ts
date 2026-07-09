@@ -1,6 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { AuthIntent, LoginInput } from './schema';
 
@@ -18,6 +19,7 @@ export async function authenticate(
   _prev: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
+  const t = await getTranslations('auth');
   const intent = AuthIntent.catch('signin').parse(formData.get('intent'));
 
   const parsed = LoginInput.safeParse({
@@ -25,7 +27,7 @@ export async function authenticate(
     password: formData.get('password'),
   });
   if (!parsed.success) {
-    return { error: 'Enter a valid email and a password of at least 6 characters.' };
+    return { error: t('invalidCredentials') };
   }
 
   const supabase = await createSupabaseServerClient();
@@ -33,7 +35,7 @@ export async function authenticate(
   if (intent === 'signup') {
     const { error } = await supabase.auth.signUp(parsed.data);
     if (error) return { error: error.message };
-    return { message: 'Account created. Check your email to confirm, then sign in.' };
+    return { message: t('signupCheckEmail') };
   }
 
   const { error } = await supabase.auth.signInWithPassword(parsed.data);

@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { authenticate, type AuthActionState } from '@/features/auth/actions';
 import { Button } from '@/components/ui/button';
@@ -17,22 +18,23 @@ import { Label } from '@/components/ui/label';
 const initialState: AuthActionState = {};
 
 export function LoginForm() {
+  const t = useTranslations('auth');
   const [state, formAction, pending] = useActionState(authenticate, initialState);
 
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>Welcome to DidIApply</CardTitle>
-        <CardDescription>Sign in or create an account to track your applications.</CardDescription>
+        <CardTitle>{t('welcomeTitle')}</CardTitle>
+        <CardDescription>{t('welcomeDescription')}</CardDescription>
       </CardHeader>
       <CardContent>
         <form action={formAction} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t('emailLabel')}</Label>
             <Input id="email" name="email" type="email" autoComplete="email" required />
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t('passwordLabel')}</Label>
             <Input
               id="password"
               name="password"
@@ -56,7 +58,7 @@ export function LoginForm() {
 
           <div className="flex flex-col gap-2">
             <Button type="submit" name="intent" value="signin" disabled={pending}>
-              {pending ? 'Please wait…' : 'Sign in'}
+              {pending ? t('pleaseWait') : t('signIn')}
             </Button>
             <Button
               type="submit"
@@ -65,7 +67,7 @@ export function LoginForm() {
               variant="outline"
               disabled={pending}
             >
-              Create account
+              {t('createAccount')}
             </Button>
           </div>
         </form>
