@@ -1,0 +1,35 @@
+{
+  "common": {
+    "theme": {
+      "toggle": "Przełącz motyw",
+      "light": "Jasny",
+      "dark": "Ciemny",
+      "system": "Systemowy"
+    },
+    "locale": {
+      "label": "Zmień język"
+    }
+  },
+  "auth": {
+    "welcomeTitle": "Witaj w DidIApply",
+    "welcomeDescription": "Zaloguj się lub załóż konto, aby śledzić swoje aplikacje.",
+    "emailLabel": "E-mail",
+    "passwordLabel": "Hasło",
+    "signIn": "Zaloguj się",
+    "createAccount": "Załóż konto",
+    "pleaseWait": "Proszę czekać…",
+    "invalidCredentials": "Podaj prawidłowy adres e-mail oraz hasło o długości co najmniej 6 znaków.",
+    "signupCheckEmail": "Konto utworzone. Sprawdź swoją skrzynkę e-mail, aby je potwierdzić, a następnie zaloguj się."
+  },
+  "dashboard": {
+    "signedInAs": "Zalogowano jako {email}",
+    "signOut": "Wyloguj się",
+    "boardComingTitle": "Twoja tablica już wkrótce",
+    "boardComingDescription": "Tablica Kanban (Spec 04) pojawi się w Fazie 4. Fundament, uwierzytelnianie i model danych są już gotowe.",
+    "nextUp": "Następnie: API parse-job (Faza 3), a potem tablica Kanban i okno szczegółów oferty."
+  },
+  "metadata": {
+    "title": "DidIApply — Śledzenie aplikacji i wykrywanie ghostingu",
+    "description": "Śledź każdą aplikację o pracę na tablicy Kanban i wykrywaj ogłoszenia widma / fałszywe."
+  }
+}
