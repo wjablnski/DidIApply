@@ -23,18 +23,25 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./vitest.setup.ts'],
-    include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    include: ['src/**/*.{test,spec}.{ts,tsx}', 'extension/**/*.{test,spec}.ts'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
-      include: ['src/types/**/*.ts', 'src/lib/**/*.ts', 'src/features/**/*.ts'],
+      include: [
+        'src/types/**/*.ts',
+        'src/lib/**/*.ts',
+        'src/features/**/*.ts',
+        'extension/src/**/*.ts', // extension logic is gated too (Spec 03 DoD)
+      ],
       exclude: [
-        'src/**/*.{test,spec}.{ts,tsx}',
-        'src/**/*.tsx', // view layer (components) — excluded per Spec 05; logic lives in *.ts
-        'src/**/index.ts',
+        '**/*.{test,spec}.{ts,tsx}',
+        '**/*.tsx', // view layer (components/popup) — excluded per Spec 05; logic lives in *.ts
+        '**/index.ts', // barrels + extension entrypoint orchestrators (chrome glue)
         'src/lib/supabase/**',
         'src/lib/openai.ts',
         'src/features/**/actions.ts',
+        'extension/src/shared/messaging.ts', // chrome.runtime/tabs glue
+        'extension/src/shared/settings-store.ts', // chrome.storage glue
       ],
       thresholds: {
         lines: 85,

@@ -110,6 +110,19 @@
     "topReasons": "Most common ghost signals",
     "noReasons": "No ghost signals yet."
   },
+  "popup": {
+    "signedInAs": "Signed in as {email}",
+    "notSignedIn": "Not signed in",
+    "openDashboard": "Open dashboard",
+    "signIn": "Sign in",
+    "saveJob": "Save this job",
+    "saving": "Saving…",
+    "saved": "Saved to your board.",
+    "saveFailed": "Couldn't save this job.",
+    "settingsTitle": "Settings",
+    "showGhostIndicators": "In-page ghost indicators",
+    "autoScan": "Auto-scan job pages"
+  },
   "metadata": {
     "title": "DidIApply — Job Tracker & Ghosting Detector",
     "description": "Track every job application on a Kanban board and detect ghost / fake postings."

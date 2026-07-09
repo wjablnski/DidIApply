@@ -21,6 +21,10 @@
 /.next/
 /out/
 
+# chrome extension build
+/extension/dist/
+/extension/.crx-cache/
+
 # production
 /build
 
