@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import type { GhostReason, Job } from '@/types/job';
 import {
+  atRiskPursuedCount,
   averageGhostScore,
   ghostDistribution,
+  ghostInsights,
   pipelineFunnel,
+  reasonCodeCount,
+  salaryDisclosedCount,
   topGhostReasons,
 } from './stats';
 
@@ -89,5 +93,51 @@ describe('topGhostReasons', () => {
       }),
     ];
     expect(topGhostReasons(jobs, 2)).toHaveLength(2);
+  });
+});
+
+describe('atRiskPursuedCount', () => {
+  it('counts high-risk postings only in active-pursuit statuses', () => {
+    const jobs = [
+      makeJob({ id: 'a', status: 'applied', ghost_score: 80 }), // high-risk + pursued ✓
+      makeJob({ id: 'b', status: 'interviewing', ghost_score: 65 }), // high-risk + pursued ✓
+      makeJob({ id: 'c', status: 'saved', ghost_score: 90 }), // high-risk but not pursued ✗
+      makeJob({ id: 'd', status: 'applied', ghost_score: 40 }), // pursued but only caution ✗
+      makeJob({ id: 'e', status: 'ghosted', ghost_score: 95 }), // resolved ✗
+    ];
+    expect(atRiskPursuedCount(jobs)).toBe(2);
+  });
+});
+
+describe('reasonCodeCount', () => {
+  it('counts jobs carrying a given reason code', () => {
+    const jobs = [
+      makeJob({ id: 'a', status: 'saved', ghost_score: 0, ghost_reasons: [reason('expired_posting')] }),
+      makeJob({ id: 'b', status: 'saved', ghost_score: 0, ghost_reasons: [reason('stale_posting')] }),
+      makeJob({ id: 'c', status: 'saved', ghost_score: 0, ghost_reasons: [reason('expired_posting'), reason('stale_posting')] }),
+    ];
+    expect(reasonCodeCount(jobs, 'expired_posting')).toBe(2);
+    expect(reasonCodeCount(jobs, 'no_salary_disclosed')).toBe(0);
+  });
+});
+
+describe('salaryDisclosedCount', () => {
+  it('counts jobs with a min or max salary', () => {
+    const jobs = [
+      makeJob({ id: 'a', status: 'saved', ghost_score: 0, salary_min: 100 }),
+      makeJob({ id: 'b', status: 'saved', ghost_score: 0, salary_max: 200 }),
+      makeJob({ id: 'c', status: 'saved', ghost_score: 0 }),
+    ];
+    expect(salaryDisclosedCount(jobs)).toBe(2);
+  });
+});
+
+describe('ghostInsights', () => {
+  it('bundles the actionable counts', () => {
+    const jobs = [
+      makeJob({ id: 'a', status: 'applied', ghost_score: 80, salary_min: 100, ghost_reasons: [reason('expired_posting')] }),
+      makeJob({ id: 'b', status: 'saved', ghost_score: 10 }),
+    ];
+    expect(ghostInsights(jobs)).toEqual({ atRiskPursued: 1, expired: 1, salaryDisclosed: 1, total: 2 });
   });
 });

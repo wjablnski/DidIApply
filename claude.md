@@ -132,7 +132,8 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 
 | Date | Change | Document |
 | --- | --- | --- |
-| 2026-07-09 | Parse strategy — Spec 02 revised: LLM → **deterministic** extraction (JSON-LD + per-site adapters), OpenAI removed (spec/docs; implementation pending) | [2026-07-09-parse-strategy-deterministic.md](docs/changes/2026-07-09-parse-strategy-deterministic.md) |
+| 2026-07-09 | Phase 6 — Ghost analytics: actionable **Insights** card (at-risk-pursued, expired, salary coverage) (Spec 04 §5) | [2026-07-09-ghost-analytics-insights.md](docs/changes/2026-07-09-ghost-analytics-insights.md) |
+| 2026-07-09 | Parse strategy — Spec 02 revised **and implemented**: LLM → **deterministic** extraction (JSON-LD + per-site adapters), OpenAI removed | [2026-07-09-parse-strategy-deterministic.md](docs/changes/2026-07-09-parse-strategy-deterministic.md) |
 | 2026-07-09 | Phase 5 — Chrome Extension (MV3): popup + background router + content scan + Shadow-DOM overlay (Spec 03) | [2026-07-09-extension-mv3.md](docs/changes/2026-07-09-extension-mv3.md) |
 | 2026-07-09 | Phase 4 — Dashboard: Kanban board, drag-and-drop, job detail dialog, analytics (Spec 04) | [2026-07-09-dashboard-kanban.md](docs/changes/2026-07-09-dashboard-kanban.md) |
 | 2026-07-09 | Phase 3 — Parse-Job API: `/api/parse-job` LLM extraction + Ghostbuster hybrid heuristics (Spec 02) | [2026-07-09-parse-job-api.md](docs/changes/2026-07-09-parse-job-api.md) |
@@ -147,10 +148,10 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 
 - **Phase 1 — SDD Bootstrap** ✅: Registry + specifications.
 - **Phase 2 — Foundation** ✅: Next.js + Supabase + shadcn/ui scaffold, auth, DB migration, Vitest 85% gate.
-- **Phase 3 — Parse-Job API** ✅: `/api/parse-job` + Ghostbuster heuristics. *(Extraction strategy revised — LLM → deterministic JSON-LD + adapters; [Spec 02](docs/specs/02-api-parse-job.md) + change log. Implementation pending.)*
+- **Phase 3 — Parse-Job API** ✅: `/api/parse-job` + Ghostbuster heuristics. *(Extraction revised & shipped — LLM → deterministic JSON-LD + per-site adapters, OpenAI removed; [Spec 02](docs/specs/02-api-parse-job.md) + change log.)*
 - **Phase 4 — Dashboard** ✅: Kanban board, drag-and-drop, job detail dialog, analytics.
 - **Phase 5 — Extension** ✅: MV3 popup/background/content + Shadow-DOM ghost overlay + settings toggle.
-- **Phase 6 — Analytics & polish** *(next)*: Ghost analytics, dark/light QA, hardening.
+- **Phase 6 — Analytics & polish** *(in progress)*: ✅ ghost-analytics **Insights** card (at-risk-pursued, expired, salary coverage); remaining — dark/light QA, extraction hardening, a11y.
 - **Phase 7 — One-click / auto-capture** *(planned)*: the extension should **automatically capture and save the posting when the user clicks "Apply"** (or an equivalent action button) on the job page — no popup step. The content script detects the apply/submit control (per-site adapters already know each board's DOM), runs the existing deterministic extraction, and fires `SAVE_JOB` on click. Needs a companion [Spec 03](docs/specs/03-extension-architecture.md) section (apply-button detection + a consent/settings toggle so capture is opt-in) before implementation, per SDD.
 
 ---

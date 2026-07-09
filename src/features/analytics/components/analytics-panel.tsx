@@ -6,6 +6,7 @@ import { GHOST_BANDS, JOB_STATUSES } from '@/types/job';
 import {
   averageGhostScore,
   ghostDistribution,
+  ghostInsights,
   pipelineFunnel,
   topGhostReasons,
 } from '@/features/analytics/stats';
@@ -18,6 +19,19 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+
+function Metric({ label, value, warn }: { label: string; value: number | string; warn?: boolean }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span
+        className={`text-3xl font-semibold tabular-nums ${warn ? 'text-destructive' : 'text-foreground'}`}
+      >
+        {value}
+      </span>
+      <span className="text-xs text-muted-foreground">{label}</span>
+    </div>
+  );
+}
 
 function CountRow({ label, count, total }: { label: string; count: number; total: number }) {
   const pct = total > 0 ? Math.round((count / total) * 100) : 0;
@@ -53,10 +67,27 @@ export function AnalyticsPanel() {
   const distribution = ghostDistribution(jobs);
   const average = averageGhostScore(jobs);
   const reasons = topGhostReasons(jobs);
+  const insights = ghostInsights(jobs);
   const total = jobs.length;
 
   return (
     <div className="mt-2 grid gap-4 md:grid-cols-2">
+      <Card className="md:col-span-2">
+        <CardHeader>
+          <CardTitle>{ta('insightsTitle')}</CardTitle>
+          <CardDescription>{ta('insightsDescription')}</CardDescription>
+        </CardHeader>
+        <CardContent className="grid grid-cols-3 gap-4">
+          <Metric
+            label={ta('atRiskPursued')}
+            value={insights.atRiskPursued}
+            warn={insights.atRiskPursued > 0}
+          />
+          <Metric label={ta('expiredPostings')} value={insights.expired} warn={insights.expired > 0} />
+          <Metric label={ta('salaryDisclosed')} value={`${insights.salaryDisclosed}/${total}`} />
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardDescription>{ta('totalJobs')}</CardDescription>

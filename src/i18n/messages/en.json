@@ -108,7 +108,12 @@
     "ghostTitle": "Ghost risk",
     "ghostDescription": "Distribution across risk bands.",
     "topReasons": "Most common ghost signals",
-    "noReasons": "No ghost signals yet."
+    "noReasons": "No ghost signals yet.",
+    "insightsTitle": "Insights",
+    "insightsDescription": "Signals worth acting on.",
+    "atRiskPursued": "Applied to high-risk postings",
+    "expiredPostings": "Expired postings",
+    "salaryDisclosed": "Salary disclosed"
   },
   "popup": {
     "signedInAs": "Signed in as {email}",
