@@ -91,19 +91,21 @@ Project-scoped Claude Code skills live in [`.claude/skills/`](.claude/skills/) a
 conventions so any session applies them consistently: `add-feature`, `add-shadcn-component`,
 `supabase-data-access`, `chrome-extension-mv3`, `write-tests`. Index: [`.claude/skills/README.md`](.claude/skills/README.md).
 
-### Planned extension structure
+### Extension structure (live as of Phase 5)
+
+Built with Vite + @crxjs (separate target). `npm run build:ext` → `extension/dist`; `npm run
+typecheck` covers it too. Pure logic is unit-tested under the same 85% gate; chrome glue + popup
+`.tsx` are excluded (see `vitest.config.ts`).
 
 ```
 extension/
-├── manifest.json
-├── src/
-│   ├── popup/          # shadcn/ui popup (Switch toggle, quick-save)
-│   ├── background/     # MV3 service worker (message router, API calls)
-│   ├── content/        # Decomposed content script
-│   │   ├── domScanner.ts
-│   │   ├── badgeInjector.ts
-│   │   └── index.ts
-│   └── shared/         # Typed message protocol (discriminated unions)
+├── manifest.config.ts  # MV3 manifest (@crxjs) — CSP, scoped host_permissions
+├── vite.config.ts · tsconfig.json
+└── src/
+    ├── popup/          # shadcn/ui popup (auth, quick-save, Switch settings) — use-intl shared catalogs
+    ├── background/     # MV3 service worker: router.ts (pure) + api.ts (fetch) + index.ts (glue)
+    ├── content/        # decomposed: domScanner · overlayState · styles · badgeInjector · index.ts
+    └── shared/         # messages.ts (typed unions) · settings.ts · messaging/settings-store (glue)
 ```
 
 ---
@@ -130,6 +132,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 
 | Date | Change | Document |
 | --- | --- | --- |
+| 2026-07-09 | Phase 5 — Chrome Extension (MV3): popup + background router + content scan + Shadow-DOM overlay (Spec 03) | [2026-07-09-extension-mv3.md](docs/changes/2026-07-09-extension-mv3.md) |
 | 2026-07-09 | Phase 4 — Dashboard: Kanban board, drag-and-drop, job detail dialog, analytics (Spec 04) | [2026-07-09-dashboard-kanban.md](docs/changes/2026-07-09-dashboard-kanban.md) |
 | 2026-07-09 | Phase 3 — Parse-Job API: `/api/parse-job` LLM extraction + Ghostbuster hybrid heuristics (Spec 02) | [2026-07-09-parse-job-api.md](docs/changes/2026-07-09-parse-job-api.md) |
 | 2026-07-09 | Internationalization — `next-intl`, Polish-default / English, cookie locale + switcher (Spec 06) | [2026-07-09-internationalization.md](docs/changes/2026-07-09-internationalization.md) |
@@ -145,8 +148,8 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 - **Phase 2 — Foundation** ✅: Next.js + Supabase + shadcn/ui scaffold, auth, DB migration, Vitest 85% gate.
 - **Phase 3 — Parse-Job API** ✅: `/api/parse-job` with LLM structured extraction + Ghostbuster hybrid heuristics.
 - **Phase 4 — Dashboard** ✅: Kanban board, drag-and-drop, job detail dialog, analytics.
-- **Phase 5 — Extension** *(next)*: MV3 popup/background/content + ghost overlay + settings toggle.
-- **Phase 6 — Analytics & polish**: Ghost analytics, dark/light QA, hardening.
+- **Phase 5 — Extension** ✅: MV3 popup/background/content + Shadow-DOM ghost overlay + settings toggle.
+- **Phase 6 — Analytics & polish** *(next)*: Ghost analytics, dark/light QA, hardening.
 
 ---
 

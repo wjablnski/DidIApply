@@ -1,6 +1,6 @@
 # Spec 03 — Chrome Extension Architecture
 
-- **Status:** 🟡 Draft
+- **Status:** 🔵 Implemented (MV3 popup + background + content + overlay — Phase 5; see [change log](../changes/2026-07-09-extension-mv3.md))
 - **Owner:** Extension
 - **Depends on:** [02 — Parse-Job API](02-api-parse-job.md)
 - **Consumed by:** —
