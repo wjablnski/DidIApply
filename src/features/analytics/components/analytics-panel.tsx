@@ -1,0 +1,119 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+
+import { GHOST_BANDS, JOB_STATUSES } from '@/types/job';
+import {
+  averageGhostScore,
+  ghostDistribution,
+  pipelineFunnel,
+  topGhostReasons,
+} from '@/features/analytics/stats';
+import { useJobs } from '@/features/jobs/components/board-context';
+import { Badge } from '@/components/ui/badge';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+
+function CountRow({ label, count, total }: { label: string; count: number; total: number }) {
+  const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+  return (
+    <div className="flex items-center gap-3">
+      <span className="w-28 shrink-0 text-sm text-muted-foreground">{label}</span>
+      <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+        <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+      </div>
+      <span className="w-8 text-right text-sm tabular-nums">{count}</span>
+    </div>
+  );
+}
+
+/** Analytics tab (Spec 04 §5): pipeline funnel, ghost distribution, avg score, top reasons. */
+export function AnalyticsPanel() {
+  const jobs = useJobs();
+  const ta = useTranslations('analytics');
+  const tStatus = useTranslations('board.status');
+  const tBand = useTranslations('job.ghostBand');
+
+  if (jobs.length === 0) {
+    return (
+      <Card className="mt-2">
+        <CardHeader>
+          <CardDescription>{ta('empty')}</CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
+
+  const funnel = pipelineFunnel(jobs);
+  const distribution = ghostDistribution(jobs);
+  const average = averageGhostScore(jobs);
+  const reasons = topGhostReasons(jobs);
+  const total = jobs.length;
+
+  return (
+    <div className="mt-2 grid gap-4 md:grid-cols-2">
+      <Card>
+        <CardHeader>
+          <CardDescription>{ta('totalJobs')}</CardDescription>
+          <CardTitle className="text-3xl tabular-nums">{total}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">
+            {ta('avgScore')}: <span className="font-medium text-foreground tabular-nums">{average}</span>
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{ta('ghostTitle')}</CardTitle>
+          <CardDescription>{ta('ghostDescription')}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-2">
+          {GHOST_BANDS.map((band) => (
+            <CountRow key={band} label={tBand(band)} count={distribution[band]} total={total} />
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{ta('pipelineTitle')}</CardTitle>
+          <CardDescription>{ta('pipelineDescription')}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-2">
+          {JOB_STATUSES.map((status) => (
+            <CountRow key={status} label={tStatus(status)} count={funnel[status]} total={total} />
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{ta('topReasons')}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {reasons.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{ta('noReasons')}</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {reasons.map((reason) => (
+                <li key={reason.code} className="flex items-center justify-between gap-2">
+                  <span className="truncate text-sm">{reason.label}</span>
+                  <Badge variant="secondary" className="tabular-nums">
+                    {reason.count}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

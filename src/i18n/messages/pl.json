@@ -24,9 +24,91 @@
   "dashboard": {
     "signedInAs": "Zalogowano jako {email}",
     "signOut": "Wyloguj się",
-    "boardComingTitle": "Twoja tablica już wkrótce",
-    "boardComingDescription": "Tablica Kanban (Spec 04) pojawi się w Fazie 4. Fundament, uwierzytelnianie i model danych są już gotowe.",
-    "nextUp": "Następnie: API parse-job (Faza 3), a potem tablica Kanban i okno szczegółów oferty."
+    "tabs": {
+      "board": "Tablica",
+      "analytics": "Analityka"
+    }
+  },
+  "board": {
+    "emptyTitle": "Brak ofert",
+    "emptyDescription": "Zapisz ofertę za pomocą rozszerzenia DidIApply, a pojawi się tutaj.",
+    "moveError": "Nie udało się przenieść oferty. Spróbuj ponownie.",
+    "status": {
+      "saved": "Zapisane",
+      "applied": "Wysłane",
+      "interviewing": "Rozmowy",
+      "offer": "Oferta",
+      "rejected": "Odrzucone",
+      "ghosted": "Ghosting"
+    },
+    "card": {
+      "actions": "Akcje oferty",
+      "openDetails": "Otwórz szczegóły",
+      "moveTo": "Przenieś do",
+      "openOriginal": "Otwórz oryginalne ogłoszenie",
+      "delete": "Usuń"
+    }
+  },
+  "job": {
+    "workMode": {
+      "remote": "Zdalnie",
+      "hybrid": "Hybrydowo",
+      "on_site": "Stacjonarnie"
+    },
+    "contractType": {
+      "full_time": "Pełny etat",
+      "part_time": "Część etatu",
+      "contract": "Kontrakt",
+      "internship": "Staż",
+      "temporary": "Tymczasowa"
+    },
+    "ghostBand": {
+      "clear": "Bezpieczna",
+      "caution": "Ostrożnie",
+      "high_risk": "Wysokie ryzyko"
+    },
+    "salary": {
+      "range": "{min} – {max}",
+      "from": "Od {value}",
+      "upTo": "Do {value}",
+      "notDisclosed": "Brak informacji o wynagrodzeniu"
+    },
+    "ghostScoreAria": "Wynik ghost {score} na 100, {band}",
+    "detail": {
+      "title": "Szczegóły oferty",
+      "openOriginal": "Otwórz oryginalne ogłoszenie",
+      "statusLabel": "Status",
+      "titleLabel": "Tytuł",
+      "companyLabel": "Firma",
+      "salaryMinLabel": "Wynagrodzenie od",
+      "salaryMaxLabel": "Wynagrodzenie do",
+      "currencyLabel": "Waluta",
+      "workModeLabel": "Tryb pracy",
+      "contractTypeLabel": "Typ umowy",
+      "descriptionLabel": "Notatki / opis",
+      "unset": "—",
+      "ghostbusterTitle": "Ghostbuster",
+      "reasonsEmpty": "Nie wykryto sygnałów ghostingu.",
+      "save": "Zapisz zmiany",
+      "saving": "Zapisywanie…",
+      "cancel": "Anuluj",
+      "saved": "Oferta zaktualizowana.",
+      "saveError": "Nie udało się zapisać zmian.",
+      "delete": "Usuń",
+      "deleted": "Oferta usunięta.",
+      "deleteError": "Nie udało się usunąć oferty."
+    }
+  },
+  "analytics": {
+    "empty": "Brak danych — zapisz oferty, aby zobaczyć analitykę.",
+    "totalJobs": "Wszystkie oferty",
+    "avgScore": "Średni wynik ghost",
+    "pipelineTitle": "Lejek",
+    "pipelineDescription": "Aplikacje według statusu.",
+    "ghostTitle": "Ryzyko ghostingu",
+    "ghostDescription": "Rozkład według poziomów ryzyka.",
+    "topReasons": "Najczęstsze sygnały ghostingu",
+    "noReasons": "Brak sygnałów ghostingu."
   },
   "metadata": {
     "title": "DidIApply — Śledzenie aplikacji i wykrywanie ghostingu",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Job } from '@/types/job';
-import { countByStatus, groupJobsByStatus } from './board';
+import { countByStatus, formatMoney, groupJobsByStatus } from './board';
 
 function makeJob(overrides: Partial<Job> & Pick<Job, 'id' | 'status' | 'created_at'>): Job {
   return {
@@ -71,5 +71,20 @@ describe('countByStatus', () => {
     expect(counts.saved).toBe(2);
     expect(counts.offer).toBe(1);
     expect(counts.ghosted).toBe(0);
+  });
+});
+
+describe('formatMoney', () => {
+  it('formats with the currency style and no fraction digits', () => {
+    expect(formatMoney(100_000, 'USD', 'en-US')).toBe('$100,000');
+  });
+
+  it('falls back to a grouped number + code for a malformed currency', () => {
+    // A non-ISO code makes Intl throw; the helper degrades gracefully.
+    expect(formatMoney(1000, 'US', 'en-US')).toBe('1,000 US');
+  });
+
+  it('formats a plain number when no currency is given', () => {
+    expect(formatMoney(2500, null, 'en-US')).toBe('2,500');
   });
 });

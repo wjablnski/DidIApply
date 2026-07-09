@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+
+import type { Job } from '@/types/job';
+import { createBoardStore } from './board-store';
+
+function makeJob(id: string, overrides: Partial<Job> = {}): Job {
+  return {
+    id,
+    user_id: '22222222-2222-4222-8222-222222222222',
+    title: 'Engineer',
+    company: 'Acme',
+    salary_min: null,
+    salary_max: null,
+    currency: null,
+    work_mode: null,
+    contract_type: null,
+    description: null,
+    status: 'saved',
+    url: null,
+    ghost_score: 0,
+    ghost_reasons: [],
+    source_url: null,
+    created_at: '2026-07-01T00:00:00.000Z',
+    updated_at: '2026-07-01T00:00:00.000Z',
+    ...overrides,
+  } as Job;
+}
+
+describe('createBoardStore', () => {
+  it('seeds with the initial jobs', () => {
+    const store = createBoardStore([makeJob('a'), makeJob('b')]);
+    expect(store.getState().jobs.map((j) => j.id)).toEqual(['a', 'b']);
+  });
+
+  it('setStatus moves a single job without touching others', () => {
+    const store = createBoardStore([makeJob('a'), makeJob('b')]);
+    store.getState().setStatus('a', 'applied');
+    expect(store.getState().jobs.find((j) => j.id === 'a')!.status).toBe('applied');
+    expect(store.getState().jobs.find((j) => j.id === 'b')!.status).toBe('saved');
+  });
+
+  it('applyUpdate patches only the target job', () => {
+    const store = createBoardStore([makeJob('a'), makeJob('b', { title: 'Designer' })]);
+    store.getState().applyUpdate('a', { title: 'Staff Engineer', salary_min: 200000 });
+    expect(store.getState().jobs.find((j) => j.id === 'a')!.title).toBe('Staff Engineer');
+    expect(store.getState().jobs.find((j) => j.id === 'a')!.salary_min).toBe(200000);
+    expect(store.getState().jobs.find((j) => j.id === 'b')!.title).toBe('Designer');
+  });
+
+  it('removeJob then addJob supports optimistic delete + rollback', () => {
+    const original = makeJob('a');
+    const store = createBoardStore([original, makeJob('b')]);
+
+    store.getState().removeJob('a');
+    expect(store.getState().jobs.map((j) => j.id)).toEqual(['b']);
+
+    store.getState().addJob(original); // rollback
+    expect(store.getState().jobs.map((j) => j.id)).toEqual(['a', 'b']);
+  });
+});

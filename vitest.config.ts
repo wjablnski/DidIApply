@@ -30,6 +30,7 @@ export default defineConfig({
       include: ['src/types/**/*.ts', 'src/lib/**/*.ts', 'src/features/**/*.ts'],
       exclude: [
         'src/**/*.{test,spec}.{ts,tsx}',
+        'src/**/*.tsx', // view layer (components) — excluded per Spec 05; logic lives in *.ts
         'src/**/index.ts',
         'src/lib/supabase/**',
         'src/lib/openai.ts',

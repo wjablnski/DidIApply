@@ -33,3 +33,23 @@ export function countByStatus(jobs: Job[]): Record<JobStatus, number> {
   for (const job of jobs) counts[job.status] += 1;
   return counts;
 }
+
+/**
+ * Format a monetary amount for display (Spec 04 §3.3). Uses the currency style
+ * when a valid ISO code is present, falling back to a plain grouped number with
+ * the code appended. Whole units only — salaries don't need cents.
+ */
+export function formatMoney(amount: number, currency: string | null, locale = 'en-US'): string {
+  if (currency) {
+    try {
+      return new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency,
+        maximumFractionDigits: 0,
+      }).format(amount);
+    } catch {
+      return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(amount)} ${currency}`;
+    }
+  }
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(amount);
+}
