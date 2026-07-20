@@ -1,14 +1,11 @@
 import { useEffect, useState } from 'react';
 import { IntlProvider, useTranslations } from 'use-intl';
-import { ExternalLinkIcon } from 'lucide-react';
 
 import en from '@/i18n/messages/en.json';
 import pl from '@/i18n/messages/pl.json';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { Switch } from '@/components/ui/switch';
 import type { GhostBand } from '@/types/job';
 import type { ParseJobRequest } from '@/types/parse-job';
 import { DEFAULT_SETTINGS, type ExtensionSettings } from '../shared/settings';
@@ -226,10 +223,9 @@ function Popup({ locale, onLocaleChange }: { locale: Locale; onLocaleChange: (ne
 
           <Button
             variant="outline"
-            className="h-10 w-full"
+            className="h-10 w-full justify-center"
             onClick={() => chrome.tabs.create({ url: `${API_BASE}/dashboard` })}
           >
-            <ExternalLinkIcon />
             {t('openDashboard')}
           </Button>
 
@@ -266,6 +262,10 @@ function Popup({ locale, onLocaleChange }: { locale: Locale; onLocaleChange: (ne
   );
 }
 
+/**
+ * Native toggle (not the Base UI Switch, which didn't register clicks in the
+ * popup) — a plain button, so it is always clickable; styled to match Spec 07.
+ */
 function SettingRow({
   label,
   checked,
@@ -277,8 +277,25 @@ function SettingRow({
 }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <Label className="text-sm font-normal">{label}</Label>
-      <Switch checked={checked} onCheckedChange={onChange} />
+      <span className="text-sm">{label}</span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        onClick={() => onChange(!checked)}
+        className={cn(
+          'relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
+          checked ? 'bg-primary' : 'bg-input',
+        )}
+      >
+        <span
+          className={cn(
+            'inline-block size-4 rounded-full bg-white shadow-sm transition-transform',
+            checked ? 'translate-x-4.5' : 'translate-x-0.5',
+          )}
+        />
+      </button>
     </div>
   );
 }
