@@ -11,7 +11,7 @@ import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import type { GhostBand } from '@/types/job';
 import type { ParseJobRequest } from '@/types/parse-job';
-import type { ExtensionSettings } from '../shared/settings';
+import { DEFAULT_SETTINGS, type ExtensionSettings } from '../shared/settings';
 import { sendMessage } from '../shared/messaging';
 
 const CATALOGS = { pl, en } as const;
@@ -45,9 +45,14 @@ export function App() {
     });
   }, []);
 
+  function changeLocale(next: Locale) {
+    setLocale(next);
+    void chrome.storage.sync.set({ [LOCALE_KEY]: next });
+  }
+
   return (
     <IntlProvider locale={locale} messages={CATALOGS[locale]}>
-      <Popup />
+      <Popup locale={locale} onLocaleChange={changeLocale} />
     </IntlProvider>
   );
 }
@@ -58,15 +63,14 @@ interface Preview {
   host: string;
   score: number;
   band: GhostBand;
-  extractor: string;
 }
 type ScanState = 'idle' | 'loading' | 'none' | 'ready';
 
-function Popup() {
+function Popup({ locale, onLocaleChange }: { locale: Locale; onLocaleChange: (next: Locale) => void }) {
   const t = useTranslations('popup');
   const tBand = useTranslations('job.ghostBand');
   const [auth, setAuth] = useState<{ signedIn: boolean; email?: string } | null>(null);
-  const [settings, setSettings] = useState<ExtensionSettings | null>(null);
+  const [settings, setSettings] = useState<ExtensionSettings>(DEFAULT_SETTINGS);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [capture, setCapture] = useState<ParseJobRequest | null>(null);
@@ -107,7 +111,6 @@ function Popup() {
         host: hostOf(captured.payload.sourceUrl),
         score: parsed.payload.ghost.score,
         band: parsed.payload.ghost.band,
-        extractor: captured.payload.extractor,
       });
       setScan('ready');
     })();
@@ -144,12 +147,13 @@ function Popup() {
   }
 
   async function toggle(key: keyof ExtensionSettings, value: boolean) {
+    setSettings((current) => ({ ...current, [key]: value })); // optimistic — feels instant
     const reply = await sendMessage({ type: 'SET_SETTINGS', payload: { [key]: value } });
     if (reply.type === 'SETTINGS_CHANGED') setSettings(reply.payload);
   }
 
   return (
-    <main className="w-80 space-y-3.5 bg-background p-4 text-foreground">
+    <main className="w-80 space-y-3.5 bg-background p-5 text-foreground">
       <header className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="grid size-6 place-items-center rounded-md bg-primary text-[13px] font-bold text-primary-foreground shadow-sm">
@@ -157,12 +161,22 @@ function Popup() {
           </span>
           <span className="text-sm font-semibold tracking-tight">DidIApply</span>
         </div>
-        {auth?.signedIn ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-good-soft px-2 py-0.5 text-xs font-medium text-good">
-            <span className="size-1.5 rounded-full bg-current" aria-hidden />
-            {t('signedIn')}
-          </span>
-        ) : null}
+        <div className="flex items-center gap-2">
+          {auth?.signedIn ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-good-soft px-2 py-0.5 text-xs font-medium text-good">
+              <span className="size-1.5 rounded-full bg-current" aria-hidden />
+              {t('signedIn')}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => onLocaleChange(locale === 'pl' ? 'en' : 'pl')}
+            className="rounded-md px-2 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
+            aria-label="Language"
+          >
+            {locale === 'pl' ? 'EN' : 'PL'}
+          </button>
+        </div>
       </header>
 
       {auth == null ? (
@@ -182,7 +196,7 @@ function Popup() {
                 {preview.company}
                 {preview.host ? ` · ${preview.host}` : ''}
               </div>
-              <div className="mt-2.5 flex items-center justify-between">
+              <div className="mt-2.5">
                 <span
                   className={cn(
                     'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold',
@@ -192,9 +206,6 @@ function Popup() {
                   <span className="size-1.5 rounded-full bg-current" aria-hidden />
                   {tBand(preview.band)} · <span className="tabular-nums">{preview.score}</span>
                 </span>
-                <span className="font-mono text-[11px] uppercase text-muted-foreground">
-                  {preview.extractor}
-                </span>
               </div>
             </div>
           ) : (
@@ -203,15 +214,19 @@ function Popup() {
             </div>
           )}
 
-          <Button className="w-full" onClick={onSave} disabled={saving || scan === 'loading'}>
+          <Button
+            size="lg"
+            className="h-11 w-full"
+            onClick={onSave}
+            disabled={saving || scan === 'loading'}
+          >
             {saving ? t('saving') : t('saveJob')}
           </Button>
           {status ? <p className="text-xs text-muted-foreground">{status}</p> : null}
 
           <Button
-            variant="ghost"
-            size="sm"
-            className="w-full text-muted-foreground"
+            variant="outline"
+            className="h-10 w-full"
             onClick={() => chrome.tabs.create({ url: `${API_BASE}/dashboard` })}
           >
             <ExternalLinkIcon />
@@ -226,14 +241,12 @@ function Popup() {
             </p>
             <SettingRow
               label={t('showGhostIndicators')}
-              checked={settings?.showGhostIndicators ?? true}
-              disabled={settings == null}
+              checked={settings.showGhostIndicators}
               onChange={(value) => toggle('showGhostIndicators', value)}
             />
             <SettingRow
               label={t('autoScan')}
-              checked={settings?.autoScan ?? false}
-              disabled={settings == null}
+              checked={settings.autoScan}
               onChange={(value) => toggle('autoScan', value)}
             />
           </div>
@@ -242,7 +255,7 @@ function Popup() {
         <div className="rounded-lg border bg-card p-4 text-center shadow-sm">
           <p className="text-sm text-muted-foreground">{t('signInPrompt')}</p>
           <Button
-            className="mt-3 w-full"
+            className="mt-3 h-11 w-full"
             onClick={() => chrome.tabs.create({ url: `${API_BASE}/login` })}
           >
             {t('signIn')}
@@ -256,18 +269,16 @@ function Popup() {
 function SettingRow({
   label,
   checked,
-  disabled,
   onChange,
 }: {
   label: string;
   checked: boolean;
-  disabled?: boolean;
   onChange: (value: boolean) => void;
 }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <Label className="text-sm font-normal">{label}</Label>
-      <Switch checked={checked} disabled={disabled} onCheckedChange={onChange} />
+      <Switch checked={checked} onCheckedChange={onChange} />
     </div>
   );
 }
