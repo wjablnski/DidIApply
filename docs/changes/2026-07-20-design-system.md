@@ -29,6 +29,10 @@ components that carry state.
 - `board-column.tsx` — a `bg-pipeline-{status}` marker in each column header.
 - `analytics-panel.tsx` — ghost-distribution bars use the semantic trio; pipeline-funnel bars use stage
   hues (`CountRow` gained an optional `barClass`).
+- **Extension popup (`popup/App.tsx`)** — recomposed to the design language: brand glyph, a signed-in
+  pill, a **live job-preview card** (title/company/host + the semantic ghost pill, from a `persist:false`
+  scan on open), a cleaner settings section, and a signed-out prompt. Tokens alone recoloured the
+  popup; this makes its *layout* match the system. (+3 pl/en popup keys.)
 
 ### Design-system skill
 - `.claude/skills/design-system/SKILL.md` — encodes the tokens, hard rules (no gradients; semantic
