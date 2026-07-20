@@ -7,16 +7,11 @@ import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
-const BAND_VARIANT: Record<GhostBand, 'secondary' | 'outline' | 'destructive'> = {
-  clear: 'secondary',
-  caution: 'outline',
-  high_risk: 'destructive',
-};
-
+// Semantic ghost-risk colours (Spec 07): green / amber / red, as soft badges.
 const BAND_CLASS: Record<GhostBand, string> = {
-  clear: '',
-  caution: 'border-amber-500/60 text-amber-600 dark:text-amber-400',
-  high_risk: '',
+  clear: 'bg-good-soft text-good border-transparent',
+  caution: 'bg-caution-soft text-caution border-transparent',
+  high_risk: 'bg-risk-soft text-risk border-transparent',
 };
 
 /** Ghost risk badge (Spec 04 §3.3): band-colored score with a reasons tooltip + aria-label. */
@@ -38,10 +33,11 @@ export function GhostBadge({
       <TooltipTrigger
         render={
           <Badge
-            variant={BAND_VARIANT[band]}
-            className={cn('tabular-nums', BAND_CLASS[band])}
+            variant="secondary"
+            className={cn('gap-1.5 tabular-nums', BAND_CLASS[band])}
             aria-label={aria}
           >
+            <span className="inline-block size-1.5 rounded-full bg-current" aria-hidden />
             {`${tBand(band)} · ${score}`}
           </Badge>
         }

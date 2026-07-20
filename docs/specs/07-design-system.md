@@ -1,0 +1,111 @@
+# Spec 07 — Design System ("Signal & Pipeline")
+
+- **Status:** 🔵 Implemented (token system live in `src/app/globals.css`; web + popup — Phase 8; see [change log](../changes/2026-07-20-design-system.md))
+- **Owner:** Design / Frontend
+- **Depends on:** [04 — Dashboard UI/UX](04-dashboard-ui-ux.md)
+- **Consumed by:** every UI surface — dashboard, login, analytics, job detail, **and the extension popup**
+- **Skill:** [`.claude/skills/design-system/`](../../.claude/skills/design-system/SKILL.md) encodes this spec so any session generates on-brand UI.
+
+---
+
+## 1. Goal & philosophy
+
+DidIApply brings **order and confidence to a chaotic job hunt** and **detects deception** (ghost
+postings). The visual language serves that: calm and organized, quietly confident, and legible at a
+glance. One design language across **every surface** — the Next dashboard and the extension popup —
+because the popup imports the same `globals.css` and reuses the app's shadcn components via the `@`
+alias.
+
+**Principles**
+
+1. **One accent, used sparingly.** A single confident **cobalt** carries primary action. Everything
+   else is quiet so the accent stays meaningful.
+2. **Colour means something.** The **green/amber/red trio is reserved strictly for ghost risk** (a
+   semantic state), never decoration. **Pipeline stages** get their own progression of hues so board
+   status reads without reading.
+3. **Chosen neutrals.** Surfaces are cool-biased (a hair toward the accent), not pure grey — the old
+   theme was literally chroma-0 greyscale, which is why it read as flat.
+4. **Depth from elevation, never gradients.** Layered surfaces (`background` → `card`) + soft shadow.
+   **No "AI" gradient / mesh backgrounds** — a hard constraint.
+5. **Both themes designed.** Light and dark are each tuned (not inverted); the accent works on both
+   grounds.
+6. **Data looks like data.** Figures — ghost scores, salary, counts — use the mono face with
+   `tabular-nums`, reinforcing the "detector" identity.
+
+---
+
+## 2. Tokens (source of truth: `src/app/globals.css`)
+
+All colours are CSS custom properties consumed through Tailwind v4 `@theme inline`, so a token change
+re-skins every shadcn component at once. Values below are the canonical palette.
+
+### 2.1 Neutrals & accent
+
+| Token | Light | Dark | Role |
+| --- | --- | --- | --- |
+| `--background` | `#f5f7fb` | `#0c0e14` | app canvas |
+| `--card` / `--popover` | `#ffffff` | `#14171f` | raised surfaces |
+| `--secondary` / `--muted` | `#eef1f7` | `#1b1f2a` | subtle fills |
+| `--foreground` | `#171a21` | `#edf0f6` | primary text |
+| `--muted-foreground` | `#6b7385` | `#98a0b0` | secondary text |
+| `--border` | `#e2e6ef` | `#262b38` | hairlines |
+| `--primary` | `#3452e1` | `#6d86ff` | **accent** — primary action |
+| `--accent` / `--accent-foreground` | `#e7ebfd` / `#2c3fb0` | `#1c2340` / `#aebcff` | accent-tinted hover/soft |
+| `--ring` | `#3452e1` | `#6d86ff` | focus ring |
+| `--destructive` | `#e0483b` | `#f2685a` | destructive action |
+
+### 2.2 Ghost risk — semantic state (utilities `bg-good` / `text-risk` / `bg-caution-soft` …)
+
+| Band | Score | Token (light → dark) | Soft fill |
+| --- | --- | --- | --- |
+| clear | 0–29 | `--good` `#12a66b` → `#33c089` | `--good-soft` |
+| caution | 30–59 | `--caution` `#e1930a` → `#f0b12f` | `--caution-soft` |
+| high_risk | 60–100 | `--risk` `#e0483b` → `#f2685a` | `--risk-soft` |
+
+### 2.3 Pipeline stages (utilities `bg-pipeline-applied` …)
+
+`saved` slate `#64748b` · `applied` cobalt `#3452e1` · `interviewing` violet `#7c5cfc` · `offer` teal
+`#0fa99b` · `rejected` red `#e0483b` · `ghosted` zinc `#8a93a6` (dark variants in `globals.css`).
+
+### 2.4 Charts
+
+`--chart-1..5` = cobalt / teal / violet / emerald / amber — reach for these (via `bg-chart-*` or the
+semantic/pipeline tokens) for any data viz; never greyscale bars.
+
+### 2.5 Shape & type
+
+- `--radius: 0.75rem` (12px); `--radius-sm` derived. Pills for badges/toggles.
+- **UI type:** `--font-sans` (Geist Sans). **Data:** `--font-mono` (Geist Mono) + `tabular-nums`.
+- Uppercase labels get letter-spacing; headings get `text-wrap: balance`.
+
+---
+
+## 3. Component patterns
+
+- **Buttons.** Primary = solid cobalt, one per view where possible. Secondary = `outline`. Tertiary =
+  `ghost`. Never two competing solid-accent buttons in one area.
+- **Ghost badge.** Soft semantic badge (`bg-{band}-soft text-{band}`) with a leading `bg-current` dot
+  + mono score. See `src/features/jobs/components/ghost-badge.tsx`.
+- **Board column.** Header carries a `size-2 rounded-sm bg-pipeline-{status}` marker before the label.
+- **Analytics.** Insights first (summary before detail); the count that needs attention wears the risk
+  colour; ghost-distribution bars use the semantic trio, pipeline bars use stage hues.
+- **Cards.** `card` surface on `background` canvas + border + soft shadow for elevation.
+
+---
+
+## 4. Do / Don't
+
+- ✅ Accent for the primary action; ✅ green/amber/red **only** for ghost risk; ✅ pipeline hues for
+  stage; ✅ mono for figures; ✅ both themes legible.
+- ❌ No gradient/mesh/"AI" backgrounds. ❌ Don't spend the semantic trio on decoration. ❌ Don't
+  hand-edit `src/components/ui/**` (compose in `features/**`). ❌ Don't reintroduce greyscale charts.
+
+---
+
+## 5. Acceptance criteria
+
+- [x] All theming flows through tokens in `globals.css`; the extension popup inherits it via `@import`.
+- [x] Ghost bands render green/amber/red; board columns carry pipeline markers; analytics bars are
+      coloured semantically.
+- [x] Light **and** dark both legible; no gradient backgrounds anywhere.
+- [x] A `design-system` skill encodes these tokens + patterns for future sessions.
