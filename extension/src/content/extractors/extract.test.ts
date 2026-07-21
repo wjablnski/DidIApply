@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { extract } from './extract';
+import { extract, mergeDrafts } from './extract';
 
 function doc(html: string): Document {
   return new DOMParser().parseFromString(html, 'text/html');
@@ -17,6 +17,25 @@ const POSTING = {
   description: 'Kubernetes and cloud infrastructure.',
 };
 
+describe('mergeDrafts', () => {
+  it('fills only gaps: null, undefined and blank strings', () => {
+    const merged = mergeDrafts(
+      { title: 'Kept', description: null, company: '   ' },
+      { title: 'Ignored', description: 'Filled', company: 'Acme', salary_min: 100 },
+    );
+    expect(merged).toMatchObject({
+      title: 'Kept',
+      description: 'Filled',
+      company: 'Acme',
+      salary_min: 100,
+    });
+  });
+
+  it('never writes a null fallback over an existing gap marker', () => {
+    expect(mergeDrafts({ description: null }, { description: null }).description).toBeNull();
+  });
+});
+
 describe('extract', () => {
   it('prefers JSON-LD (Tier 1) and reports the extractor + completeness', () => {
     const result = extract(doc(ldScript(POSTING)), 'https://justjoin.it/job/1');
@@ -24,6 +43,29 @@ describe('extract', () => {
     expect(result?.draft.title).toBe('Senior DevOps Engineer');
     expect(result?.draft.company).toBe('ITDS');
     expect(result?.completeness).toBeGreaterThan(0);
+  });
+
+  it('fills a JSON-LD gap from the site adapter (pracuj.pl ships no description)', () => {
+    const html = `
+      ${ldScript({
+        '@type': 'JobPosting',
+        title: 'Backend Developer',
+        hiringOrganization: { name: 'Acme' },
+      })}
+      <div data-test="section-description">Pełny opis stanowiska.</div>
+    `;
+    const result = extract(doc(html), 'https://www.pracuj.pl/praca/backend,oferta,1');
+    expect(result?.extractor).toBe('json-ld'); // Tier 1 still owns the identity
+    expect(result?.draft.description).toBe('Pełny opis stanowiska.');
+  });
+
+  it('does not let the adapter override a field JSON-LD already provided', () => {
+    const html = `
+      ${ldScript(POSTING)}
+      <div data-test="section-description">Adapter description.</div>
+    `;
+    const result = extract(doc(html), 'https://www.pracuj.pl/praca/x,oferta,1');
+    expect(result?.draft.description).toBe('Kubernetes and cloud infrastructure.');
   });
 
   it('falls back to the source url when JSON-LD omits url', () => {

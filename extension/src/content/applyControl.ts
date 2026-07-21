@@ -45,7 +45,7 @@ export const CANDIDATE_SELECTOR =
  * Kept deliberately narrow so it doesn't match unrelated "submit"/"send" buttons.
  */
 const APPLY_TEXT =
-  /(aplikuj|aplikowa[cć]|z[łl][oó][zż]\s+aplikacj|wy[śs]lij\s+(zg[łl]oszenie|aplikacj)|\bapply\b|easy\s+apply|quick\s+apply|submit\s+application)/i;
+  /(aplikuj|aplikow|z[łl][oó][zż]\s+aplikacj|wy[śs]lij\s+(zg[łl]oszenie|aplikacj)|\bapply\b|easy\s+apply|quick\s+apply|submit\s+application)/i;
 
 /** True when a control's accessible text reads as an apply action. */
 export function isApplyText(text: string | null | undefined): boolean {

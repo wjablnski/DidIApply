@@ -101,12 +101,20 @@ async function applySettings(settings: ExtensionSettings): Promise<void> {
   }
 }
 
+type CaptureOutcome = 'saved' | 'failed' | 'no-posting';
+
 /** Localized toast copy for an auto-capture attempt (shared i18n catalogs). */
-async function showCaptureToast(ok: boolean): Promise<void> {
+async function showCaptureToast(outcome: CaptureOutcome): Promise<void> {
   const stored = await chrome.storage.sync.get(LOCALE_KEY);
-  const messages = stored[LOCALE_KEY] === 'en' ? enMessages : plMessages;
+  const { popup } = stored[LOCALE_KEY] === 'en' ? enMessages : plMessages;
+  const text =
+    outcome === 'saved'
+      ? popup.autoCaptured
+      : outcome === 'failed'
+        ? popup.autoCaptureFailed
+        : popup.noPosting;
   removeAllToasts(document);
-  injectToast(document, ok ? messages.popup.autoCaptured : messages.popup.autoCaptureFailed);
+  injectToast(document, text);
   window.setTimeout(() => removeAllToasts(document), TOAST_MS);
 }
 
@@ -123,17 +131,22 @@ function currentHost(): string {
  */
 function captureNow(): void {
   const request = buildRequest();
-  if (!request) return;
+  if (!request) {
+    // Extraction failed (no JSON-LD and no adapter match). Say so: staying silent
+    // is indistinguishable from auto-capture not being wired at all.
+    void showCaptureToast('no-posting');
+    return;
+  }
   captured = true;
   void sendMessage({ type: 'SAVE_JOB', payload: request })
     .then((reply) => {
       const ok = reply.type === 'SAVE_RESULT' && reply.payload.ok;
       if (!ok) captured = false; // let a retry click try again
-      void showCaptureToast(ok);
+      void showCaptureToast(ok ? 'saved' : 'failed');
     })
     .catch(() => {
       captured = false;
-      void showCaptureToast(false);
+      void showCaptureToast('failed');
     });
 }
 

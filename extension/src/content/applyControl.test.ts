@@ -18,6 +18,9 @@ describe('isApplyText', () => {
     expect(isApplyText('Aplikuj teraz')).toBe(true);
     expect(isApplyText('Złóż aplikację')).toBe(true);
     expect(isApplyText('Wyślij zgłoszenie')).toBe(true);
+    // LinkedIn PL labels its Easy Apply button with these.
+    expect(isApplyText('Łatwe aplikowanie')).toBe(true);
+    expect(isApplyText('Aplikuj przez LinkedIn')).toBe(true);
   });
 
   it('matches English apply phrasing', () => {

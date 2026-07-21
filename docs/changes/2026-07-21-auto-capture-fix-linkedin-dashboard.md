@@ -75,9 +75,32 @@ was created once (`useState(() => createBoardStore(initialJobs))`), so nothing c
 - **Board is tall by default** — the drop zone went from `min-h-24` (one card) to `min-h-[60vh]`,
   so the board reads as a workspace and is a comfortable drag target.
 
+## 5. Follow-up round (after live testing)
+
+justjoin.it and pracuj.pl were confirmed working; two defects remained.
+
+### Descriptions were dropped on pracuj.pl
+`extract()` picked a tier **all-or-nothing**: JSON-LD yielding title + company returned immediately,
+so the site adapter never ran. pracuj.pl publishes a `JobPosting` node **without a description**,
+while its page markup has one — the adapter could have supplied it but was never consulted.
+
+**Fix:** `mergeDrafts(base, fallback)` (pure, tested) — Tier 1 stays authoritative field-by-field, and
+the adapter now fills only the fields JSON-LD left null/blank. Generalises beyond this one field.
+
+### LinkedIn "Łatwe aplikowanie" never matched
+The Polish stem in the apply-text pattern was `aplikowa[cć]`, which matches *aplikować* but **not
+*aplikowanie*** — the exact label LinkedIn PL puts on its Easy Apply button. Broadened to the
+`aplikow` stem (covers aplikować / aplikowanie / aplikowania); regression tests added for
+"Łatwe aplikowanie" and "Aplikuj przez LinkedIn".
+
+### Extraction failure was still silent
+`captureNow()` returned without a word when `buildRequest()` produced nothing, which on a board with
+no adapter match looks identical to auto-capture being unwired. It now shows the existing
+`popup.noPosting` copy, so a detection failure is visibly distinct from a save failure.
+
 ## Verification
 
-- `npm run typecheck` ✅ · `npm run test:coverage` ✅ (**296 tests**, 99.3% statements) ·
+- `npm run typecheck` ✅ · `npm run test:coverage` ✅ (**300 tests**, 99.3% statements) ·
   `npm run build` ✅ · `npm run build:ext` ✅ · `npx eslint` ✅.
 - New tests: `isApplyControl` / `findApplyAncestor` (nested click targets, walking past a non-apply
   candidate, no-match), `linkedin.test.ts` (top card, public markup, salary, empty), `syncJobs`

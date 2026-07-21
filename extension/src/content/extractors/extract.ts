@@ -48,14 +48,42 @@ function result(draft: ExtractedJobDraft, extractor: ExtractorKind): ExtractionR
   return { draft, extractor, completeness: jobCompleteness(draft) };
 }
 
-export function extract(doc: Document, sourceUrl: string): ExtractionResult | null {
-  const fromJsonLd = extractFromJsonLd(doc);
-  const jsonLdDraft = fromJsonLd ? toDraft(fromJsonLd, sourceUrl) : null;
-  if (jsonLdDraft) return result(jsonLdDraft, 'json-ld');
+/**
+ * Fill gaps in `base` from `fallback`; a null/blank value counts as a gap.
+ * Tier 1 stays authoritative field-by-field — the adapter only supplies what
+ * JSON-LD omitted.
+ */
+export function mergeDrafts(
+  base: Partial<ExtractedJobDraft>,
+  fallback: Partial<ExtractedJobDraft>,
+): Partial<ExtractedJobDraft> {
+  const merged: Partial<ExtractedJobDraft> = { ...base };
+  for (const [key, value] of Object.entries(fallback)) {
+    if (value == null) continue;
+    const current = merged[key as keyof ExtractedJobDraft];
+    const isGap = current == null || (typeof current === 'string' && current.trim() === '');
+    if (isGap) (merged as Record<string, unknown>)[key] = value;
+  }
+  return merged;
+}
 
+export function extract(doc: Document, sourceUrl: string): ExtractionResult | null {
   const adapter: SiteAdapter | null = adapterForHost(hostOf(sourceUrl));
-  if (adapter) {
-    const adapterDraft = toDraft(adapter(doc), sourceUrl);
+  const fromAdapter = adapter ? adapter(doc) : null;
+  const fromJsonLd = extractFromJsonLd(doc);
+
+  // Tier 1 wins, but is merged rather than used all-or-nothing: boards routinely
+  // publish a JobPosting node that omits fields their page markup does have
+  // (pracuj.pl ships no description in its JSON-LD), and returning early there
+  // silently dropped data the adapter could supply.
+  if (fromJsonLd) {
+    const merged = fromAdapter ? mergeDrafts(fromJsonLd, fromAdapter) : fromJsonLd;
+    const draft = toDraft(merged, sourceUrl);
+    if (draft) return result(draft, 'json-ld');
+  }
+
+  if (fromAdapter) {
+    const adapterDraft = toDraft(fromAdapter, sourceUrl);
     if (adapterDraft) return result(adapterDraft, 'adapter');
   }
 
