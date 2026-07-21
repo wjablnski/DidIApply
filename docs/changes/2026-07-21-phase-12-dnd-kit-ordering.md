@@ -66,6 +66,20 @@ only means something if the position survives a refresh.
   module is fully covered, including the pathological repeated-midpoint case.
 - Migration 0005 dry-run then applied to the remote database.
 
+## Two dnd-kit traps worth knowing
+
+Both showed up as the same symptom — cards refusing to cross into another column — and both are
+structural, not tuning:
+
+1. **Never call `useSortable` in the `DragOverlay` copy.** The overlay renders the same card, so a
+   hook call there registers a *second* droppable under the same id and dnd-kit resolves that id to
+   the wrong rect. `JobCard` is now presentation-only and `SortableJobCard` wraps it; the overlay
+   uses the plain one, so the mistake is impossible rather than merely avoided.
+2. **Distance-based collision detection loses when droppables nest.** Cards are droppables inside a
+   column droppable that is `min-h-[60vh]`, so `closestCorners` kept resolving to the column the drag
+   started in. `pointerWithin` asks the only question that matters — what is under the pointer — with
+   `rectIntersection` as the fallback for the keyboard sensor, which has no pointer at all.
+
 ## Still open
 
 The a11y gate does not yet exercise **keyboard dragging** — the capability is there (dnd-kit's

@@ -5,9 +5,11 @@ import {
   DragOverlay,
   KeyboardSensor,
   PointerSensor,
-  closestCorners,
+  pointerWithin,
+  rectIntersection,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
@@ -41,6 +43,10 @@ import { useBoard, useJobs } from './board-context';
  * **keyboard dragging** (the a11y gap open since Phase 4), and touch support,
  * which HTML5 DnD does not have at all.
  *
+ * The `DragOverlay` deliberately renders the plain `JobCard`, not the sortable
+ * one: two `useSortable` registrations under the same id resolve to the wrong
+ * rect and quietly break dropping into other columns.
+ *
  * While a drag is in flight this component holds a **preview** of the column
  * contents so the board reflows under the pointer. Nothing is persisted until
  * the drop, and the preview is discarded either way.
@@ -59,6 +65,19 @@ export function Board() {
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
+
+  /**
+   * Cards are droppables *inside* a column droppable, and the column is enormous
+   * (`min-h-[60vh]`). Distance-based detection therefore keeps resolving to the
+   * column the drag started in, which is why cards would not cross into another
+   * one. `pointerWithin` asks the only question that matters — what is under the
+   * pointer — and `rectIntersection` covers the keyboard sensor, which has no
+   * pointer at all.
+   */
+  const collisionDetection: CollisionDetection = (args) => {
+    const hits = pointerWithin(args);
+    return hits.length > 0 ? hits : rectIntersection(args);
+  };
 
   const byId = useMemo(() => new Map(jobs.map((job) => [job.id, job])), [jobs]);
 
@@ -143,7 +162,7 @@ export function Board() {
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCorners}
+      collisionDetection={collisionDetection}
       onDragStart={onDragStart}
       onDragOver={onDragOver}
       onDragEnd={onDragEnd}

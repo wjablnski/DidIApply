@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import type { Job, JobStatus } from '@/types/job';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { JobCard } from './job-card';
+import { SortableJobCard } from './job-card';
 
 /** Pipeline stage hues (Spec 07): a colour marker so status reads at a glance. */
 const STATUS_DOT: Record<JobStatus, string> = {
@@ -74,7 +74,7 @@ export function BoardColumn({
       >
         <SortableContext items={jobs.map((job) => job.id)} strategy={verticalListSortingStrategy}>
           {jobs.map((job) => (
-            <JobCard key={job.id} job={job} />
+            <SortableJobCard key={job.id} job={job} />
           ))}
         </SortableContext>
       </div>
