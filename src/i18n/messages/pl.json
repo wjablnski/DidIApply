@@ -58,7 +58,8 @@
       "openDetails": "Otwórz szczegóły",
       "moveTo": "Przenieś do",
       "openOriginal": "Otwórz oryginalne ogłoszenie",
-      "delete": "Usuń"
+      "delete": "Usuń",
+      "dragHandle": "Przeciągnij, aby przenieść"
     }
   },
   "job": {

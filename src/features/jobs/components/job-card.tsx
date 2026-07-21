@@ -2,7 +2,7 @@
 
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { MoreVerticalIcon } from 'lucide-react';
+import { GripVerticalIcon, MoreVerticalIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { CSSProperties } from 'react';
 
@@ -39,6 +39,8 @@ export function JobCard({
   job,
   dragging = false,
   overlay = false,
+  nodeRef,
+  bodyProps,
   handleRef,
   handleProps,
   style,
@@ -48,6 +50,11 @@ export function JobCard({
   dragging?: boolean;
   /** This is the floating copy under the pointer. */
   overlay?: boolean;
+  /** The draggable node itself (the whole card). */
+  nodeRef?: (node: HTMLElement | null) => void;
+  /** Pointer listeners — on the card body, so it can be grabbed anywhere. */
+  bodyProps?: Record<string, unknown>;
+  /** The keyboard activator: ref + ARIA attributes for the grip button. */
   handleRef?: (node: HTMLElement | null) => void;
   handleProps?: Record<string, unknown>;
   style?: CSSProperties;
@@ -83,9 +90,9 @@ export function JobCard({
       keyboard and assistive tech get the real, focusable title button below.
     */
     <Card
-      ref={handleRef}
+      ref={nodeRef}
       style={style}
-      {...handleProps}
+      {...bodyProps}
       onClick={() => openDetail(job.id)}
       className={cn(
         'cursor-grab gap-2 p-3 active:cursor-grabbing',
@@ -115,7 +122,28 @@ export function JobCard({
           </button>
           <p className="truncate text-xs text-muted-foreground">{job.company}</p>
         </div>
-        <CardAction onClick={(e) => e.stopPropagation()}>
+        <CardAction className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+          {/*
+            A real handle, not `role="button"` on the card. dnd-kit's `attributes`
+            put a role and a tabindex on whatever they are spread onto, and this
+            card contains a title button and a menu — an interactive element
+            wrapping focusable ones is an axe `nested-interactive` violation, the
+            same one Phase 6 fixed. Keeping the ARIA on a dedicated grip keeps
+            keyboard dragging *and* a clean tree; the body still carries the
+            pointer listeners, so the card can be grabbed anywhere.
+          */}
+          {handleProps ? (
+            <Button
+              ref={handleRef}
+              variant="ghost"
+              size="icon-sm"
+              aria-label={tCard('dragHandle')}
+              className="cursor-grab text-muted-foreground active:cursor-grabbing"
+              {...handleProps}
+            >
+              <GripVerticalIcon />
+            </Button>
+          ) : null}
           <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -173,15 +201,25 @@ export function JobCard({
  * that make it a drag handle for pointer, touch **and** keyboard.
  */
 export function SortableJobCard({ job }: { job: Job }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: job.id,
-  });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: job.id });
 
   return (
     <JobCard
       job={job}
       dragging={isDragging}
-      handleRef={setNodeRef}
+      nodeRef={setNodeRef}
+      // Pointer listeners on the body so the whole card is grabbable, but the
+      // ARIA that makes it a control lives only on the grip (see JobCard).
+      bodyProps={listeners}
+      handleRef={setActivatorNodeRef}
       handleProps={{ ...attributes, ...listeners }}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     />

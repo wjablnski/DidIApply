@@ -80,8 +80,16 @@ structural, not tuning:
    started in. `pointerWithin` asks the only question that matters — what is under the pointer — with
    `rectIntersection` as the fallback for the keyboard sensor, which has no pointer at all.
 
+3. **`attributes` cannot go on the card.** They add `role="button"` and `tabindex="0"` to whatever
+   they are spread onto, and the card contains a title button and an actions menu — an interactive
+   element wrapping focusable ones is an axe `nested-interactive` violation, the same one Phase 6
+   fixed. The a11y gate caught this on the first CI run. Cards now have a **grip handle** carrying
+   the ARIA and the keyboard activator (`setActivatorNodeRef`), while the pointer listeners stay on
+   the body so the card is still grabbable anywhere. That is the a11y-correct pattern anyway: tab to
+   the handle, space to lift.
+
 ## Still open
 
-The a11y gate does not yet exercise **keyboard dragging** — the capability is there (dnd-kit's
-`KeyboardSensor` with `sortableKeyboardCoordinates`), but no test drives it. Spec 04 §8's known gap is
-narrower than it was, not closed: it should now read "untested" rather than "absent".
+The a11y gate does not yet *exercise* keyboard dragging — the capability is there and the handle is
+now a real, labelled control, but no test drives space/arrow-keys through a move. Spec 04 §8's known
+gap is narrower than it was, not closed: it should read "untested" rather than "absent".

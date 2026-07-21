@@ -58,7 +58,8 @@
       "openDetails": "Open details",
       "moveTo": "Move to",
       "openOriginal": "Open original posting",
-      "delete": "Delete"
+      "delete": "Delete",
+      "dragHandle": "Drag to move"
     }
   },
   "job": {
