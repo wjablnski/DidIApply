@@ -112,6 +112,21 @@ deploy. The adapter now anchors on **structure and semantics**:
 Tests use a fixture mirroring the live search-results DOM — two cards with hashed classes — and
 assert the *second* (open) posting is the one extracted.
 
+### Opening a LinkedIn posting auto-saved it (false positive)
+Once LinkedIn extraction worked, merely *opening* a posting saved it. LinkedIn renders each result
+card as one big link containing the title link **and an "Łatwe aplikowanie" badge**, and
+`isApplyControl` matched apply vocabulary against the element's whole `textContent` — so the card
+itself read as an apply button, and `findApplyAncestor` walking up the tree found it.
+
+The heuristic lacked any notion of *control vs. container*. Two guards added before a label is
+matched:
+- **A control that wraps other controls is a container**, never the apply button (a real button holds
+  spans/icons, not links or other buttons).
+- **A label longer than 60 chars is body copy**, not a button label ("Aplikuj przez LinkedIn" is 22).
+
+A site selector still short-circuits both, since those name the button directly. Regression tests
+cover the card, its title, the real Easy Apply button, and a long-text leaf.
+
 ### Extraction failure was still silent
 `captureNow()` returned without a word when `buildRequest()` produced nothing, which on a board with
 no adapter match looks identical to auto-capture being unwired. It now shows the existing

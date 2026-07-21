@@ -59,12 +59,28 @@ export function applySelectorsForHost(host: string): string[] {
   return entry ? entry.selectors : [];
 }
 
+/**
+ * Longest plausible apply-button label ("Aplikuj przez LinkedIn" is 22 chars).
+ * Anything longer is body copy from a container, not a control's label.
+ */
+const MAX_LABEL_LENGTH = 60;
+
 /** The accessible label of a candidate element (aria-label > input value > text). */
 function labelOf(el: Element): string {
   const aria = el.getAttribute('aria-label');
   if (aria) return aria;
   if (el instanceof HTMLInputElement) return el.value ?? '';
   return el.textContent ?? '';
+}
+
+/**
+ * A control that wraps other controls is a container, not a button. Job boards
+ * render result cards as one big link/button containing the title link *and* an
+ * "Easy Apply" badge — matching apply text against such a card's `textContent`
+ * would treat merely opening a posting as an apply click.
+ */
+function wrapsOtherControls(el: Element): boolean {
+  return el.querySelector(CANDIDATE_SELECTOR) !== null;
 }
 
 /**
@@ -83,12 +99,20 @@ export function findApplyControl(root: ParentNode, host: string): Element | null
   return null;
 }
 
-/** True when `el` itself is an apply control for `host` (site selector or apply text). */
+/**
+ * True when `el` itself is an apply control for `host`. A site selector is
+ * conclusive; otherwise the element must look like an actual control — not a
+ * card wrapping one, and not carrying a paragraph of text — before its label is
+ * matched against the apply vocabulary.
+ */
 export function isApplyControl(el: Element, host: string): boolean {
   for (const selector of applySelectorsForHost(host)) {
     if (el.matches(selector)) return true;
   }
-  return isApplyText(labelOf(el));
+  if (wrapsOtherControls(el)) return false;
+  const label = labelOf(el).replace(/\s+/g, ' ').trim();
+  if (label.length > MAX_LABEL_LENGTH) return false;
+  return isApplyText(label);
 }
 
 /**

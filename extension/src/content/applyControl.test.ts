@@ -110,7 +110,56 @@ describe('isApplyControl', () => {
   });
 });
 
+describe('isApplyControl — containers must not count as apply buttons', () => {
+  // Regression: a LinkedIn results card is one big link containing the title
+  // link AND an "Łatwe aplikowanie" badge. Matching its textContent made merely
+  // opening a posting auto-save it.
+  const CARD = `
+    <a id="card" href="/jobs/view/123/">
+      <a id="title" href="/jobs/view/123/">Software Engineer (AI Training)</a>
+      <span>Alignerr · Remote</span>
+      <span>Łatwe aplikowanie</span>
+    </a>`;
+
+  it('rejects a card that wraps other controls', () => {
+    document.body.innerHTML = CARD;
+    expect(isApplyControl(document.querySelector('#card')!, 'linkedin.com')).toBe(false);
+  });
+
+  it('rejects the card title itself', () => {
+    document.body.innerHTML = CARD;
+    expect(isApplyControl(document.querySelector('#title')!, 'linkedin.com')).toBe(false);
+  });
+
+  it('rejects a leaf control carrying a paragraph of text', () => {
+    document.body.innerHTML =
+      '<button id="b">Aplikuj na to stanowisko, jeśli spełniasz wszystkie wymagania opisane powyżej w sekcji obowiązków</button>';
+    expect(isApplyControl(document.querySelector('#b')!, 'example.com')).toBe(false);
+  });
+
+  it('still accepts the real Easy Apply button (icon + short label)', () => {
+    document.body.innerHTML =
+      '<button id="apply"><span><svg></svg><span>Łatwe aplikowanie</span></span></button>';
+    expect(isApplyControl(document.querySelector('#apply')!, 'linkedin.com')).toBe(true);
+  });
+
+  it('a site selector stays conclusive even for a wrapping element', () => {
+    document.body.innerHTML = '<button class="jobs-apply-button"><a href="#">x</a></button>';
+    expect(isApplyControl(document.querySelector('.jobs-apply-button')!, 'linkedin.com')).toBe(true);
+  });
+});
+
 describe('findApplyAncestor', () => {
+  it('does not treat opening a results card as an apply click', () => {
+    document.body.innerHTML = `
+      <a id="card" href="/jobs/view/123/">
+        <a id="title" href="/jobs/view/123/">Software Engineer</a>
+        <span>Łatwe aplikowanie</span>
+      </a>`;
+    const title = document.querySelector('#title')!;
+    expect(findApplyAncestor(title, 'linkedin.com')).toBeNull();
+  });
+
   it('resolves the control from a nested click target', () => {
     document.body.innerHTML = '<button id="b">Aplikuj <span id="inner">teraz</span></button>';
     const inner = document.querySelector('#inner')!;
