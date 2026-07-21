@@ -12,12 +12,18 @@ import {
   type CollisionDetection,
   type DragEndEvent,
 } from '@dnd-kit/core';
+import { motion } from 'framer-motion';
+import { SearchIcon, SearchXIcon, XIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { JOB_STATUSES, type JobStatus } from '@/types/job';
 import { countByStatus, groupJobsByStatus } from '@/features/jobs/lib/board';
+import { filterJobs } from '@/features/jobs/lib/search';
+import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { DURATION, EASE_OUT } from '@/lib/motion';
 import { BoardColumn } from './board-column';
 import { JobCard } from './job-card';
 import { useBoard, useJobs } from './board-context';
@@ -52,6 +58,7 @@ export function Board() {
   const tBoard = useTranslations('board');
 
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
 
   const sensors = useSensors(
     // A small distance threshold keeps a plain click on the card — which opens
@@ -71,9 +78,13 @@ export function Board() {
     return hits.length > 0 ? hits : rectIntersection(args);
   };
 
-  const columns = useMemo(() => groupJobsByStatus(jobs), [jobs]);
-  const counts = countByStatus(jobs);
+  // Search filters the view only (Spec 04 §3.5): grouping and the count badges
+  // follow the visible set, while drops keep appending against the full store.
+  const visibleJobs = useMemo(() => filterJobs(jobs, query), [jobs, query]);
+  const columns = useMemo(() => groupJobsByStatus(visibleJobs), [visibleJobs]);
+  const counts = countByStatus(visibleJobs);
   const activeJob = activeId ? jobs.find((job) => job.id === activeId) : undefined;
+  const noResults = query.trim() !== '' && visibleJobs.length === 0;
 
   function onDragEnd(event: DragEndEvent) {
     const id = String(event.active.id);
@@ -109,17 +120,65 @@ export function Board() {
       onDragEnd={onDragEnd}
       onDragCancel={() => setActiveId(null)}
     >
-      <div className="mt-2 flex gap-3 overflow-x-auto pb-4">
-        {columns.map((column) => (
-          <BoardColumn
-            key={column.status}
-            status={column.status}
-            count={counts[column.status]}
-            // The card in the air leaves its column so the gap closes behind it.
-            jobs={activeId ? column.jobs.filter((job) => job.id !== activeId) : column.jobs}
-            dragActive={activeId !== null}
+      <div className="mt-2 flex flex-col gap-3">
+        <div className="relative w-full max-w-xs">
+          <SearchIcon
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
           />
-        ))}
+          <Input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={tBoard('search.placeholder')}
+            aria-label={tBoard('search.label')}
+            className="px-8 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {query !== '' && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label={tBoard('search.clear')}
+              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <XIcon className="size-4" />
+            </button>
+          )}
+        </div>
+
+        {noResults ? (
+          <motion.div
+            data-motion="no-results"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: DURATION.enter, ease: EASE_OUT }}
+            className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-16 text-center"
+          >
+            <span className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+              <SearchXIcon aria-hidden className="size-5" />
+            </span>
+            <div>
+              <p className="font-medium">{tBoard('search.noResultsTitle', { query: query.trim() })}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{tBoard('search.noResultsBody')}</p>
+            </div>
+            <Button variant="outline" onClick={() => setQuery('')}>
+              {tBoard('search.clear')}
+            </Button>
+          </motion.div>
+        ) : (
+          <div className="flex gap-3 overflow-x-auto pb-4">
+            {columns.map((column) => (
+              <BoardColumn
+                key={column.status}
+                status={column.status}
+                count={counts[column.status]}
+                // The card in the air leaves its column so the gap closes behind it.
+                jobs={activeId ? column.jobs.filter((job) => job.id !== activeId) : column.jobs}
+                dragActive={activeId !== null}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       {/*

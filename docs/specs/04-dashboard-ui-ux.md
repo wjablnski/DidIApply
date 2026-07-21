@@ -103,6 +103,31 @@ A drop is only meaningful if it survives a refresh, so `position` (migration `00
 - All of it is pure and unit-tested in [`lib/ordering.ts`](../../src/features/jobs/lib/ordering.ts);
   the DnD components stay presentational.
 
+### 3.5 Board search (Phase 13)
+
+- A search field above the columns filters the board to cards whose **title or company** contains the
+  query. Filtering is client-side and per keystroke — the job list is already in memory, so there is
+  nothing to debounce.
+- **Normalization:** case-insensitive, whitespace-trimmed and **diacritic-folded**, so `lodz` finds
+  `Łódź`. The folding must handle `ł` explicitly: it is a stroked letter, not a base + combining
+  mark, so Unicode NFD cannot decompose it — the classic gap in diacritic-stripping for a
+  Polish-default product.
+- **Columns stay, cards filter.** Every lane remains visible (it is still a drop target); its header
+  badge shows the **visible** count while a query is active. `BoardSummary` above the tabs is *not*
+  filtered — it summarizes the pipeline, not the current view.
+- **Motion:** cards animate out and in as the query changes (`AnimatePresence mode="popLayout"` over
+  the existing `layout` transforms — exiting cards pop out of the flow so siblings slide up
+  immediately). Opacity + scale only, per Spec 08 §5a; tagged `data-motion` so reduced motion pins
+  them.
+- **Empty-result fallback:** when nothing matches, the columns give way to a panel that echoes the
+  query and offers a one-click **clear**. This is distinct from the empty-board card (no jobs at
+  all), which keeps its existing copy.
+- **Drag interplay:** dragging stays live while filtered, and a drop still appends after **all**
+  cards in the column, hidden ones included — append is computed from the store (§3.4a), not from
+  the view, so filtering can never reorder what the user is not looking at.
+- Search is **view state**: it lives in the board component, resets on unmount, filters nothing in
+  analytics, and is never persisted.
+
 ---
 
 ## 4. Job Detail — shadcn/ui `dialog`

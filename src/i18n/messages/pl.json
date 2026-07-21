@@ -41,6 +41,13 @@
     "emptyTitle": "Brak ofert",
     "emptyDescription": "Zapisz ofertę za pomocą rozszerzenia DidIApply, a pojawi się tutaj.",
     "moveError": "Nie udało się przenieść oferty. Spróbuj ponownie.",
+    "search": {
+      "label": "Szukaj w tablicy",
+      "placeholder": "Szukaj po stanowisku lub firmie…",
+      "clear": "Wyczyść wyszukiwanie",
+      "noResultsTitle": "Brak wyników dla „{query}”",
+      "noResultsBody": "Żadna oferta nie pasuje do wyszukiwania. Sprawdź pisownię albo wyczyść filtr."
+    },
     "offerWin": {
       "title": "Oferta! Gratulacje 🎉",
       "body": "Po to był cały ten pipeline."

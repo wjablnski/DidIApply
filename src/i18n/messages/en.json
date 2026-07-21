@@ -41,6 +41,13 @@
     "emptyTitle": "No jobs yet",
     "emptyDescription": "Save a job with the DidIApply extension and it will show up here.",
     "moveError": "Couldn't move the job. Please try again.",
+    "search": {
+      "label": "Search the board",
+      "placeholder": "Search by title or company…",
+      "clear": "Clear search",
+      "noResultsTitle": "No results for “{query}”",
+      "noResultsBody": "No offer matches your search. Check the spelling or clear the filter."
+    },
     "offerWin": {
       "title": "An offer! Congratulations 🎉",
       "body": "That is what the whole pipeline was for."

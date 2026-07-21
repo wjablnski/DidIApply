@@ -78,15 +78,28 @@ export function BoardColumn({
           showSlot && 'bg-accent/40',
         )}
       >
-        {jobs.map((job) => (
-          <motion.div
-            key={job.id}
-            layout
-            transition={{ duration: DURATION.feedback, ease: EASE_OUT }}
-          >
-            <DraggableJobCard job={job} />
-          </motion.div>
-        ))}
+        {/*
+          `popLayout` pops exiting cards out of the flow, so when the search
+          filter removes one (or a drag lifts it) the cards below slide up
+          immediately instead of waiting for the exit fade (Spec 04 §3.5).
+          `initial={false}` keeps first paint quiet — the shell's Reveal already
+          animates the entrance.
+        */}
+        <AnimatePresence mode="popLayout" initial={false}>
+          {jobs.map((job) => (
+            <motion.div
+              key={job.id}
+              layout
+              data-motion="board-card"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: DURATION.feedback, ease: EASE_OUT }}
+            >
+              <DraggableJobCard job={job} />
+            </motion.div>
+          ))}
+        </AnimatePresence>
         <AnimatePresence>
           {showSlot && (
             <motion.div
