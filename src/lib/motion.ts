@@ -55,3 +55,37 @@ export function staggerDelay(index: number, step: number = STAGGER_STEP): number
  * page feel restless.
  */
 export const VIEWPORT = { once: true, amount: 0.2 } as const;
+
+export interface BurstPiece {
+  /** Offset from the origin, in px. */
+  x: number;
+  y: number;
+  /** Degrees of tumble. */
+  rotate: number;
+}
+
+/**
+ * Lay out a confetti burst: `count` pieces spraying out from a point.
+ *
+ * **Deterministic**, seeded by the celebration's index. `Math.random()` during
+ * render is impure — React's compiler rejects it outright — and a pure function
+ * is also the only version a test can assert on. Successive seeds still produce
+ * visibly different bursts, which is all the randomness is for.
+ */
+export function burstPieces(count: number, seed: number): BurstPiece[] {
+  const pieces: BurstPiece[] = [];
+  for (let i = 0; i < Math.max(0, Math.floor(count)); i++) {
+    // A cheap integer hash: enough scatter for confetti, no dependency.
+    const h = Math.sin((i + 1) * 12.9898 + seed * 78.233) * 43758.5453;
+    const jitter = h - Math.floor(h);
+
+    const angle = (i / count) * Math.PI * 2 + (jitter - 0.5) * 0.6;
+    const distance = 70 + jitter * 70;
+    pieces.push({
+      x: Math.round(Math.cos(angle) * distance),
+      y: Math.round(Math.sin(angle) * distance),
+      rotate: Math.round(jitter * 320 - 160),
+    });
+  }
+  return pieces;
+}

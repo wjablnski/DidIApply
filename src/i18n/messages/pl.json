@@ -41,6 +41,10 @@
     "emptyTitle": "Brak ofert",
     "emptyDescription": "Zapisz ofertę za pomocą rozszerzenia DidIApply, a pojawi się tutaj.",
     "moveError": "Nie udało się przenieść oferty. Spróbuj ponownie.",
+    "offerWin": {
+      "title": "Oferta! Gratulacje 🎉",
+      "body": "Po to był cały ten pipeline."
+    },
     "status": {
       "saved": "Zapisane",
       "applied": "Wysłane",

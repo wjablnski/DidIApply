@@ -53,3 +53,15 @@ export function formatMoney(amount: number, currency: string | null, locale = 'e
   }
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(amount);
 }
+
+/**
+ * Does moving a job from `from` to `to` deserve a celebration?
+ *
+ * Only landing on `offer`, and only from somewhere else — re-dropping a card
+ * that is already in Offer (or a no-op move) must not re-fire it, or the moment
+ * stops meaning anything. `from` is null when the previous status is unknown,
+ * which still counts as arriving.
+ */
+export function isOfferWin(from: JobStatus | null | undefined, to: JobStatus): boolean {
+  return to === 'offer' && from !== 'offer';
+}

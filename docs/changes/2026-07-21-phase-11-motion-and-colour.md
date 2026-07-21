@@ -92,6 +92,24 @@ Both are symptoms of the underlying API, which is why **Phase 12 is recorded** f
 library: keyboard dragging (the a11y gap open since Phase 4), dropping *between* cards, and touch
 support are all things HTML5 DnD cannot give us.
 
+### Reaching Offer is celebrated
+
+An offer is the outcome the entire pipeline exists for, and the board treated it like any other
+status change: a card moves, a toast confirms it. Dropping a card into **Offer** now brings up a
+short banner and a confetti burst in the pipeline/chart hues (never the ghost trio — that means
+risk). It fires on *arrival* only (`isOfferWin`, unit-tested), so re-dropping a card already in
+Offer does not replay it; a moment that repeats stops meaning anything.
+
+The burst geometry is a **pure seeded function** (`burstPieces`) rather than `Math.random()` in
+render — React's compiler rejects impure render, and a pure function is the only version a test can
+pin down. Successive offers still burst differently, which is all the randomness was for.
+
+The banner is `pointer-events-none` and self-dismissing, so it never traps focus or blocks the board,
+and it announces itself through `aria-live="polite"` rather than stealing focus. Under reduced motion
+the banner appears and holds still — no burst, no scale. This component branches on
+`useReducedMotion()` directly, which is safe here precisely because it only ever mounts client-side in
+response to a drag: there is no server render to disagree with.
+
 ### Two i18n bugs found on the way
 
 - **Ghost reasons were never translated.** They are scored server-side and persisted with an English

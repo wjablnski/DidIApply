@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 
 import type { Job } from '@/types/job';
 import { createBoardStore } from '@/features/jobs/store/board-store';
+import { isOfferWin } from '@/features/jobs/lib/board';
 import { deleteJob, updateJob, updateJobStatus } from '@/features/jobs/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Reveal } from '@/components/shared/motion';
@@ -14,6 +15,7 @@ import { Board } from './board';
 import { BoardContextProvider, type BoardContextValue } from './board-context';
 import { BoardSummary } from './board-summary';
 import { JobDetailDialog } from './job-detail-dialog';
+import { OfferCelebration } from './offer-celebration';
 
 /**
  * Client shell owning the board store + the optimistic-mutation orchestration
@@ -36,6 +38,9 @@ export function DashboardShell({
   const tDetail = useTranslations('job.detail');
   const [store] = useState(() => createBoardStore(initialJobs));
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
+  // A counter, not a boolean: two offers in a row must each fire, and a boolean
+  // that is already `true` cannot re-trigger the effect.
+  const [offerWins, setOfferWins] = useState(0);
 
   // The store is created once, so a background `router.refresh()` (see
   // <AutoRefresh />) would otherwise re-render the server data into nothing.
@@ -49,6 +54,7 @@ export function DashboardShell({
       const prev = store.getState().jobs.find((job) => job.id === id)?.status;
       if (!prev || prev === status) return;
       store.getState().setStatus(id, status);
+      if (isOfferWin(prev, status)) setOfferWins((n) => n + 1);
       if (preview) return;
       void updateJobStatus(id, status).then((res) => {
         if (res.error) {
@@ -154,6 +160,7 @@ export function DashboardShell({
         </Tabs>
       </Reveal>
       <JobDetailDialog />
+      <OfferCelebration trigger={offerWins} />
     </BoardContextProvider>
   );
 }

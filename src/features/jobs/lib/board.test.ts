@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Job } from '@/types/job';
-import { countByStatus, formatMoney, groupJobsByStatus } from './board';
+import { countByStatus, formatMoney, groupJobsByStatus, isOfferWin } from './board';
 
 function makeJob(overrides: Partial<Job> & Pick<Job, 'id' | 'status' | 'created_at'>): Job {
   return {
@@ -86,5 +86,30 @@ describe('formatMoney', () => {
 
   it('formats a plain number when no currency is given', () => {
     expect(formatMoney(2500, null, 'en-US')).toBe('2,500');
+  });
+});
+
+describe('isOfferWin', () => {
+  it('fires when a job arrives in Offer from anywhere else', () => {
+    expect(isOfferWin('interviewing', 'offer')).toBe(true);
+    expect(isOfferWin('saved', 'offer')).toBe(true);
+    expect(isOfferWin('rejected', 'offer')).toBe(true);
+  });
+
+  it('does not re-fire for a job already in Offer', () => {
+    // Re-dropping a card in the column it is already in would otherwise replay
+    // the celebration, and a moment that repeats stops meaning anything.
+    expect(isOfferWin('offer', 'offer')).toBe(false);
+  });
+
+  it('treats an unknown previous status as arriving', () => {
+    expect(isOfferWin(null, 'offer')).toBe(true);
+    expect(isOfferWin(undefined, 'offer')).toBe(true);
+  });
+
+  it('ignores every other destination', () => {
+    for (const to of ['saved', 'applied', 'interviewing', 'rejected', 'ghosted'] as const) {
+      expect(isOfferWin('applied', to)).toBe(false);
+    }
   });
 });
