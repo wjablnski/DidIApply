@@ -78,6 +78,18 @@ semantic/pipeline tokens) for any data viz; never greyscale bars.
 - **UI type:** `--font-sans` (Geist Sans). **Data:** `--font-mono` (Geist Mono) + `tabular-nums`.
 - Uppercase labels get letter-spacing; headings get `text-wrap: balance`.
 
+### 2.6 Scrollbars
+
+The native scrollbar is the one piece of browser chrome rendered *inside* our surfaces, and left
+unstyled it reads as a different application — most visibly in a scrolling dialog. It is therefore
+part of the system, styled in `@layer base` in `globals.css`:
+
+- Thin, **transparent track**, thumb as a floating pill (`--input`), hover `--muted-foreground`.
+- Coloured **through tokens**, so both themes follow automatically — no separate dark rules.
+- `scrollbar-width` / `scrollbar-color` on `html` (inherited; Firefox + standard) plus a
+  `::-webkit-scrollbar*` block (Chromium/Safari).
+- The popup `@import`s this file, so **web and extension share one scrollbar treatment**.
+
 ---
 
 ## 3. Component patterns

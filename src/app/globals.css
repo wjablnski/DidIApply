@@ -196,4 +196,38 @@
   button:not(:disabled) {
     cursor: pointer;
   }
+
+  /*
+   * Scrollbars are part of the design system too: the default widget is the one
+   * chrome-coloured element left on the page and reads as a different app,
+   * especially inside a dialog. Styled through tokens, so both themes follow
+   * automatically — and the popup inherits it via its @import of this file.
+   *
+   * `scrollbar-width`/`scrollbar-color` are inherited properties (Firefox + the
+   * standard), so setting them on `html` cascades; the `::-webkit-*` block covers
+   * Chromium and Safari.
+   */
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--input);
+    border-radius: 9999px;
+    /* Transparent border + content-box clip insets the thumb, so it reads as a
+       floating pill rather than a filled gutter. */
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--muted-foreground);
+  }
 }
