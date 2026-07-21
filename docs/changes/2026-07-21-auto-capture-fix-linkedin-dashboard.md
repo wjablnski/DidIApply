@@ -176,6 +176,27 @@ Enforced in the shared Zod schema rather than only in the UI: `JobUpdate` is now
 the other fields instead of silently dropping them. Tests assert each formerly-editable field is
 refused.
 
+## 9. Stale JSON-LD after SPA navigation (wrong job saved)
+
+Applying to different postings on justjoin.it saved the **same** title/company every time, while the
+URL correctly pointed at the posting actually applied to.
+
+**Root cause.** justjoin.it swaps the rendered posting on client-side navigation but leaves the
+original `<script type="application/ld+json">` in the DOM. Tier 1 (JSON-LD) wins over the site
+adapter, so extraction kept returning the *first* posting the tab ever loaded, while `sourceUrl` came
+from `location.href` and stayed fresh — hence correct link, wrong data.
+
+Two guards, both in the extraction layer:
+- **URL cross-check** (`describesOtherPosting`): a `JobPosting` node whose `url` names a different
+  path **on the same host** describes another posting, so the whole node is skipped. Only judged when
+  hosts match, so a canonical/`www` variant isn't mistaken for staleness.
+- **DOM veto** (`domContradictsJsonLd`): when the block carries no `url`, a site adapter that read a
+  *complete* posting (title **and** company) whose title disagrees wins — the rendered DOM is what the
+  user is looking at. Requiring both fields stops a weak selector from discarding good structured data.
+
+A contradicted block is **discarded, not merged**: if it describes another posting, every field in it
+is wrong.
+
 ## Verification
 
 - `npm run typecheck` ✅ · `npm run test:coverage` ✅ (**300 tests**, 99.3% statements) ·

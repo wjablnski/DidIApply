@@ -128,8 +128,36 @@ function mapWorkMode(node: JsonObject): WorkMode | null {
   return types.includes('TELECOMMUTE') ? 'remote' : null;
 }
 
-/** Extract a partial draft from a page's JSON-LD `JobPosting`. null when none is usable. */
-export function extractFromJsonLd(doc: Document): Partial<ExtractedJobDraft> | null {
+/**
+ * True when a JSON-LD `url` describes a *different* posting than the page we are
+ * on. Only judges when the hosts match — a differing host is usually just a
+ * canonical/`www` variant, not evidence of staleness.
+ *
+ * SPA job boards (justjoin.it) swap the rendered posting on client-side
+ * navigation but leave the original `ld+json` block in the DOM, so without this
+ * check Tier 1 keeps returning the *first* posting the tab ever loaded.
+ */
+export function describesOtherPosting(nodeUrl: unknown, pageUrl: string): boolean {
+  if (typeof nodeUrl !== 'string' || !nodeUrl.trim()) return false;
+  try {
+    const node = new URL(nodeUrl);
+    const page = new URL(pageUrl);
+    if (node.host !== page.host) return false;
+    const path = (u: URL) => u.pathname.replace(/\/+$/, '').toLowerCase();
+    return path(node) !== path(page);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Extract a partial draft from a page's JSON-LD `JobPosting`. null when none is
+ * usable. `pageUrl` lets us reject blocks left behind by SPA navigation.
+ */
+export function extractFromJsonLd(
+  doc: Document,
+  pageUrl?: string,
+): Partial<ExtractedJobDraft> | null {
   const scripts = Array.from(doc.querySelectorAll('script[type="application/ld+json"]'));
   for (const script of scripts) {
     let data: unknown;
@@ -140,6 +168,10 @@ export function extractFromJsonLd(doc: Document): Partial<ExtractedJobDraft> | n
     }
     const node = findJobPosting(data);
     if (!node) continue;
+
+    // Stale block from a previous client-side navigation — every field in it
+    // belongs to another posting, so skip the whole node.
+    if (pageUrl && describesOtherPosting(node.url, pageUrl)) continue;
 
     const title = typeof node.title === 'string' ? node.title.trim() : '';
     const company = orgName(node.hiringOrganization);

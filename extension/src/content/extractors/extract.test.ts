@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { extract, mergeDrafts } from './extract';
+import { domContradictsJsonLd, extract, mergeDrafts } from './extract';
 
 function doc(html: string): Document {
   return new DOMParser().parseFromString(html, 'text/html');
@@ -33,6 +33,65 @@ describe('mergeDrafts', () => {
 
   it('never writes a null fallback over an existing gap marker', () => {
     expect(mergeDrafts({ description: null }, { description: null }).description).toBeNull();
+  });
+});
+
+describe('domContradictsJsonLd', () => {
+  it('only vetoes when the adapter read a complete, differing posting', () => {
+    const jsonLd = { title: 'Senior DevOps Engineer' };
+    expect(domContradictsJsonLd(jsonLd, { title: 'Other Job', company: 'Acme' })).toBe(true);
+    // same posting, incidental whitespace/case difference
+    expect(domContradictsJsonLd(jsonLd, { title: 'senior devops  engineer', company: 'A' })).toBe(
+      false,
+    );
+    // adapter is not confident enough to veto structured data
+    expect(domContradictsJsonLd(jsonLd, { title: 'Other Job' })).toBe(false);
+    expect(domContradictsJsonLd(jsonLd, null)).toBe(false);
+  });
+});
+
+describe('extract — stale JSON-LD after SPA navigation', () => {
+  // justjoin.it swaps the rendered posting client-side but leaves the original
+  // ld+json in the DOM, so Tier 1 kept returning the first posting ever loaded
+  // while sourceUrl pointed at the one the user actually opened.
+  const staleWithUrl = {
+    '@type': 'JobPosting',
+    title: 'FIRST Offer Loaded',
+    hiringOrganization: { name: 'StaleCorp' },
+    url: 'https://justjoin.it/job-offer/first-offer',
+  };
+  const freshDom = `
+    <h1 data-testid="job-title">Second Offer Opened</h1>
+    <h2 class="company-name">FreshCorp</h2>
+  `;
+
+  it('ignores a block whose url points at a different posting', () => {
+    const result = extract(
+      doc(ldScript(staleWithUrl) + freshDom),
+      'https://justjoin.it/job-offer/second-offer',
+    );
+    expect(result?.draft.title).toBe('Second Offer Opened');
+    expect(result?.draft.company).toBe('FreshCorp');
+    expect(result?.extractor).toBe('adapter');
+  });
+
+  it('ignores a stale block with no url when the DOM disagrees', () => {
+    // JSON.stringify drops undefined keys, so this emits a block with no `url`.
+    const result = extract(
+      doc(ldScript({ ...staleWithUrl, url: undefined }) + freshDom),
+      'https://justjoin.it/job-offer/second-offer',
+    );
+    expect(result?.draft.title).toBe('Second Offer Opened');
+    expect(result?.draft.company).toBe('FreshCorp');
+  });
+
+  it('still trusts JSON-LD whose url matches the open posting', () => {
+    const result = extract(
+      doc(ldScript(staleWithUrl)),
+      'https://justjoin.it/job-offer/first-offer?utm_source=x',
+    );
+    expect(result?.extractor).toBe('json-ld');
+    expect(result?.draft.title).toBe('FIRST Offer Loaded');
   });
 });
 
