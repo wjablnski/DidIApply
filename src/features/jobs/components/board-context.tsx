@@ -14,6 +14,16 @@ import type { BoardStore } from '@/features/jobs/store/board-store';
 export interface BoardContextValue {
   store: BoardStore;
   selectedId: string | null;
+  /**
+   * The reference instant for the silence timer (Spec 10 §7), in epoch ms.
+   *
+   * Originates in the **server render** and flows down. Reading `Date.now()`
+   * during render would give the server and the client different values and
+   * desynchronise hydration — the same class of bug as the dnd-kit id mismatch in
+   * Phase 12. It advances on its own because the board re-fetches periodically
+   * (`<AutoRefresh />`), and a day counter needs nothing finer.
+   */
+  now: number;
   openDetail: (id: string) => void;
   closeDetail: () => void;
   /** Move a job to a column; it lands at the column's end (Spec 04 §3.4). */
@@ -30,6 +40,11 @@ export function useBoard(): BoardContextValue {
   const ctx = useContext(BoardContext);
   if (!ctx) throw new Error('useBoard must be used within a BoardContextProvider');
   return ctx;
+}
+
+/** The server-provided reference instant for silence calculations. */
+export function useNow(): number {
+  return useBoard().now;
 }
 
 /** Subscribe to the current job list. */

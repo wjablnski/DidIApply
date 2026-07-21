@@ -140,7 +140,20 @@
       "deleteError": "Nie udało się usunąć oferty.",
       "seniorityLabel": "Poziom"
     },
-    "ghostScoreExplainer": "0 = brak sygnałów ostrzegawczych, 100 = bardzo prawdopodobne ogłoszenie-duch."
+    "ghostScoreExplainer": "0 = brak sygnałów ostrzegawczych, 100 = bardzo prawdopodobne ogłoszenie-duch.",
+    "silence": {
+      "cardLabel": "{days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} ciszy",
+      "quiet": "Brak odpowiedzi",
+      "stale": "Robi się cicho",
+      "ghosted_likely": "Prawdopodobny ghosting",
+      "sinceApplied": "Brak odpowiedzi od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}} od aplikowania.",
+      "sinceInterview": "Brak odpowiedzi od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}} od przejścia do rozmów.",
+      "explainerQuiet": "Wciąż w normalnym czasie odpowiedzi, ale zegar tyka.",
+      "explainerStale": "Po czasie, w którym większość firm odpowiada. Warto się przypomnieć.",
+      "explainerGhosted": "Znacznie po każdym normalnym czasie odpowiedzi. To wygląda na ghosting.",
+      "markGhosted": "Przenieś do Ghosted",
+      "insightTitle": "Ucichłe"
+    }
   },
   "analytics": {
     "empty": "Brak danych — zapisz oferty, aby zobaczyć analitykę.",
