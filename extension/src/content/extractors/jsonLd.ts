@@ -150,13 +150,34 @@ export function describesOtherPosting(nodeUrl: unknown, pageUrl: string): boolea
   }
 }
 
+function normalizeTitle(value: string): string {
+  return value.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+/**
+ * True when a JSON-LD title disagrees with the title the rendered page shows —
+ * evidence the block is stale. Callers only pass `renderedTitle` when the site
+ * adapter read a *complete* posting (title AND company), so a weak or over-broad
+ * selector can't discard good structured data.
+ */
+export function contradictsRenderedTitle(
+  nodeTitle: string,
+  renderedTitle: string | null | undefined,
+): boolean {
+  if (!renderedTitle) return false;
+  return normalizeTitle(nodeTitle) !== normalizeTitle(renderedTitle);
+}
+
 /**
  * Extract a partial draft from a page's JSON-LD `JobPosting`. null when none is
- * usable. `pageUrl` lets us reject blocks left behind by SPA navigation.
+ * usable. `pageUrl` and `renderedTitle` let us skip blocks left behind by SPA
+ * navigation — per node, so a fresh block later in the DOM can still win
+ * (justjoin.it's blocks carry no `url`, making the title check the only guard).
  */
 export function extractFromJsonLd(
   doc: Document,
   pageUrl?: string,
+  renderedTitle?: string | null,
 ): Partial<ExtractedJobDraft> | null {
   const scripts = Array.from(doc.querySelectorAll('script[type="application/ld+json"]'));
   for (const script of scripts) {
@@ -176,6 +197,7 @@ export function extractFromJsonLd(
     const title = typeof node.title === 'string' ? node.title.trim() : '';
     const company = orgName(node.hiringOrganization);
     if (!title || !company) continue; // not a usable posting node; try the next script
+    if (contradictsRenderedTitle(title, renderedTitle)) continue; // stale block; try the next one
 
     const salary = parseSalary(node.baseSalary);
     const description = typeof node.description === 'string' ? stripHtml(node.description) : null;

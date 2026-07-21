@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { blockText, firstBlockText, firstText, parseSalaryText } from './dom';
+import { blockText, firstBlockText, firstText, parseSalaryText, sectionAfterHeading } from './dom';
 
 function doc(html: string): Document {
   return new DOMParser().parseFromString(html, 'text/html');
@@ -40,6 +40,25 @@ describe('firstBlockText', () => {
 
   it('returns null when nothing matches', () => {
     expect(firstBlockText(doc('<p>x</p>'), ['.missing'])).toBeNull();
+  });
+});
+
+describe('sectionAfterHeading', () => {
+  it('returns the block text of the element following the matching heading', () => {
+    const d = doc(`
+      <h3>Tech stack</h3><div><p>Python</p></div>
+      <h3>Job description</h3><div><p>First.</p><p>Second.</p></div>
+    `);
+    expect(sectionAfterHeading(d, /^job description$/i)).toBe('First.\nSecond.');
+  });
+
+  it('skips a matching heading with no usable sibling and keeps looking', () => {
+    const d = doc('<h3>Opis</h3><div>  </div><h4>Opis</h4><div>Treść</div>');
+    expect(sectionAfterHeading(d, /^opis$/i)).toBe('Treść');
+  });
+
+  it('returns null when no heading matches', () => {
+    expect(sectionAfterHeading(doc('<h3>Benefits</h3><div>x</div>'), /^opis$/i)).toBeNull();
   });
 });
 

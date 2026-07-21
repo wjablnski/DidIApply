@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { domContradictsJsonLd, extract, mergeDrafts } from './extract';
+import { extract, mergeDrafts } from './extract';
 
 function doc(html: string): Document {
   return new DOMParser().parseFromString(html, 'text/html');
@@ -36,33 +36,22 @@ describe('mergeDrafts', () => {
   });
 });
 
-describe('domContradictsJsonLd', () => {
-  it('only vetoes when the adapter read a complete, differing posting', () => {
-    const jsonLd = { title: 'Senior DevOps Engineer' };
-    expect(domContradictsJsonLd(jsonLd, { title: 'Other Job', company: 'Acme' })).toBe(true);
-    // same posting, incidental whitespace/case difference
-    expect(domContradictsJsonLd(jsonLd, { title: 'senior devops  engineer', company: 'A' })).toBe(
-      false,
-    );
-    // adapter is not confident enough to veto structured data
-    expect(domContradictsJsonLd(jsonLd, { title: 'Other Job' })).toBe(false);
-    expect(domContradictsJsonLd(jsonLd, null)).toBe(false);
-  });
-});
-
 describe('extract — stale JSON-LD after SPA navigation', () => {
   // justjoin.it swaps the rendered posting client-side but leaves the original
   // ld+json in the DOM, so Tier 1 kept returning the first posting ever loaded
-  // while sourceUrl pointed at the one the user actually opened.
+  // while sourceUrl pointed at the one the user actually opened. Live justjoin.it
+  // JSON-LD carries NO `url` (verified 2026-07-21), so the DOM-title veto is the
+  // guard that matters in production.
   const staleWithUrl = {
     '@type': 'JobPosting',
     title: 'FIRST Offer Loaded',
     hiringOrganization: { name: 'StaleCorp' },
     url: 'https://justjoin.it/job-offer/first-offer',
   };
+  // Live justjoin.it markup shape: bare h1 + `?companies=` filter link.
   const freshDom = `
-    <h1 data-testid="job-title">Second Offer Opened</h1>
-    <h2 class="company-name">FreshCorp</h2>
+    <h1>Second Offer Opened</h1>
+    <a href="/job-offers/all-locations?companies=FreshCorp"><h2>FreshCorp</h2></a>
   `;
 
   it('ignores a block whose url points at a different posting', () => {
@@ -90,6 +79,36 @@ describe('extract — stale JSON-LD after SPA navigation', () => {
       doc(ldScript(staleWithUrl)),
       'https://justjoin.it/job-offer/first-offer?utm_source=x',
     );
+    expect(result?.extractor).toBe('json-ld');
+    expect(result?.draft.title).toBe('FIRST Offer Loaded');
+  });
+
+  it('skips per node: a fresh block appended after the stale one still wins', () => {
+    const fresh = {
+      '@type': 'JobPosting',
+      title: 'Second Offer Opened',
+      hiringOrganization: { name: 'FreshCorp' },
+      description: 'Full structured description.',
+    };
+    const result = extract(
+      doc(ldScript({ ...staleWithUrl, url: undefined }) + ldScript(fresh) + freshDom),
+      'https://justjoin.it/job-offer/second-offer',
+    );
+    expect(result?.extractor).toBe('json-ld');
+    expect(result?.draft.title).toBe('Second Offer Opened');
+    expect(result?.draft.description).toBe('Full structured description.');
+  });
+
+  it('keeps JSON-LD when the DOM title differs only in case/whitespace', () => {
+    const html =
+      ldScript({ ...staleWithUrl, url: undefined, title: 'Second  Offer opened' }) + freshDom;
+    const result = extract(doc(html), 'https://justjoin.it/job-offer/second-offer');
+    expect(result?.extractor).toBe('json-ld');
+  });
+
+  it('does not let an incomplete adapter reading (no company) veto JSON-LD', () => {
+    const html = ldScript({ ...staleWithUrl, url: undefined }) + '<h1>Second Offer Opened</h1>';
+    const result = extract(doc(html), 'https://justjoin.it/job-offer/second-offer');
     expect(result?.extractor).toBe('json-ld');
     expect(result?.draft.title).toBe('FIRST Offer Loaded');
   });

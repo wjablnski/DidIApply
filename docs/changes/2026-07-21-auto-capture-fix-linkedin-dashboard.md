@@ -197,6 +197,32 @@ Two guards, both in the extraction layer:
 A contradicted block is **discarded, not merged**: if it describes another posting, every field in it
 is wrong.
 
+### Round 2 — live-markup verification (the first fix didn't fire)
+
+The user reported the bug persisted. Fetching live justjoin.it pages showed **both guards were dead
+in production**:
+
+- justjoin.it's `JobPosting` JSON-LD carries **no `url` field at all** → the URL cross-check never
+  fires.
+- The adapter found the title (`h1`) but **no company** — live markup is build-hashed MUI with no
+  `data-testid` hooks; the company sits in `<a href="…?companies=X"><h2>X</h2></a>` (the only
+  `company_profile_link` anchor reads "Go to company profile") — so the complete-posting requirement
+  meant the DOM veto never fired either, and the stale block won every time.
+
+Fixes:
+- **justjoin.it adapter re-anchored to semantic hooks** (verified against live pages 2026-07-21):
+  company via `a[href*="companies="] h2`; description via a new `sectionAfterHeading()` DOM helper
+  (the description container has only hashed classes — its "Job description" / "Opis …" heading is
+  the one stable anchor). Old selectors kept as fallbacks.
+- **The staleness veto moved per-node into `extractFromJsonLd`** (`contradictsRenderedTitle`,
+  replacing the whole-tier `domContradictsJsonLd`): `extract()` passes the rendered title only when
+  the adapter read a complete posting, and each contradicted node is skipped individually — so if
+  the SPA appends a fresh JSON-LD block after the stale one, the fresh block still wins with full
+  structured data instead of falling back to the sparser adapter reading.
+
+Known tradeoff: in the stale-discard path the adapter supplies no salary (live salary markup is
+hash-classed only); title/company/description/url stay correct, which is the contract that matters.
+
 ## Verification
 
 - `npm run typecheck` ✅ · `npm run test:coverage` ✅ (**300 tests**, 99.3% statements) ·

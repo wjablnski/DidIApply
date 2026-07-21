@@ -63,6 +63,23 @@ export function firstBlockText(doc: Document, selectors: string[]): string | nul
   return null;
 }
 
+const HEADING_SELECTOR = 'h1, h2, h3, h4, h5, h6';
+
+/**
+ * `blockText` of the element that follows a heading whose own text matches
+ * `pattern`. Some boards (justjoin.it) render the description in a container
+ * whose classes are build-hashed — the section heading's text is the one stable
+ * anchor left to select by, and CSS cannot match on text.
+ */
+export function sectionAfterHeading(doc: Document, pattern: RegExp): string | null {
+  for (const heading of Array.from(doc.querySelectorAll(HEADING_SELECTOR))) {
+    if (!pattern.test(heading.textContent?.trim() ?? '')) continue;
+    const text = blockText(heading.nextElementSibling);
+    if (text) return text;
+  }
+  return null;
+}
+
 export interface SalaryParts {
   salary_min: number | null;
   salary_max: number | null;
