@@ -1,0 +1,86 @@
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { applySelectorsForHost, findApplyControl, isApplyText } from './applyControl';
+
+afterEach(() => {
+  document.body.innerHTML = '';
+});
+
+describe('isApplyText', () => {
+  it('matches Polish apply phrasing', () => {
+    expect(isApplyText('Aplikuj')).toBe(true);
+    expect(isApplyText('Aplikuj teraz')).toBe(true);
+    expect(isApplyText('Złóż aplikację')).toBe(true);
+    expect(isApplyText('Wyślij zgłoszenie')).toBe(true);
+  });
+
+  it('matches English apply phrasing', () => {
+    expect(isApplyText('Apply')).toBe(true);
+    expect(isApplyText('Apply now')).toBe(true);
+    expect(isApplyText('Easy Apply')).toBe(true);
+    expect(isApplyText('Submit application')).toBe(true);
+  });
+
+  it('normalizes surrounding whitespace', () => {
+    expect(isApplyText('  Aplikuj\n  teraz ')).toBe(true);
+  });
+
+  it('rejects unrelated labels and empty input', () => {
+    expect(isApplyText('Zapisz')).toBe(false);
+    expect(isApplyText('Send message')).toBe(false);
+    expect(isApplyText('Submit')).toBe(false);
+    expect(isApplyText('DidIApply · 42')).toBe(false); // our own overlay label must not match
+    expect(isApplyText('')).toBe(false);
+    expect(isApplyText(null)).toBe(false);
+    expect(isApplyText(undefined)).toBe(false);
+  });
+});
+
+describe('applySelectorsForHost', () => {
+  it('returns selectors for known boards (incl. subdomains)', () => {
+    expect(applySelectorsForHost('justjoin.it').length).toBeGreaterThan(0);
+    expect(applySelectorsForHost('www.justjoin.it').length).toBeGreaterThan(0);
+    expect(applySelectorsForHost('pracuj.pl').length).toBeGreaterThan(0);
+  });
+
+  it('is empty for unknown hosts', () => {
+    expect(applySelectorsForHost('example.com')).toEqual([]);
+  });
+});
+
+describe('findApplyControl', () => {
+  it('finds the control via a site-specific selector', () => {
+    document.body.innerHTML = '<a href="/job/apply">Zgłoś się</a>';
+    const el = findApplyControl(document, 'justjoin.it');
+    expect(el).not.toBeNull();
+    expect(el?.tagName).toBe('A');
+  });
+
+  it('falls back to the text heuristic on unknown hosts', () => {
+    document.body.innerHTML = '<button>Cancel</button><button id="go">Aplikuj teraz</button>';
+    const el = findApplyControl(document, 'example.com');
+    expect(el?.id).toBe('go');
+  });
+
+  it('matches an accessible label when text is absent', () => {
+    document.body.innerHTML = '<button aria-label="Apply now"><svg></svg></button>';
+    expect(findApplyControl(document, 'example.com')).not.toBeNull();
+  });
+
+  it('matches a submit input via its value', () => {
+    document.body.innerHTML = '<input type="submit" value="Wyślij zgłoszenie" />';
+    expect(findApplyControl(document, 'example.com')).not.toBeNull();
+  });
+
+  it('prefers the site selector over a text match', () => {
+    document.body.innerHTML =
+      '<button>Aplikuj</button><a data-test="button-apply" href="#">x</a>';
+    const el = findApplyControl(document, 'pracuj.pl');
+    expect(el?.tagName).toBe('A');
+  });
+
+  it('returns null when there is no apply control', () => {
+    document.body.innerHTML = '<button>Zapisz</button><a href="#">Home</a>';
+    expect(findApplyControl(document, 'example.com')).toBeNull();
+  });
+});

@@ -127,10 +127,12 @@
     "settingsTitle": "Ustawienia",
     "showGhostIndicators": "Wskaźniki ghostingu na stronie",
     "autoScan": "Automatyczne skanowanie ofert",
+    "autoCapture": "Zapisz po kliknięciu „Aplikuj”",
     "signedIn": "Zalogowano",
     "scanning": "Skanowanie strony…",
     "noPosting": "Nie wykryto oferty na tej stronie.",
-    "signInPrompt": "Zaloguj się, aby zapisywać oferty i widzieć ryzyko ghostingu."
+    "signInPrompt": "Zaloguj się, aby zapisywać oferty i widzieć ryzyko ghostingu.",
+    "autoCaptured": "Zapisano ofertę w DidIApply"
   },
   "metadata": {
     "title": "DidIApply — Śledzenie aplikacji i wykrywanie ghostingu",

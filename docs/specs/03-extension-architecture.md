@@ -12,9 +12,11 @@
 A Manifest V3 Chrome Extension that lets a user, from any job posting page:
 
 1. **Capture** the posting (deterministic client-side extraction) and send the structured draft to `/api/parse-job` — never to any third-party service.
-2. **Save** the parsed job to their DidIApply account.
+2. **Save** the parsed job to their DidIApply account — either explicitly from the popup, or
+   **automatically when they click "Apply"** on the posting (auto-capture, §12).
 3. See a **subtle in-page "ghost" overlay** next to the title when a posting is `high_risk`.
-4. **Toggle** those in-page indicators on/off from the popup — persisted in `chrome.storage.local`.
+4. **Toggle** those in-page indicators, passive scanning, and auto-capture on/off from the popup —
+   persisted in `chrome.storage`.
 
 The extension is deliberately **decomposed** into small modules; no monolithic content script.
 
@@ -42,7 +44,9 @@ content/
 ├── domScanner.ts     # locate the job-title node + scrape ghost signals (posted date, applicants)
 ├── badgeInjector.ts  # inject / update / remove the ghost overlay element
 ├── overlayState.ts   # track injected nodes so they can be fully removed
-└── styles.ts         # scoped CSS for the injected badge (Shadow DOM)
+├── styles.ts         # scoped CSS for the injected badge (Shadow DOM)
+├── applyControl.ts   # detect the page's "Apply" control (per-site + text heuristic) — §12
+└── toast.ts          # Shadow-DOM save-confirmation toast for auto-capture — §12
 ```
 
 > **Extraction is client-side and deterministic (Spec 02, deterministic revision).** The content
@@ -63,7 +67,7 @@ has a `type` discriminant; there are **no untyped `any` messages**.
 export type OutboundMessage =
   | { type: 'CAPTURE_ACTIVE_PAGE' }                            // popup asks to scrape current tab
   | { type: 'PARSE_JOB'; payload: ParseJobRequest }           // send scraped content to API
-  | { type: 'SAVE_JOB'; payload: ParseJobRequest }            // parse + persist
+  | { type: 'SAVE_JOB'; payload: ParseJobRequest }            // parse + persist (popup OR content auto-capture)
   | { type: 'GET_SETTINGS' }
   | { type: 'SET_SETTINGS'; payload: Partial<ExtensionSettings> }
   | { type: 'GET_AUTH_STATE' };
@@ -117,14 +121,20 @@ Content(domScanner) detects a job page
 
 ```ts
 export interface ExtensionSettings {
-  showGhostIndicators: boolean; // default true
-  autoScan: boolean;            // passively analyze pages, default false
+  showGhostIndicators: boolean; // inject the in-page overlay, default true
+  autoScan: boolean;            // passively analyze pages, default true
+  autoCapture: boolean;         // save on Apply-click (§12), default true
 }
 export const SETTINGS_KEY = 'didiapply.settings';
 ```
 
 - Read/written only via a typed `settingsStore.ts` wrapper (`get`, `set`, `subscribe`).
-- On any change, the background broadcasts `SETTINGS_CHANGED` to all content scripts.
+- On any change, the background broadcasts `SETTINGS_CHANGED` to all content scripts, which
+  re-apply them **live** — no page reload. A single `applySettings()` in the content script is the
+  one entry point for both initial load and toggles: it scans on demand when `autoScan` is on and no
+  result is cached, (re)renders per `showGhostIndicators`, and (un)wires auto-capture per `autoCapture`.
+- **`autoScan` and `autoCapture` default ON** so the product works with zero configuration: pages are
+  analyzed as you browse and postings are saved when you apply. Both remain user-toggleable.
 
 ---
 
@@ -200,6 +210,75 @@ and shares the web app's message tree rather than forking translations:
 - [ ] Content script is split into the modules in §2 (no single mega-file).
 - [ ] Toggling `showGhostIndicators` off removes **all** injected nodes immediately from every tab.
 - [ ] The extension makes **no** request to any third-party service; the only external POST is to `/api/parse-job`.
-- [ ] Popup is built entirely from **shadcn/ui** components (incl. `Switch`), dark/light compatible.
-- [ ] Settings persist across browser restarts via `chrome.storage.local`.
+- [ ] Popup is built entirely from **shadcn/ui** components, dark/light compatible.
+- [ ] Settings persist across browser restarts via `chrome.storage`.
 - [ ] Popup strings come from the shared i18n catalogs (Polish default); no hardcoded UI literals.
+- [ ] Toggling **any** setting takes effect on already-open tabs **live** (no page reload) — §5.
+- [ ] With `autoCapture` on, clicking the detected Apply control **saves the posting (persisted)
+      without opening the popup** and shows a brief in-page confirmation — §12.
+- [ ] Auto-capture never binds to DidIApply's own injected nodes and saves **at most once** per
+      Apply-click; a failed save re-arms for a retry.
+
+---
+
+## 12. Auto-capture on Apply (Phase 7)
+
+**Goal:** when the user commits to a posting by clicking its **Apply** control, DidIApply saves it to
+their board automatically — no popup, no "Save this job" click. This is the product's core capture
+path; the popup save (§4.1) remains as the manual fallback.
+
+### 12.1 Detecting the apply control — `content/applyControl.ts` (pure, tested)
+
+A deterministic, layered lookup mirroring the extraction strategy (Spec 02 §5):
+
+1. **Per-site selectors first.** A small `host → selectors[]` map targets each known board's apply
+   button/link (justjoin.it, pracuj.pl). Adding a board is a one-line change.
+2. **Language-aware text heuristic fallback.** Otherwise scan candidate controls
+   (`button, a[href], [role="button"], input[type=submit|button]`) and match the first whose
+   accessible label (aria-label > input value > text) reads as an apply action in **Polish or
+   English** (`aplikuj`, `złóż aplikację`, `wyślij zgłoszenie`, `apply`, `easy apply`,
+   `submit application`, …). The pattern requires whole-word `\bapply\b`, so it never matches our own
+   `DidIApply` overlay label.
+
+`findApplyControl(root, host)` returns the control or `null`. All of this is pure DOM querying —
+unit-tested under the coverage gate; no chrome/network.
+
+### 12.2 Capture flow — `content-script.ts` (glue)
+
+```
+setupApplyCapture(autoCapture) ─ binds a capture-phase click listener on the apply control.
+                                  Button often renders late (SPA) → a MutationObserver rebinds
+                                  when it appears, then disconnects.
+        user clicks Apply
+              │  (one-shot guard: save at most once per page)
+              ▼
+   buildRequest() ── SAVE_JOB ──▶ Background SW ── POST /api/parse-job (persist:true) ──▶ board
+              │
+              ▼  (best-effort, does not block the click / navigation)
+   in-page toast: "Saved to DidIApply" (Shadow-DOM, self-dismissing)
+```
+
+- **Survives navigation.** Apply often navigates away or opens an external ATS, so the save is
+  **fire-and-forget**: the message is handed to the background SW, which completes the POST
+  independently of the (possibly torn-down) content script. We never `preventDefault` — the user's
+  Apply proceeds unhindered.
+- **At-most-once.** A page-scoped `captured` guard prevents double-saves from repeat clicks; a failed
+  save re-arms it so a retry can succeed.
+- **Live toggle.** `autoCapture` is applied through the same `applySettings()` entry point as the
+  other settings, so turning it on/off affects open tabs immediately (§5).
+- **Confirmation** uses a Shadow-DOM toast (`content/toast.ts`, pure + tested) with copy from the
+  shared i18n catalogs (`popup.autoCaptured`), matching the user's locale.
+
+### 12.3 Consent & privacy
+
+- Auto-capture is a **user-visible toggle** in the popup (default **on**, per the product decision to
+  work zero-config); turning it off fully unbinds the listener and observer.
+- It reuses the existing `SAVE_JOB` path and trust boundary — the extension still sends only the
+  **structured draft** to `/api/parse-job` (§8), never raw page HTML, and talks to no third party.
+
+### 12.4 Known limitations / follow-ups
+
+- Apply detection is best-effort on unknown boards (text heuristic only) and per-site on known ones;
+  new boards get an adapter entry as they're added.
+- A single content-script lifetime handles one posting; SPA route changes to a *different* posting
+  without a full reload are not yet re-bound (acceptable for v1 — the popup path still works).

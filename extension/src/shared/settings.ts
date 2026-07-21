@@ -7,13 +7,16 @@
 export interface ExtensionSettings {
   /** Inject the in-page ghost overlay for high-risk postings. Default true. */
   showGhostIndicators: boolean;
-  /** Passively analyze visited job pages. Default false. */
+  /** Passively analyze visited job pages. Default true. */
   autoScan: boolean;
+  /** Save the posting automatically when the user clicks Apply on the page. Default true. */
+  autoCapture: boolean;
 }
 
 export const DEFAULT_SETTINGS: ExtensionSettings = {
   showGhostIndicators: true,
-  autoScan: false,
+  autoScan: true,
+  autoCapture: true,
 };
 
 export const SETTINGS_KEY = 'didiapply.settings';
@@ -28,5 +31,7 @@ export function mergeSettings(raw: unknown): ExtensionSettings {
         ? record.showGhostIndicators
         : DEFAULT_SETTINGS.showGhostIndicators,
     autoScan: typeof record.autoScan === 'boolean' ? record.autoScan : DEFAULT_SETTINGS.autoScan,
+    autoCapture:
+      typeof record.autoCapture === 'boolean' ? record.autoCapture : DEFAULT_SETTINGS.autoCapture,
   };
 }

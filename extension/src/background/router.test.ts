@@ -40,8 +40,8 @@ function okResult(jobId?: string): ParseJobResult {
 function makeDeps(overrides: Partial<RouterDeps> = {}): RouterDeps {
   return {
     parseJob: vi.fn(async () => okResult('j1')),
-    getSettings: vi.fn(async () => ({ showGhostIndicators: true, autoScan: false })),
-    setSettings: vi.fn(async () => ({ showGhostIndicators: false, autoScan: false })),
+    getSettings: vi.fn(async () => ({ showGhostIndicators: true, autoScan: false, autoCapture: true })),
+    setSettings: vi.fn(async () => ({ showGhostIndicators: false, autoScan: false, autoCapture: true })),
     broadcastSettings: vi.fn(),
     getAuthState: vi.fn(async () => ({ signedIn: true, email: 'a@b.c' })),
     captureActivePage: vi.fn(async () => request),
@@ -88,14 +88,21 @@ describe('routeMessage', () => {
 
   it('GET_SETTINGS → SETTINGS_CHANGED', async () => {
     const reply = await routeMessage({ type: 'GET_SETTINGS' }, makeDeps());
-    expect(reply).toEqual({ type: 'SETTINGS_CHANGED', payload: { showGhostIndicators: true, autoScan: false } });
+    expect(reply).toEqual({
+      type: 'SETTINGS_CHANGED',
+      payload: { showGhostIndicators: true, autoScan: false, autoCapture: true },
+    });
   });
 
   it('SET_SETTINGS persists, broadcasts, and echoes SETTINGS_CHANGED', async () => {
     const deps = makeDeps();
     const reply = await routeMessage({ type: 'SET_SETTINGS', payload: { showGhostIndicators: false } }, deps);
     expect(deps.setSettings).toHaveBeenCalledWith({ showGhostIndicators: false });
-    expect(deps.broadcastSettings).toHaveBeenCalledWith({ showGhostIndicators: false, autoScan: false });
+    expect(deps.broadcastSettings).toHaveBeenCalledWith({
+      showGhostIndicators: false,
+      autoScan: false,
+      autoCapture: true,
+    });
     expect(reply.type).toBe('SETTINGS_CHANGED');
   });
 
