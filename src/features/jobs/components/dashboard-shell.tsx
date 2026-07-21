@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import type { Job } from '@/types/job';
 import { createBoardStore } from '@/features/jobs/store/board-store';
 import { isOfferWin } from '@/features/jobs/lib/board';
+import { appendPosition, isLastInColumn } from '@/features/jobs/lib/ordering';
 import { deleteJob, updateJob, updateJobStatus } from '@/features/jobs/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Reveal } from '@/components/shared/motion';
@@ -51,14 +52,23 @@ export function DashboardShell({
 
   const move = useCallback<BoardContextValue['move']>(
     (id, status) => {
-      const prev = store.getState().jobs.find((job) => job.id === id)?.status;
-      if (!prev || prev === status) return;
-      store.getState().setStatus(id, status);
-      if (isOfferWin(prev, status)) setOfferWins((n) => n + 1);
+      const all = store.getState().jobs;
+      const before = all.find((job) => job.id === id);
+      if (!before) return;
+
+      const destination = all.filter((job) => job.status === status && job.id !== id);
+      // Dragging the bottom card to the bottom of its own column is a no-op.
+      if (before.status === status && isLastInColumn(before, destination)) return;
+
+      // Every move appends (Spec 04 §3.4a) — the ⋮ menu and a drop agree, so the
+      // accessible path and the pointer path produce the same board.
+      const position = appendPosition(destination);
+      store.getState().setStatus(id, status, position);
+      if (isOfferWin(before.status, status)) setOfferWins((n) => n + 1);
       if (preview) return;
-      void updateJobStatus(id, status).then((res) => {
+      void updateJobStatus(id, status, position).then((res) => {
         if (res.error) {
-          store.getState().setStatus(id, prev);
+          store.getState().setStatus(id, before.status, before.position);
           toast.error(tBoard('moveError'));
         }
       });

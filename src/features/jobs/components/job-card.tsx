@@ -1,10 +1,8 @@
 'use client';
 
-import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+import { useDraggable } from '@dnd-kit/core';
 import { GripVerticalIcon, MoreVerticalIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import type { CSSProperties } from 'react';
 
 import { ghostBand, JOB_STATUSES, type Job } from '@/types/job';
 import { formatMoney } from '@/features/jobs/lib/board';
@@ -27,27 +25,22 @@ import { useBoard } from './board-context';
 /**
  * A single job card on the board (Spec 04 §3.3).
  *
- * **Split in two on purpose.** `JobCard` is presentation only; `SortableJobCard`
- * adds `useSortable`. The board's `DragOverlay` renders a second copy of the card
- * being dragged, and if that copy also called `useSortable` there would be two
- * droppables registered under the same id — which silently breaks dropping into
- * other columns, since dnd-kit resolves the id to the wrong (overlay) rect.
- * Keeping the hook out of the shared component makes that impossible rather than
- * merely avoided.
+ * **Split in two on purpose.** `JobCard` is presentation only; `DraggableJobCard`
+ * adds `useDraggable`. The board's `DragOverlay` renders a second copy of the
+ * card being dragged, and if that copy also registered a draggable there would be
+ * two registrations under the same id — dnd-kit then resolves the id to the
+ * wrong (overlay) rect and dropping quietly breaks. Keeping the hook out of the
+ * shared component makes that impossible rather than merely avoided.
  */
 export function JobCard({
   job,
-  dragging = false,
   overlay = false,
   nodeRef,
   bodyProps,
   handleRef,
   handleProps,
-  style,
 }: {
   job: Job;
-  /** This card is the one in the air: shown as a faint outline in place. */
-  dragging?: boolean;
   /** This is the floating copy under the pointer. */
   overlay?: boolean;
   /** The draggable node itself (the whole card). */
@@ -57,7 +50,6 @@ export function JobCard({
   /** The keyboard activator: ref + ARIA attributes for the grip button. */
   handleRef?: (node: HTMLElement | null) => void;
   handleProps?: Record<string, unknown>;
-  style?: CSSProperties;
 }) {
   const { openDetail, move, remove } = useBoard();
   const locale = useLocale();
@@ -91,14 +83,10 @@ export function JobCard({
     */
     <Card
       ref={nodeRef}
-      style={style}
       {...bodyProps}
       onClick={() => openDetail(job.id)}
       className={cn(
         'cursor-grab gap-2 p-3 active:cursor-grabbing',
-        // The original stays in place as a faint outline so the gap it leaves
-        // reads as *its* gap; the DragOverlay carries the solid card.
-        dragging && 'opacity-40',
         overlay && 'cursor-grabbing shadow-lg',
       )}
     >
@@ -132,18 +120,16 @@ export function JobCard({
             keyboard dragging *and* a clean tree; the body still carries the
             pointer listeners, so the card can be grabbed anywhere.
           */}
-          {handleProps ? (
-            <Button
-              ref={handleRef}
-              variant="ghost"
-              size="icon-sm"
-              aria-label={tCard('dragHandle')}
-              className="cursor-grab text-muted-foreground active:cursor-grabbing"
-              {...handleProps}
-            >
-              <GripVerticalIcon />
-            </Button>
-          ) : null}
+          <Button
+            ref={handleRef}
+            variant="ghost"
+            size="icon-sm"
+            aria-label={tCard('dragHandle')}
+            className="cursor-grab text-muted-foreground active:cursor-grabbing"
+            {...(handleProps ?? {})}
+          >
+            <GripVerticalIcon />
+          </Button>
           <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -196,32 +182,24 @@ export function JobCard({
 }
 
 /**
- * The board's draggable card: `useSortable` supplies the transform that slides
- * this card aside to open a gap for the one being dragged, plus the listeners
- * that make it a drag handle for pointer, touch **and** keyboard.
+ * The board's draggable card. Plain `useDraggable` — nothing sorts during a drag
+ * (Spec 04 §3.4: drops always land at the end of a column), so the sortable
+ * machinery is gone. The board removes this card from its column while it is in
+ * the air, so no transform is applied here either; the `DragOverlay` carries the
+ * visuals.
  */
-export function SortableJobCard({ job }: { job: Job }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: job.id });
+export function DraggableJobCard({ job }: { job: Job }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef } = useDraggable({ id: job.id });
 
   return (
     <JobCard
       job={job}
-      dragging={isDragging}
       nodeRef={setNodeRef}
       // Pointer listeners on the body so the whole card is grabbable, but the
       // ARIA that makes it a control lives only on the grip (see JobCard).
       bodyProps={listeners}
       handleRef={setActivatorNodeRef}
       handleProps={{ ...attributes, ...listeners }}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
     />
   );
 }

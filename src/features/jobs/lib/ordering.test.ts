@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Job } from '@/types/job';
-import {
-  compareForBoard,
-  effectivePosition,
-  moveIdBetweenColumns,
-  positionBetween,
-  positionForDrop,
-} from './ordering';
+import { appendPosition, compareForBoard, effectivePosition, isLastInColumn } from './ordering';
 
 function job(id: string, created_at: string, position: number | null = null): Job {
   return { id, created_at, position } as unknown as Job;
@@ -36,18 +30,10 @@ describe('effectivePosition', () => {
 });
 
 describe('compareForBoard', () => {
-  it('puts a dragged card among untouched ones on the same scale', () => {
-    // The whole point of the shared scale: a card given an explicit position
-    // interleaves with cards that have never been dragged.
-    const untouchedNew = job('new', '2026-06-01T00:00:00Z');
-    const untouchedOld = job('old', '2026-01-01T00:00:00Z');
-    const dragged = job('drag', '2026-03-01T00:00:00Z', positionBetween(
-      effectivePosition(untouchedNew),
-      effectivePosition(untouchedOld),
-    ));
-
-    const sorted = [untouchedOld, dragged, untouchedNew].sort(compareForBoard).map((j) => j.id);
-    expect(sorted).toEqual(['new', 'drag', 'old']);
+  it('orders untouched cards newest first', () => {
+    const older = job('old', '2026-01-01T00:00:00Z');
+    const newer = job('new', '2026-06-01T00:00:00Z');
+    expect([older, newer].sort(compareForBoard).map((j) => j.id)).toEqual(['new', 'old']);
   });
 
   it('is a total order — ties fall back to id', () => {
@@ -59,94 +45,59 @@ describe('compareForBoard', () => {
   });
 });
 
-describe('positionBetween', () => {
-  it('takes the midpoint of two neighbours', () => {
-    expect(positionBetween(0, 10)).toBe(5);
-    expect(positionBetween(-4, -2)).toBe(-3);
+describe('appendPosition', () => {
+  it('drops into an empty column at 0', () => {
+    expect(appendPosition([])).toBe(0);
   });
 
-  it('steps beyond the end when there is no neighbour on one side', () => {
-    expect(positionBetween(null, 10)).toBe(9);
-    expect(positionBetween(10, null)).toBe(11);
+  it('lands after every untouched card — the whole point of the shared scale', () => {
+    const a = job('a', '2026-06-01T00:00:00Z');
+    const b = job('b', '2026-01-01T00:00:00Z');
+    const dropped = { ...job('c', '2026-07-01T00:00:00Z'), position: appendPosition([a, b]) };
+
+    // `c` is the NEWEST by date, so without the stored position it would sort to
+    // the top; the append must beat that and pin it to the bottom.
+    expect([a, b, dropped as Job].sort(compareForBoard).map((j) => j.id)).toEqual(['a', 'b', 'c']);
   });
 
-  it('handles an empty column', () => {
-    expect(positionBetween(null, null)).toBe(0);
+  it('keeps arrival order across successive appends', () => {
+    const untouched = job('a', '2026-06-01T00:00:00Z');
+    const first = { ...job('b', '2026-01-01T00:00:00Z'), position: appendPosition([untouched]) };
+    const second = {
+      ...job('c', '2026-02-01T00:00:00Z'),
+      position: appendPosition([untouched, first as Job]),
+    };
+
+    expect(
+      [untouched, first as Job, second as Job].sort(compareForBoard).map((j) => j.id),
+    ).toEqual(['a', 'b', 'c']);
   });
 
-  it('always lands strictly between its neighbours', () => {
-    let before = 0;
-    const after = 1;
-    // Repeated midpoint insertion is the pathological case for fractional
-    // ordering; it must stay strictly ordered for a realistic number of drags.
-    for (let i = 0; i < 30; i++) {
-      const mid = positionBetween(before, after);
-      expect(mid).toBeGreaterThan(before);
-      expect(mid).toBeLessThan(after);
-      before = mid;
-    }
-  });
-});
-
-describe('positionForDrop', () => {
-  const neighbours = [job('a', '2026-01-01T00:00:00Z', 0), job('b', '2026-01-01T00:00:00Z', 10)];
-
-  it('drops above the first card', () => {
-    expect(positionForDrop(neighbours, 0)).toBeLessThan(0);
-  });
-
-  it('drops between two cards', () => {
-    expect(positionForDrop(neighbours, 1)).toBe(5);
-  });
-
-  it('drops below the last card', () => {
-    expect(positionForDrop(neighbours, 2)).toBeGreaterThan(10);
-  });
-
-  it('clamps an index outside the column', () => {
-    expect(positionForDrop(neighbours, 99)).toBe(positionForDrop(neighbours, 2));
-    expect(positionForDrop(neighbours, -5)).toBe(positionForDrop(neighbours, 0));
-  });
-
-  it('handles an empty destination column', () => {
-    expect(positionForDrop([], 0)).toBe(0);
+  it('survives a column of unparseable dates', () => {
+    expect(appendPosition([job('a', 'not-a-date')])).toBe(0);
   });
 });
 
-describe('moveIdBetweenColumns', () => {
-  const columns = { saved: ['a', 'b'], applied: ['c'], offer: [] as string[] };
+describe('isLastInColumn', () => {
+  const oldest = job('old', '2026-01-01T00:00:00Z');
+  const newest = job('new', '2026-06-01T00:00:00Z');
 
-  it('moves a card to another column at the requested index', () => {
-    expect(moveIdBetweenColumns(columns, 'a', 'applied', 0)).toEqual({
-      saved: ['b'],
-      applied: ['a', 'c'],
-      offer: [],
-    });
+  it('is true for the bottom card — the same-column no-op guard', () => {
+    // Untouched cards sort newest-first, so the OLDEST is the bottom one.
+    expect(isLastInColumn(oldest, [newest])).toBe(true);
   });
 
-  it('appends when the index is past the end', () => {
-    expect(moveIdBetweenColumns(columns, 'a', 'applied', 99).applied).toEqual(['c', 'a']);
+  it('is false for any card with something below it', () => {
+    expect(isLastInColumn(newest, [oldest])).toBe(false);
   });
 
-  it('reorders within the same column', () => {
-    expect(moveIdBetweenColumns(columns, 'a', 'saved', 1).saved).toEqual(['b', 'a']);
+  it('is true against an empty column', () => {
+    expect(isLastInColumn(oldest, [])).toBe(true);
   });
 
-  it('moves into an empty column', () => {
-    expect(moveIdBetweenColumns(columns, 'c', 'offer', 0)).toEqual({
-      saved: ['a', 'b'],
-      applied: [],
-      offer: ['c'],
-    });
-  });
-
-  it('returns the input untouched for an unknown id', () => {
-    expect(moveIdBetweenColumns(columns, 'nope', 'saved', 0)).toBe(columns);
-  });
-
-  it('does not mutate its input', () => {
-    const before = { saved: ['a', 'b'], applied: ['c'] };
-    moveIdBetweenColumns(before, 'a', 'applied', 0);
-    expect(before).toEqual({ saved: ['a', 'b'], applied: ['c'] });
+  it('respects stored positions over dates', () => {
+    const appended = { ...job('x', '2026-01-01T00:00:00Z'), position: 5 } as Job;
+    expect(isLastInColumn(appended, [newest, oldest])).toBe(true);
+    expect(isLastInColumn(newest, [appended])).toBe(false);
   });
 });

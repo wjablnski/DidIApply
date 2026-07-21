@@ -1,13 +1,14 @@
 'use client';
 
 import { useDroppable } from '@dnd-kit/core';
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslations } from 'next-intl';
 
 import type { Job, JobStatus } from '@/types/job';
 import { Badge } from '@/components/ui/badge';
+import { DURATION, EASE_OUT } from '@/lib/motion';
 import { cn } from '@/lib/utils';
-import { SortableJobCard } from './job-card';
+import { DraggableJobCard } from './job-card';
 
 /** Pipeline stage hues (Spec 07): a colour marker so status reads at a glance. */
 const STATUS_DOT: Record<JobStatus, string> = {
@@ -29,23 +30,28 @@ const STATUS_DOT: Record<JobStatus, string> = {
  * recessed. Blending it toward the canvas keeps the column just under the card in
  * both themes.
  *
- * The column is both a `SortableContext` (so cards slide apart to open a gap
- * exactly where the dragged card will land) and a droppable in its own right, so
- * an **empty** column — which has no cards to hover — is still a valid target.
- * The `jobs` it renders come from the board's drag preview, not straight from the
- * store, which is what makes the reflow follow the pointer.
+ * The column is the **only** droppable (Spec 04 §3.4 — drops always land at its
+ * end), so hovering it during a drag shows a card-sized dashed **skeleton slot**
+ * after the last card: the literal spot the card will land. The slot only fades
+ * — no height animation — because it sits at the end, where nothing below it
+ * needs to move; the cards themselves carry a framer `layout` transform so the
+ * gap the dragged card leaves behind closes with a slide, not a jump.
  */
 export function BoardColumn({
   status,
   count,
   jobs,
+  dragActive,
 }: {
   status: JobStatus;
   count: number;
+  /** Already excludes the card currently in the air (see `board.tsx`). */
   jobs: Job[];
+  dragActive: boolean;
 }) {
   const tStatus = useTranslations('board.status');
   const { setNodeRef, isOver } = useDroppable({ id: status });
+  const showSlot = dragActive && isOver;
 
   return (
     <section
@@ -69,14 +75,37 @@ export function BoardColumn({
           // Tall by default so the board reads as a full workspace (and is an easy
           // drop target) instead of collapsing to the height of a single card.
           'flex min-h-[60vh] flex-1 flex-col gap-2 p-2 transition-colors',
-          isOver && 'bg-accent/40',
+          showSlot && 'bg-accent/40',
         )}
       >
-        <SortableContext items={jobs.map((job) => job.id)} strategy={verticalListSortingStrategy}>
-          {jobs.map((job) => (
-            <SortableJobCard key={job.id} job={job} />
-          ))}
-        </SortableContext>
+        {jobs.map((job) => (
+          <motion.div
+            key={job.id}
+            layout
+            transition={{ duration: DURATION.feedback, ease: EASE_OUT }}
+          >
+            <DraggableJobCard job={job} />
+          </motion.div>
+        ))}
+        <AnimatePresence>
+          {showSlot && (
+            <motion.div
+              key="drop-slot"
+              data-motion="drop-slot"
+              aria-hidden
+              className="flex h-22 shrink-0 flex-col gap-2 rounded-xl border-2 border-dashed border-ring/60 bg-accent/50 p-3"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: DURATION.feedback, ease: EASE_OUT }}
+            >
+              {/* Skeleton lines, so the slot reads as "a card appears here". */}
+              <div className="h-3 w-2/3 rounded-sm bg-muted-foreground/25" />
+              <div className="h-2.5 w-2/5 rounded-sm bg-muted-foreground/15" />
+              <div className="mt-auto h-4 w-16 rounded-full bg-muted-foreground/15" />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </section>
   );

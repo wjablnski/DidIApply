@@ -69,37 +69,39 @@ In board order: **Saved · Applied · Interviewing · Offer · Rejected · Ghost
   components. The view reads selectors; it never owns board mutation logic.
 - **Optimistic update:** move the card immediately in the store, then call the `updateJobStatus`
   **Server Action**. On failure, roll back and show an error **`toast`**.
-- **Library: dnd-kit (Phase 12).** Hand-rolled HTML5 drag-and-drop could highlight a target column
-  but never report *where* in it the card would land — the API has no drop index — so the gap opened
-  at the bottom of the column while the card landed wherever the sort put it. That mismatch is what
-  forced the change. dnd-kit reports the element under the pointer, which buys three things at once:
-  - a gap that opens **exactly where the card will land**, including between two cards;
-  - **keyboard dragging**, closing the accessibility gap open since Phase 4 (§8);
-  - **touch**, which HTML5 DnD does not support at all — the board was undraggable on a phone.
-- **Structure:** a `DndContext` on the board; each column is both a `SortableContext`
-  (`verticalListSortingStrategy`, so cards slide apart to open the gap) and a `useDroppable`, so an
-  **empty** column — which has no cards to hover — is still a valid target. A `DragOverlay` carries
-  the card under the pointer; the original stays in place at 40% opacity so the gap it leaves reads
-  as *its* gap.
-- **Drag preview:** while a drag is in flight the board holds a preview of the column contents and
-  reflows it on every `dragover`. Nothing is persisted until the drop, and the preview is discarded
-  either way. The reordering itself is a pure function (`lib/ordering.ts`), so it is unit-tested
-  without a DOM.
+- **Drops land at the end of the column — always** (Phase 12, revised). Mid-column insertion was
+  built (sortable contexts, a live reorder preview, fractional midpoint positions) and then removed:
+  the preview kept fighting the sortable's own displacement and mis-landing cards, and choosing an
+  exact slot is not a decision this board needs. One drop target per column deletes the whole class
+  of bugs and most of the machinery.
+- **Library: dnd-kit** (`@dnd-kit/core` only — the sortable and utilities packages were removed with
+  the mid-column model). Columns are the **only** droppables; cards are plain `useDraggable`s. That
+  still buys the three things HTML5 DnD could not do: an honest drop affordance, **keyboard
+  dragging** (grip handle → Space lifts, arrows steer, Space drops), and **touch**.
+- **Affordances during a drag:** the card in the air is *removed from its source column*, so the gap
+  closes behind it (cards below slide up via a framer `layout` transform); the hovered column shows a
+  card-sized dashed **skeleton slot after its last card** — the literal spot the card will land. The
+  slot only fades in and out: it sits at the end, so nothing below it ever needs to move.
+- A `DragOverlay` carries the card under the pointer. It renders the presentation-only `JobCard`,
+  never the draggable wrapper — two registrations under one id resolve to the wrong rect.
 - **The pointer sensor has a 5 px activation distance**, or a plain click on a card would be
   swallowed as a drag and never open the detail dialog.
 
-### 3.4a Manual ordering (`jobs.position`)
+### 3.4a Ordering (`jobs.position`) — append-only
 
-Dropping a card *between* two others only means something if the position survives a refresh, so
-migration `0005_job_position.sql` adds `position double precision`.
+A drop is only meaningful if it survives a refresh, so `position` (migration `0005_job_position.sql`,
+`double precision`) persists it. The semantics are deliberately minimal:
 
-- **One comparable scale.** A row with no stored position sorts at `-created_at`, so cards that have
-  never been dragged keep the newest-first order the board has always had, and a dragged card
-  interleaves with them correctly. No backfill migration, no two-tier sort.
-- **Fractional positions.** Inserting between two neighbours takes their midpoint, so a drop writes
-  **one row** instead of renumbering the column. Repeated midpoint insertion at the same spot
-  eventually exhausts float precision; at ~30 successive splits it is still exact, which is far
-  beyond realistic use, and a renumbering pass can be added if that ever changes.
+- **Every move appends**: the stored position is `max(effective position in the destination) + 1`.
+  This happens in **one place** — the shell's `move()` — so the ⋮ menu (the accessible path) and a
+  drop produce the same board.
+- **One comparable scale.** A row that has never been moved sorts at `-created_at`, so untouched
+  cards keep the newest-first order the board has always had (new captures appear at the top), and
+  moved cards accumulate below in the order the user placed them. No backfill, no two-tier sort.
+- Dragging the bottom card to the bottom of its own column is detected (`isLastInColumn`) and is a
+  no-op — no write, no re-render.
+- All of it is pure and unit-tested in [`lib/ordering.ts`](../../src/features/jobs/lib/ordering.ts);
+  the DnD components stay presentational.
 
 ---
 
