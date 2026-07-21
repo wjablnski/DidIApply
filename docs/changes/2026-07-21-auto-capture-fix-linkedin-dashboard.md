@@ -132,6 +132,22 @@ cover the card, its title, the real Easy Apply button, and a long-text leaf.
 no adapter match looks identical to auto-capture being unwired. It now shows the existing
 `popup.noPosting` copy, so a detection failure is visibly distinct from a save failure.
 
+## 6. Applied date (`applied_at`)
+
+The dashboard could not answer "when did I apply?" — `updated_at` moves on every edit, so there was
+no honest source. Added a dedicated column.
+
+- **Migration `0002_applied_at.sql`** — nullable `applied_at timestamptz` + a partial index on
+  `(user_id, applied_at desc)`. Existing rows stay NULL deliberately: we don't know when they were
+  applied to, and inventing a timestamp is worse than showing "—".
+- **Set on the first transition into `applied`** (`updateJobStatus`), guarded by `is('applied_at',
+  null)` so bouncing applied → interviewing → applied keeps the original date.
+- **Auto-capture records `applied`.** `ParseJobRequest` gained an `applied` flag; the content script
+  sets it on an Apply click, so those jobs land in **Wysłane/Applied** with a stamp rather than
+  `saved`. Popup "Save this job" stays `saved` — saving for later is not applying. *(Product decision
+  confirmed with the user.)* `assembleParsedJob` takes an injectable clock so the stamp is testable.
+- **Shown in the job detail dialog**, locale-formatted, falling back to "Jeszcze nie aplikowano".
+
 ## Verification
 
 - `npm run typecheck` ✅ · `npm run test:coverage` ✅ (**300 tests**, 99.3% statements) ·

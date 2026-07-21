@@ -87,6 +87,8 @@
       "contractTypeLabel": "Contract type",
       "descriptionLabel": "Notes / description",
       "unset": "—",
+      "appliedAtLabel": "Applied",
+      "notAppliedYet": "Not applied yet",
       "ghostbusterTitle": "Ghostbuster",
       "reasonsEmpty": "No ghost signals detected.",
       "save": "Save changes",

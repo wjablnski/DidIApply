@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+﻿import { describe, expect, it, vi } from 'vitest';
 
 import { routeMessage, type RouterDeps } from './router';
 import type { ParseJobResult } from './api';
@@ -23,6 +23,7 @@ const request: ParseJobRequest = {
   sourceUrl: 'https://x.example',
   capturedAt: '2026-07-09T00:00:00.000Z',
   persist: false,
+  applied: false,
 };
 
 function okResult(jobId?: string): ParseJobResult {
@@ -50,14 +51,14 @@ function makeDeps(overrides: Partial<RouterDeps> = {}): RouterDeps {
 }
 
 describe('routeMessage', () => {
-  it('PARSE_JOB → PARSE_RESULT and forces persist:false', async () => {
+  it('PARSE_JOB â†’ PARSE_RESULT and forces persist:false', async () => {
     const deps = makeDeps();
     const reply = await routeMessage({ type: 'PARSE_JOB', payload: request }, deps);
     expect(reply.type).toBe('PARSE_RESULT');
     expect(deps.parseJob).toHaveBeenCalledWith(expect.objectContaining({ persist: false }));
   });
 
-  it('PARSE_JOB error → ERROR', async () => {
+  it('PARSE_JOB error â†’ ERROR', async () => {
     const deps = makeDeps({
       parseJob: vi.fn(async () => ({ ok: false, status: 502, error: { code: 'llm_upstream_error', message: 'down' } })),
     });
@@ -65,20 +66,20 @@ describe('routeMessage', () => {
     expect(reply).toEqual({ type: 'ERROR', payload: { code: 'llm_upstream_error', message: 'down' } });
   });
 
-  it('SAVE_JOB with a job id → SAVE_RESULT ok and forces persist:true', async () => {
+  it('SAVE_JOB with a job id â†’ SAVE_RESULT ok and forces persist:true', async () => {
     const deps = makeDeps();
     const reply = await routeMessage({ type: 'SAVE_JOB', payload: request }, deps);
     expect(reply).toEqual({ type: 'SAVE_RESULT', payload: { ok: true, jobId: 'j1' } });
     expect(deps.parseJob).toHaveBeenCalledWith(expect.objectContaining({ persist: true }));
   });
 
-  it('SAVE_JOB without a job id → SAVE_RESULT failure', async () => {
+  it('SAVE_JOB without a job id â†’ SAVE_RESULT failure', async () => {
     const deps = makeDeps({ parseJob: vi.fn(async () => okResult(undefined)) });
     const reply = await routeMessage({ type: 'SAVE_JOB', payload: request }, deps);
     expect(reply).toMatchObject({ type: 'SAVE_RESULT', payload: { ok: false } });
   });
 
-  it('SAVE_JOB error → SAVE_RESULT failure with the error message', async () => {
+  it('SAVE_JOB error â†’ SAVE_RESULT failure with the error message', async () => {
     const deps = makeDeps({
       parseJob: vi.fn(async () => ({ ok: false, status: 409, error: { code: 'duplicate_job', message: 'dup' } })),
     });
@@ -86,7 +87,7 @@ describe('routeMessage', () => {
     expect(reply).toEqual({ type: 'SAVE_RESULT', payload: { ok: false, error: 'dup' } });
   });
 
-  it('GET_SETTINGS → SETTINGS_CHANGED', async () => {
+  it('GET_SETTINGS â†’ SETTINGS_CHANGED', async () => {
     const reply = await routeMessage({ type: 'GET_SETTINGS' }, makeDeps());
     expect(reply).toEqual({
       type: 'SETTINGS_CHANGED',
@@ -106,12 +107,12 @@ describe('routeMessage', () => {
     expect(reply.type).toBe('SETTINGS_CHANGED');
   });
 
-  it('GET_AUTH_STATE → AUTH_STATE', async () => {
+  it('GET_AUTH_STATE â†’ AUTH_STATE', async () => {
     const reply = await routeMessage({ type: 'GET_AUTH_STATE' }, makeDeps());
     expect(reply).toEqual({ type: 'AUTH_STATE', payload: { signedIn: true, email: 'a@b.c' } });
   });
 
-  it('CAPTURE_ACTIVE_PAGE → PAGE_CAPTURED, or ERROR when capture fails', async () => {
+  it('CAPTURE_ACTIVE_PAGE â†’ PAGE_CAPTURED, or ERROR when capture fails', async () => {
     const ok = await routeMessage({ type: 'CAPTURE_ACTIVE_PAGE' }, makeDeps());
     expect(ok).toEqual({ type: 'PAGE_CAPTURED', payload: request });
 
@@ -122,3 +123,4 @@ describe('routeMessage', () => {
     expect(fail.type).toBe('ERROR');
   });
 });
+

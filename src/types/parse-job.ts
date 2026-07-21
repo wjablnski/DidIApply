@@ -67,6 +67,11 @@ export const ParseJobRequest = z.object({
   capturedAt: z.iso.datetime(),
   signals: ParseJobSignals.optional(),
   persist: z.boolean().default(true),
+  /**
+   * The capture was triggered by the user clicking Apply, so the job is recorded
+   * as `applied` with an `applied_at` stamp rather than merely `saved`.
+   */
+  applied: z.boolean().default(false),
 });
 export type ParseJobRequest = z.infer<typeof ParseJobRequest>;
 
@@ -92,6 +97,7 @@ export const ParsedJobPayload = z.object({
   ghost_score: z.number().int().min(0).max(100),
   ghost_reasons: z.array(GhostReason),
   source_url: z.url().nullable(),
+  applied_at: z.string().nullable().default(null),
   created_at: z.string().optional(),
   updated_at: z.string().optional(),
 });

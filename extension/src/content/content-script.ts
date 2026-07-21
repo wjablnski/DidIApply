@@ -51,6 +51,7 @@ function buildRequest(): ParseJobRequest | null {
     capturedAt: new Date().toISOString(),
     signals: scan.signals,
     persist: false,
+    applied: false,
   };
 }
 
@@ -138,7 +139,9 @@ function captureNow(): void {
     return;
   }
   captured = true;
-  void sendMessage({ type: 'SAVE_JOB', payload: request })
+  // `applied`: this capture was triggered by an Apply click, so the job is
+  // recorded as applied (with a timestamp) rather than merely saved.
+  void sendMessage({ type: 'SAVE_JOB', payload: { ...request, applied: true } })
     .then((reply) => {
       const ok = reply.type === 'SAVE_RESULT' && reply.payload.ok;
       if (!ok) captured = false; // let a retry click try again

@@ -82,6 +82,8 @@ export const Job = z
     ghost_score: z.number().int().min(0).max(100),
     ghost_reasons: z.array(GhostReason),
     source_url: z.url().nullable(),
+    /** When the user applied; null until the job first enters `applied`. */
+    applied_at: z.string().nullable().default(null),
     created_at: z.string(),
     updated_at: z.string(),
   })

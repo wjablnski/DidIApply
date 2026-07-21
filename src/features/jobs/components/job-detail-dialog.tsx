@@ -1,7 +1,7 @@
 'use client';
 
 import { type ReactNode, useState, useTransition } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import {
   CONTRACT_TYPES,
@@ -100,6 +100,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 function JobDetailForm({ job }: { job: Job }) {
   const { save, remove, closeDetail } = useBoard();
   const td = useTranslations('job.detail');
+  const locale = useLocale();
   const tStatus = useTranslations('board.status');
   const tWork = useTranslations('job.workMode');
   const tContract = useTranslations('job.contractType');
@@ -217,6 +218,18 @@ function JobDetailForm({ job }: { job: Job }) {
             onChange={(e) => set('description', e.target.value)}
           />
         </Field>
+
+        <div className="flex items-center justify-between rounded-lg border px-3 py-2">
+          <span className="text-sm text-muted-foreground">{td('appliedAtLabel')}</span>
+          <span className="text-sm font-medium tabular-nums">
+            {job.applied_at
+              ? new Date(job.applied_at).toLocaleString(locale, {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })
+              : td('notAppliedYet')}
+          </span>
+        </div>
 
         <div className="rounded-lg border p-3">
           <div className="mb-2 flex items-center justify-between">

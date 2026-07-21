@@ -87,6 +87,8 @@
       "contractTypeLabel": "Typ umowy",
       "descriptionLabel": "Notatki / opis",
       "unset": "—",
+      "appliedAtLabel": "Aplikowano",
+      "notAppliedYet": "Jeszcze nie aplikowano",
       "ghostbusterTitle": "Ghostbuster",
       "reasonsEmpty": "Nie wykryto sygnałów ghostingu.",
       "save": "Zapisz zmiany",

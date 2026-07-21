@@ -34,6 +34,17 @@ export async function updateJobStatus(id: string, status: string): Promise<Actio
     .eq('user_id', user.id);
   if (error) return { error: error.message };
 
+  // Stamp the first time a job enters `applied`. The `is null` filter makes this
+  // idempotent: bouncing applied → interviewing → applied keeps the original date.
+  if (parsed.data === 'applied') {
+    await supabase
+      .from('jobs')
+      .update({ applied_at: new Date().toISOString() })
+      .eq('id', id)
+      .eq('user_id', user.id)
+      .is('applied_at', null);
+  }
+
   revalidatePath('/dashboard');
   return {};
 }

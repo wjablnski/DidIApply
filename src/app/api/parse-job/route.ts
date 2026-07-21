@@ -69,6 +69,7 @@ export async function POST(request: Request) {
       extractor: req.extractor,
       heuristicReasons,
       sourceUrl: req.sourceUrl,
+      applied: req.applied,
     });
 
     // 6. Persist (RLS-scoped) unless this is a preview.
