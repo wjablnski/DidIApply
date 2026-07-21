@@ -1,4 +1,5 @@
 import { JOB_STATUSES, type Job, type JobStatus } from '@/types/job';
+import { compareForBoard } from './ordering';
 
 /** A Kanban column: a status plus the jobs currently in it. */
 export interface BoardColumn {
@@ -8,8 +9,12 @@ export interface BoardColumn {
 
 /**
  * Group jobs into Kanban columns in canonical board order (Spec 04 §3.1).
- * Every status column is always present, even when empty. Within a column,
- * jobs keep newest-first order by `created_at`.
+ * Every status column is always present, even when empty.
+ *
+ * Within a column, cards are ordered by the shared scale in `./ordering`: a
+ * manually placed card uses its stored `position`, and one that has never been
+ * dragged falls back to `-created_at`, which is the newest-first order the board
+ * has always had.
  */
 export function groupJobsByStatus(jobs: Job[]): BoardColumn[] {
   const byStatus = new Map<JobStatus, Job[]>();
@@ -17,9 +22,7 @@ export function groupJobsByStatus(jobs: Job[]): BoardColumn[] {
   for (const job of jobs) byStatus.get(job.status)?.push(job);
 
   for (const status of JOB_STATUSES) {
-    byStatus
-      .get(status)!
-      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    byStatus.get(status)!.sort(compareForBoard);
   }
 
   return JOB_STATUSES.map((status) => ({ status, jobs: byStatus.get(status)! }));

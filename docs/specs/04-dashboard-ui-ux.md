@@ -69,21 +69,37 @@ In board order: **Saved · Applied · Interviewing · Offer · Rejected · Ghost
   components. The view reads selectors; it never owns board mutation logic.
 - **Optimistic update:** move the card immediately in the store, then call the `updateJobStatus`
   **Server Action**. On failure, roll back and show an error **`toast`**.
-- **The drag moves real space (Phase 11).** Picking a card up removes it from its source column so
-  the cards below close the gap, and the column under the pointer opens a card-sized dashed slot. A
-  ring around the target only said *where* the drop would land; the gap shows what the board will
-  look like afterwards, which is the question the user is actually asking. The list animates with
-  framer-motion's `layout`, so cards slide instead of jumping.
-- Two mechanics worth knowing before touching this code:
-  - The `dragstart` handler defers its state update by a frame (`requestAnimationFrame`). Removing
-    the drag source synchronously inside `dragstart` aborts the drag before the browser takes its
-    drag image.
-  - `dragleave` fires when the pointer crosses onto a *child*, so the handler ignores events whose
-    `relatedTarget` is still inside the column. Without that check the slot flickers shut over every
-    card the pointer passes.
-- **Still HTML5 drag-and-drop, and still no keyboard path.** The ⋮ menu remains the accessible way to
-  move a card (§8). Closing that properly means a real DnD library with a keyboard sensor — scoped as
-  Phase 12 rather than smuggled in here.
+- **Library: dnd-kit (Phase 12).** Hand-rolled HTML5 drag-and-drop could highlight a target column
+  but never report *where* in it the card would land — the API has no drop index — so the gap opened
+  at the bottom of the column while the card landed wherever the sort put it. That mismatch is what
+  forced the change. dnd-kit reports the element under the pointer, which buys three things at once:
+  - a gap that opens **exactly where the card will land**, including between two cards;
+  - **keyboard dragging**, closing the accessibility gap open since Phase 4 (§8);
+  - **touch**, which HTML5 DnD does not support at all — the board was undraggable on a phone.
+- **Structure:** a `DndContext` on the board; each column is both a `SortableContext`
+  (`verticalListSortingStrategy`, so cards slide apart to open the gap) and a `useDroppable`, so an
+  **empty** column — which has no cards to hover — is still a valid target. A `DragOverlay` carries
+  the card under the pointer; the original stays in place at 40% opacity so the gap it leaves reads
+  as *its* gap.
+- **Drag preview:** while a drag is in flight the board holds a preview of the column contents and
+  reflows it on every `dragover`. Nothing is persisted until the drop, and the preview is discarded
+  either way. The reordering itself is a pure function (`lib/ordering.ts`), so it is unit-tested
+  without a DOM.
+- **The pointer sensor has a 5 px activation distance**, or a plain click on a card would be
+  swallowed as a drag and never open the detail dialog.
+
+### 3.4a Manual ordering (`jobs.position`)
+
+Dropping a card *between* two others only means something if the position survives a refresh, so
+migration `0005_job_position.sql` adds `position double precision`.
+
+- **One comparable scale.** A row with no stored position sorts at `-created_at`, so cards that have
+  never been dragged keep the newest-first order the board has always had, and a dragged card
+  interleaves with them correctly. No backfill migration, no two-tier sort.
+- **Fractional positions.** Inserting between two neighbours takes their midpoint, so a drop writes
+  **one row** instead of renumbering the column. Repeated midpoint insertion at the same spot
+  eventually exhausts float precision; at ~30 successive splits it is still exact, which is far
+  beyond realistic use, and a renumbering pass can be added if that ever changes.
 
 ---
 

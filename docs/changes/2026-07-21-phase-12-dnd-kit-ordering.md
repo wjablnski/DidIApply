@@ -1,0 +1,73 @@
+# 2026-07-21 — Phase 12: real drag & drop (dnd-kit) + manual card ordering
+
+**Specs:** [04 §3.4 / §3.4a](../specs/04-dashboard-ui-ux.md), [01 — `jobs.position`](../specs/01-database-schema.md)
+**Migration:** `supabase/migrations/0005_job_position.sql` — **applied to remote**
+**New dependencies:** `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`
+
+---
+
+## Why
+
+Phase 11 made the board's drag *look* right — the source gap closed, the target opened a slot, the
+list animated. It was still built on raw HTML5 drag-and-drop, and that API has no concept of a drop
+index. So the slot could only open at the bottom of a column while the card actually landed wherever
+the sort put it — usually the top. The affordance was lying about the outcome, which is worse than no
+affordance.
+
+Two more things HTML5 DnD cannot do, both of which had been carried as known gaps:
+
+- **Keyboard dragging.** Open since Phase 4; the ⋮ menu was the workaround.
+- **Touch.** Not supported at all — the board was undraggable on a phone.
+
+## What shipped
+
+**dnd-kit.** A `DndContext` on the board; every column is both a `SortableContext`
+(`verticalListSortingStrategy`, so cards slide apart to open the gap) and a `useDroppable`, so an
+empty column — which has no cards to hover — is still a valid target. A `DragOverlay` carries the card
+under the pointer while the original stays in place at 40% opacity, so the gap it leaves reads as
+*its* gap rather than as a washed-out copy of itself.
+
+The pointer sensor has a **5 px activation distance**: without it a plain click on a card is swallowed
+as a drag and never opens the detail dialog.
+
+While a drag is in flight the board holds a **preview** of the column contents and reflows it on every
+`dragover`. Nothing is persisted until the drop, and the preview is discarded either way. The
+reordering itself is a pure function, so it is unit-tested without a DOM.
+
+**Manual ordering that persists** (`jobs.position`, `double precision`). Dropping between two cards
+only means something if the position survives a refresh.
+
+- **One comparable scale.** A row with no stored position sorts at `-created_at`, so cards that have
+  never been dragged keep the newest-first order the board has always had, and a dragged card
+  interleaves with them correctly. That is what makes this a nullable column with **no backfill** and
+  no two-tier sort.
+- **Fractional positions.** Inserting between two neighbours is their midpoint, so a drop writes
+  **one row** rather than renumbering the column. Repeated splitting at the same spot eventually
+  exhausts float precision; a test pins 30 successive midpoints as still strictly ordered, which is
+  far beyond realistic use.
+
+## Files
+
+- `src/features/jobs/lib/ordering.ts` + test — `effectivePosition`, `compareForBoard`,
+  `positionBetween`, `positionForDrop`, `moveIdBetweenColumns`. All pure; this is where the logic
+  lives precisely so the DnD components stay presentational.
+- `src/features/jobs/components/board.tsx` — `DndContext`, sensors, drag preview, `DragOverlay`.
+- `src/features/jobs/components/board-column.tsx` — `SortableContext` + `useDroppable`.
+- `src/features/jobs/components/job-card.tsx` — `useSortable`; `overlay` variant for the drag layer.
+- `src/features/jobs/actions.ts` — `updateJobStatus(id, status, position?)`.
+- `src/features/jobs/store/board-store.ts`, `board-context.tsx` — `position` threaded through the
+  optimistic path, including rollback to the *previous* position on failure.
+- `src/types/job.ts`, `docs/specs/01`, `docs/specs/04` — schema + spec.
+
+## Verified
+
+- `npm run typecheck`, `npm run lint`, `npm run build` — clean.
+- `npm run test:coverage` — 99% statements / 94.7% branches, above the 85% gate; the new ordering
+  module is fully covered, including the pathological repeated-midpoint case.
+- Migration 0005 dry-run then applied to the remote database.
+
+## Still open
+
+The a11y gate does not yet exercise **keyboard dragging** — the capability is there (dnd-kit's
+`KeyboardSensor` with `sortableKeyboardCoordinates`), but no test drives it. Spec 04 §8's known gap is
+narrower than it was, not closed: it should now read "untested" rather than "absent".

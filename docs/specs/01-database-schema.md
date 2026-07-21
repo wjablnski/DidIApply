@@ -92,6 +92,7 @@ Populated automatically by a trigger on `auth.users` insert (see §6).
 | `ghost_score` | `smallint` | NOT NULL DEFAULT 0, `CHECK (ghost_score BETWEEN 0 AND 100)` | Ghostbuster risk. |
 | `ghost_reasons` | `jsonb` | NOT NULL DEFAULT `'[]'::jsonb` | Array of reason objects (see §5). |
 | `source_url` | `text` | NULL | Page the extension captured from (may differ from canonical `url`). |
+| `position` | `double precision` | NULL | Manual board order within a status column (migration `0005_job_position.sql`, Spec 04 §3.4). **Fractional on purpose:** a drop between two cards is their midpoint, so it writes one row instead of renumbering the column. NULL = never dragged; those rows sort by `-created_at` on the same scale, so no backfill is needed and untouched cards keep their newest-first order. |
 | `applied_at` | `timestamptz` | NULL | When the user applied. Set on the **first** transition into `status='applied'`, or stamped at capture time by the extension's auto-capture (Spec 03 §12). NULL = never applied. Distinct from `updated_at`, which moves on every edit. Added in `0002_applied_at.sql`. |
 | `created_at` | `timestamptz` | NOT NULL DEFAULT `now()` | |
 | `updated_at` | `timestamptz` | NOT NULL DEFAULT `now()` | Bumped by trigger (see §6). |
@@ -186,6 +187,7 @@ create table public.jobs (
   work_mode     work_mode,
   contract_type contract_type,
   seniority     seniority,      -- 0003
+  position      double precision, -- 0005 (manual board order; null = sort by -created_at)
   description   text,
   status        job_status not null default 'saved',
   url           text check (url ~ '^https?://'),
@@ -261,6 +263,7 @@ export const Job = z.object({
   work_mode: WorkMode.nullable(),
   contract_type: ContractType.nullable(),
   seniority: Seniority.nullable().default(null),
+  position: z.number().nullable().default(null),
   description: z.string().nullable(),
   status: JobStatus.default('saved'),
   url: z.string().url().nullable(),

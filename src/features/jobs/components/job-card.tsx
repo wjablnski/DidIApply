@@ -1,5 +1,7 @@
 'use client';
 
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { MoreVerticalIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -17,26 +19,23 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
 import { GhostBadge } from './ghost-badge';
 import { useBoard } from './board-context';
 
 /**
- * A single job card on the board (Spec 04 §3.3). Draggable + click to open
+ * A single job card on the board (Spec 04 §3.3). Sortable + click to open
  * details.
  *
- * The drag callbacks are the column's, not the card's: picking a card up changes
- * how *both* columns lay out (see `board-column.tsx`), so the state that drives
- * it lives on the board.
+ * `useSortable` supplies the transform that slides this card aside to open a gap
+ * for one being dragged, and the listeners that make it a drag handle for
+ * pointer, touch **and** keyboard. The card that is currently in the air is
+ * rendered at low opacity in place and drawn full-fidelity in the board's
+ * `DragOverlay`, so the column keeps a real gap where it came from.
+ *
+ * `overlay` renders the same card outside the sortable context, for that overlay.
  */
-export function JobCard({
-  job,
-  onDragStart,
-  onDragEnd,
-}: {
-  job: Job;
-  onDragStart?: () => void;
-  onDragEnd?: () => void;
-}) {
+export function JobCard({ job, overlay = false }: { job: Job; overlay?: boolean }) {
   const { openDetail, move, remove } = useBoard();
   const locale = useLocale();
   const tCard = useTranslations('board.card');
@@ -45,6 +44,11 @@ export function JobCard({
   const tContract = useTranslations('job.contractType');
   const tSeniority = useTranslations('job.seniority');
   const tJob = useTranslations('job');
+
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: job.id,
+    disabled: overlay,
+  });
 
   const { salary_min, salary_max, currency } = job;
   let salary: string | null = null;
@@ -68,18 +72,18 @@ export function JobCard({
       keyboard and assistive tech get the real, focusable title button below.
     */
     <Card
-      draggable
-      onDragStart={(e) => {
-        e.dataTransfer.setData('text/plain', job.id);
-        e.dataTransfer.effectAllowed = 'move';
-        // Deferred by a frame on purpose: the callback pulls this card out of its
-        // column, and removing the drag source synchronously inside `dragstart`
-        // aborts the drag before the browser has taken its drag image.
-        requestAnimationFrame(() => onDragStart?.());
-      }}
-      onDragEnd={() => onDragEnd?.()}
+      ref={overlay ? undefined : setNodeRef}
+      style={overlay ? undefined : { transform: CSS.Transform.toString(transform), transition }}
+      {...(overlay ? {} : attributes)}
+      {...(overlay ? {} : listeners)}
       onClick={() => openDetail(job.id)}
-      className="cursor-grab gap-2 p-3 active:cursor-grabbing"
+      className={cn(
+        'cursor-grab gap-2 p-3 active:cursor-grabbing',
+        // The original stays in place as a faint outline so the gap it leaves
+        // reads as *its* gap; the DragOverlay carries the solid card.
+        isDragging && 'opacity-40',
+        overlay && 'cursor-grabbing shadow-lg',
+      )}
     >
       <CardHeader className="gap-1 p-0">
         {/*

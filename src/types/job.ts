@@ -95,6 +95,12 @@ export const Job = z
     source_url: z.url().nullable(),
     /** When the user applied; null until the job first enters `applied`. */
     applied_at: z.string().nullable().default(null),
+    /**
+     * Manual board order within a status column (migration 0005). Null means the
+     * card has never been dragged and sorts by `-created_at` on the same scale —
+     * see `features/jobs/lib/ordering.ts`.
+     */
+    position: z.number().nullable().default(null),
     created_at: z.string(),
     updated_at: z.string(),
   })

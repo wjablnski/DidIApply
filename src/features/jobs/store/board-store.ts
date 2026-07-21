@@ -13,8 +13,11 @@ import type { Job, JobStatus } from '@/types/job';
 
 export interface BoardState {
   jobs: Job[];
-  /** Move a job to another column (optimistic). */
-  setStatus: (id: string, status: JobStatus) => void;
+  /**
+   * Move a job to another column, and optionally to a spot within it
+   * (optimistic). `position` is the manual board order from Spec 04 §3.4.
+   */
+  setStatus: (id: string, status: JobStatus, position?: number | null) => void;
   /** Patch a job's editable fields (optimistic save). */
   applyUpdate: (id: string, patch: Partial<Job>) => void;
   /** Remove a job (optimistic delete). */
@@ -34,9 +37,13 @@ export type BoardStore = ReturnType<typeof createBoardStore>;
 export function createBoardStore(initialJobs: Job[]) {
   return createStore<BoardState>((set) => ({
     jobs: initialJobs,
-    setStatus: (id, status) =>
+    setStatus: (id, status, position) =>
       set((state) => ({
-        jobs: state.jobs.map((job) => (job.id === id ? { ...job, status } : job)),
+        jobs: state.jobs.map((job) =>
+          job.id === id
+            ? { ...job, status, ...(position === undefined ? {} : { position }) }
+            : job,
+        ),
       })),
     applyUpdate: (id, patch) =>
       set((state) => ({

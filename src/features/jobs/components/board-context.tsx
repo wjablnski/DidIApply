@@ -16,7 +16,8 @@ export interface BoardContextValue {
   selectedId: string | null;
   openDetail: (id: string) => void;
   closeDetail: () => void;
-  move: (id: string, status: JobStatus) => void;
+  /** Move a job to a column, optionally at a specific spot in it (Spec 04 §3.4). */
+  move: (id: string, status: JobStatus, position?: number) => void;
   remove: (id: string) => void;
   save: (id: string, patch: JobUpdate) => Promise<boolean>;
 }
