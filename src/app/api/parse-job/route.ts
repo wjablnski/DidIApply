@@ -3,7 +3,10 @@ import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { ParseJobRequest, ParseJobResponse, type ApiErrorCode } from '@/types/parse-job';
 import { ApiPipelineError, errorBody, statusForCode } from '@/features/jobs/lib/api-error';
-import { perMinuteLimiter } from '@/features/jobs/lib/rate-limit';
+import { clientIpFrom } from '@/features/security/client-ip';
+import { POLICIES, subjectForIp, subjectForUser } from '@/features/security/policies';
+import { enforce } from '@/features/security/rate-limit';
+import { supabaseRateLimitStore } from '@/features/security/store';
 import { runHeuristics } from '@/features/ghostbuster/heuristics';
 import { assembleParsedJob, toJobInsert } from '@/features/jobs/assemble';
 
@@ -15,15 +18,26 @@ import { assembleParsedJob, toJobInsert } from '@/features/jobs/assemble';
  * outbound network call.
  */
 
-const PARSES_PER_MINUTE = 10;
-const limiter = perMinuteLimiter(PARSES_PER_MINUTE);
-
 function fail(code: ApiErrorCode, message: string, details?: unknown) {
   return NextResponse.json(errorBody(code, message, details), { status: statusForCode(code) });
 }
 
+/** 429 with the shared envelope plus the header a well-behaved client honours. */
+function rateLimited(retryAfter: number) {
+  return NextResponse.json(
+    errorBody('rate_limited', `Too many requests. Try again in ${retryAfter} s.`),
+    { status: statusForCode('rate_limited'), headers: { 'Retry-After': String(retryAfter) } },
+  );
+}
+
 export async function POST(request: Request) {
-  // 1. Parse + validate the request (before auth, per §6).
+  // 1. Rate-limit by IP BEFORE auth (Spec 09 §5) — an unauthenticated flood must
+  //    not cost a Supabase Auth round trip per request.
+  const ip = subjectForIp(clientIpFrom(request.headers));
+  const byIp = await enforce(POLICIES.parseJobIp, ip, supabaseRateLimitStore);
+  if (!byIp.allowed) return rateLimited(byIp.retryAfter);
+
+  // 2. Parse + validate the request (before auth, per Spec 02 §6).
   let body: unknown;
   try {
     body = await request.json();
@@ -37,7 +51,7 @@ export async function POST(request: Request) {
   }
   const req = parsed.data;
 
-  // 2. Authenticate against the Supabase session (RLS applies to all DB access).
+  // 3. Authenticate against the Supabase session (RLS applies to all DB access).
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -46,19 +60,18 @@ export async function POST(request: Request) {
     return fail('unauthenticated', 'Sign in on the DidIApply dashboard first.');
   }
 
-  // 3. Per-user rate limit.
-  if (!limiter.consume(user.id).allowed) {
-    return fail('rate_limited', 'Too many parse requests. Please slow down.');
-  }
+  // 4. Per-account ceiling on DB writes.
+  const byUser = await enforce(POLICIES.parseJobUser, subjectForUser(user.id), supabaseRateLimitStore);
+  if (!byUser.allowed) return rateLimited(byUser.retryAfter);
 
   try {
-    // 4. Require the meaningful fields (the extension gates on these too).
+    // 5. Require the meaningful fields (the extension gates on these too).
     const { extracted } = req;
     if (!extracted.title.trim() || !extracted.company.trim()) {
       throw new ApiPipelineError('unparseable_content', 'Could not read a job posting from the page.');
     }
 
-    // 5. Deterministic ghost heuristics + score.
+    // 6. Deterministic ghost heuristics + score.
     const heuristicReasons = runHeuristics({
       extracted,
       signals: req.signals,
@@ -72,7 +85,7 @@ export async function POST(request: Request) {
       applied: req.applied,
     });
 
-    // 6. Persist (RLS-scoped) unless this is a preview.
+    // 7. Persist (RLS-scoped) unless this is a preview.
     let job = assembled.payload;
     if (req.persist) {
       const { data, error } = await supabase
@@ -97,7 +110,7 @@ export async function POST(request: Request) {
       };
     }
 
-    // 7. Validate egress and respond.
+    // 8. Validate egress and respond.
     const response = ParseJobResponse.parse({
       job,
       parsing: {

@@ -39,6 +39,7 @@ export default defineConfig({
         '**/index.ts', // barrels (chrome glue)
         'src/lib/supabase/**',
         'src/features/**/actions.ts',
+        'src/features/security/store.ts', // Supabase RPC glue; the rules are tested in rate-limit.ts
         'extension/src/background/service-worker.ts', // MV3 SW entry orchestrator (chrome glue)
         'extension/src/content/content-script.ts', // content entry orchestrator (chrome glue)
         'extension/src/shared/messaging.ts', // chrome.runtime/tabs glue

@@ -1,8 +1,13 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { clientIpFrom } from '@/features/security/client-ip';
+import { POLICIES, subjectForEmail, subjectForIp } from '@/features/security/policies';
+import { enforceAll } from '@/features/security/rate-limit';
+import { supabaseRateLimitStore } from '@/features/security/store';
 import { AuthIntent, LoginInput, authErrorMessageKey } from './schema';
 
 export interface AuthFieldErrors {
@@ -47,6 +52,22 @@ export async function authenticate(
       },
     };
   }
+
+  // Rate-limit sign-in and sign-up (Spec 09 §5). Two keys, because an IP limit
+  // alone is defeated by a botnet and an email limit alone by iterating
+  // addresses. Sign-up additionally guards Supabase's email-send quota.
+  const ip = subjectForIp(clientIpFrom(await headers()));
+  const gate = await enforceAll(
+    [
+      { policy: POLICIES.authIp, subject: ip },
+      { policy: POLICIES.authEmail, subject: subjectForEmail(parsed.data.email) },
+      ...(intent === 'signup' ? [{ policy: POLICIES.signupIp, subject: ip }] : []),
+    ],
+    supabaseRateLimitStore,
+  );
+  // Deliberately one message for every policy: saying *which* limit was hit would
+  // be an account-existence oracle.
+  if (!gate.allowed) return { error: t('errorRateLimited') };
 
   const supabase = await createSupabaseServerClient();
 

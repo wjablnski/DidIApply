@@ -238,9 +238,10 @@ become simple keyword/length checks over the extracted `description`.
   → POST /api/parse-job
 
 [route handler — thin]
+  → rate-limit check (per IP, pre-auth)   [429 + Retry-After]
   → Zod validate (ParseJobRequest)        [400 on fail]
   → resolve Supabase user session         [401 on fail]
-  → rate-limit check (per user)           [429 on fail]
+  → rate-limit check (per user)           [429 + Retry-After]
   → require title + company               [422 unparseable_content]
   → run deterministic ghost heuristics → score/band
   → if persist: insert job (RLS)          [409 on dup]
@@ -254,8 +255,14 @@ become simple keyword/length checks over the extracted `description`.
 
 ## 7. Rate Limiting
 
-- Keep the **per-user** token-bucket keyed by `auth.uid()` (`src/features/jobs/lib/rate-limit.ts`,
-  10 saves/min) — it now protects the **DB write / abuse surface**, not token cost.
+> **Superseded by [Spec 09 — Abuse Protection & Rate Limiting](09-abuse-protection.md)** (Phase 10).
+> The in-memory token bucket described here has been **deleted**; keeping a second, weaker limiter
+> around is how the wrong one gets wired up later.
+
+The route now enforces two durable, Postgres-backed fixed-window policies — `parse_job_ip` (60/min,
+**before** `auth.getUser()`) and `parse_job_user` (30/min) — and answers `429` with `Retry-After`.
+See Spec 09 §5–6 for the limits and the response shape.
+
 - Payload caps are trivial now (the structured draft is tiny; no raw body).
 - Optional short-TTL dedup cache on `(user_id, sourceUrl)` to collapse re-scans.
 
