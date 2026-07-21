@@ -38,6 +38,8 @@ export default defineConfig({
         '**/*.tsx', // view layer (components/popup) — excluded per Spec 05; logic lives in *.ts
         '**/index.ts', // barrels (chrome glue)
         'src/lib/supabase/**',
+        'src/lib/now.ts', // one React.cache()d Date.now(); testing it would test React
+
         'src/features/**/actions.ts',
         'src/features/security/store.ts', // Supabase RPC glue; the rules are tested in rate-limit.ts
         'extension/src/background/service-worker.ts', // MV3 SW entry orchestrator (chrome glue)

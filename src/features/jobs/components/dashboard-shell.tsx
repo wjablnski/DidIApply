@@ -4,11 +4,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
-import type { Job } from '@/types/job';
+import type { Job, JobCreate } from '@/types/job';
 import { createBoardStore } from '@/features/jobs/store/board-store';
 import { isOfferWin } from '@/features/jobs/lib/board';
 import { appendPosition, isLastInColumn } from '@/features/jobs/lib/ordering';
-import { deleteJob, updateJob, updateJobStatus } from '@/features/jobs/actions';
+import { createJob, deleteJob, updateJob, updateJobStatus } from '@/features/jobs/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Reveal } from '@/components/shared/motion';
 import { AnalyticsPanel } from '@/features/analytics/components/analytics-panel';
@@ -138,6 +138,21 @@ export function DashboardShell({
     [store, tDetail, preview],
   );
 
+  const create = useCallback<BoardContextValue['create']>(
+    async (input) => {
+      if (preview) {
+        // The playground has no session, so it demonstrates the feature against
+        // the store instead of failing at the network. Everything the board reads
+        // must be present, so the row is synthesized in full rather than partially.
+        store.getState().addJob(synthesizeJob(input));
+        return null;
+      }
+      const res = await createJob(input);
+      return res.error ?? null;
+    },
+    [store, preview],
+  );
+
   const value: BoardContextValue = {
     store,
     selectedId,
@@ -147,6 +162,7 @@ export function DashboardShell({
     move,
     remove,
     save,
+    create,
   };
 
   return (
@@ -187,4 +203,28 @@ export function DashboardShell({
       <OfferCelebration trigger={offerWins} />
     </BoardContextProvider>
   );
+}
+
+/**
+ * A complete `Job` for `/preview`, where there is no database to return one.
+ *
+ * Deliberately fills every field the board reads — a partial object would render
+ * fine and then crash the moment something touched a missing timestamp.
+ */
+function synthesizeJob(input: JobCreate): Job {
+  const now = new Date().toISOString();
+  return {
+    ...input,
+    id: crypto.randomUUID(),
+    user_id: '00000000-0000-4000-8000-000000000000',
+    ghost_score: 0,
+    ghost_reasons: [],
+    source: 'manual',
+    source_url: null,
+    applied_at: input.status === 'applied' ? now : null,
+    status_changed_at: now,
+    position: null,
+    created_at: now,
+    updated_at: now,
+  };
 }

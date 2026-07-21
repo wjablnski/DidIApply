@@ -43,7 +43,7 @@ unspecced until their phase begins — a spec written months early is stale by t
 | 08 — Landing Page | 🔵 Implemented (public `/`, pl/en, session-aware CTAs) |
 | 09 — Abuse Protection & Rate Limiting | 🔵 Implemented (Postgres fixed-window limiter on parse + auth; migration `0004_rate_limits.sql`) |
 | 10 — Ghosting Detection | 🔵 Implemented (silence timer; migrations `0006_status_changed_at.sql` + `0007_status_changed_at_trigger.sql`) |
-| 11 — Manual Job Entry | 🟢 Approved (Phase 15) |
+| 11 — Manual Job Entry | 🔵 Implemented (`createJob` + `source` column; migration `0008_job_source.sql`) |
 | 12 — Account Recovery | 🟢 Approved (Phase 16) |
 
 ## How to change a spec

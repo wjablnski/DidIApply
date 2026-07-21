@@ -95,6 +95,39 @@ test('the job detail dialog is accessible once opened', async ({ browser }) => {
 });
 
 /**
+ * The add-job form (Spec 11) is eleven inputs behind a trigger, which is both the
+ * densest labelling surface in the app and unreachable by the static audits above
+ * — they only see the button. Its error state is audited too: `aria-describedby`
+ * and `aria-invalid` only appear after a failed submit, so auditing the pristine
+ * form would miss exactly the wiring most likely to be wrong.
+ */
+test('the add-job form is accessible, including its error state', async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  // The product is Polish-default, so a test naming English copy would silently
+  // never find its target. Pin the locale rather than hardcoding one language's
+  // strings by accident.
+  await context.addCookies([
+    { name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' },
+  ]);
+  const page = await context.newPage();
+  await page.goto('/preview');
+
+  await page.getByRole('button', { name: 'Add job' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  // Open the disclosure so the optional fields are audited too, not just the
+  // three that render collapsed.
+  await page.getByText('More details (optional)').click();
+  expect(summarize((await analyze(page)).violations)).toEqual([]);
+
+  // Now the failure path: submit empty so every error binding is live.
+  await page.getByRole('button', { name: 'Add to board' }).click();
+  await expect(page.getByText('Enter the job title.')).toBeVisible();
+  expect(summarize((await analyze(page)).violations)).toEqual([]);
+
+  await context.close();
+});
+
+/**
  * Reduced motion must leave the page fully readable, including the sections that
  * animate in on scroll. Without this, a `whileInView` reveal that never fires is
  * indistinguishable from working code — the content is in the DOM, just at zero

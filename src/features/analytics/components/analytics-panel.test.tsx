@@ -22,6 +22,7 @@ function renderAnalytics(jobs: Job[]) {
     move: () => {},
     remove: () => {},
     save: async () => true,
+    create: async () => null,
   };
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>

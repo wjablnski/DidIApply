@@ -22,10 +22,38 @@ const BAND_CLASS: Record<GhostBand, string> = {
  * badge states the band and the score — enough to triage at a glance — and the
  * reasons, with the explanation of what the number means, live in the job detail
  * dialog, which is where someone who wants the detail is already headed.
+ *
+ * `assessed={false}` (a manually-entered job, Spec 11 §3.1) renders a **neutral**
+ * "not assessed" badge instead. The heuristics score posting signals — age,
+ * applicant counts, repost markers — and a job the user typed has none of them,
+ * so they return 0, which would render here as a green "Clear": the app claiming
+ * it checked the posting and found it trustworthy when it checked nothing. The
+ * semantic trio is a verdict, and there is no verdict to give.
  */
-export function GhostBadge({ score, band }: { score: number; band: GhostBand }) {
+export function GhostBadge({
+  score,
+  band,
+  assessed = true,
+}: {
+  score: number;
+  band: GhostBand;
+  /** False when nothing was scored — see above. Never renders the `good` green. */
+  assessed?: boolean;
+}) {
   const tBand = useTranslations('job.ghostBand');
   const tJob = useTranslations('job');
+
+  if (!assessed) {
+    return (
+      <Badge
+        variant="secondary"
+        className="bg-muted text-muted-foreground border-transparent"
+        aria-label={tJob('notAssessedExplainer')}
+      >
+        {tJob('notAssessed')}
+      </Badge>
+    );
+  }
 
   return (
     <Badge

@@ -27,6 +27,7 @@ function renderBadge(subject: Job, locale: 'en' | 'pl' = 'en') {
     move: () => {},
     remove: () => {},
     save: async () => true,
+    create: async () => null,
   };
   return render(
     <NextIntlClientProvider locale={locale} messages={locale === 'pl' ? pl : en}>

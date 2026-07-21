@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { DURATION, EASE_OUT } from '@/lib/motion';
+import { AddJobDialog } from './add-job-dialog';
 import { BoardColumn } from './board-column';
 import { JobCard } from './job-card';
 import { useBoard, useJobs } from './board-context';
@@ -121,29 +122,34 @@ export function Board() {
       onDragCancel={() => setActiveId(null)}
     >
       <div className="mt-2 flex flex-col gap-3">
-        <div className="relative w-full max-w-xs">
-          <SearchIcon
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={tBoard('search.placeholder')}
-            aria-label={tBoard('search.label')}
-            className="px-8 [&::-webkit-search-cancel-button]:hidden"
-          />
-          {query !== '' && (
-            <button
-              type="button"
-              onClick={() => setQuery('')}
-              aria-label={tBoard('search.clear')}
-              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >
-              <XIcon className="size-4" />
-            </button>
-          )}
+        {/* Search and "add" sit on one row: both act on the board as a whole,
+            and the add button is the only way in without the extension. */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full max-w-xs">
+            <SearchIcon
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={tBoard('search.placeholder')}
+              aria-label={tBoard('search.label')}
+              className="px-8 [&::-webkit-search-cancel-button]:hidden"
+            />
+            {query !== '' && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label={tBoard('search.clear')}
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <XIcon className="size-4" />
+              </button>
+            )}
+          </div>
+          <AddJobDialog />
         </div>
 
         {noResults ? (
@@ -158,7 +164,9 @@ export function Board() {
               <SearchXIcon aria-hidden className="size-5" />
             </span>
             <div>
-              <p className="font-medium">{tBoard('search.noResultsTitle', { query: query.trim() })}</p>
+              <p className="font-medium">
+                {tBoard('search.noResultsTitle', { query: query.trim() })}
+              </p>
               <p className="mt-1 text-sm text-muted-foreground">{tBoard('search.noResultsBody')}</p>
             </div>
             <Button variant="outline" onClick={() => setQuery('')}>

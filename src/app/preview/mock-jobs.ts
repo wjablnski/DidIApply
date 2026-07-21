@@ -127,6 +127,20 @@ export const MOCK_JOBS: Job[] = [
     status_changed_at: daysAgo(41),
   }),
 
+  // manual entry — no posting was scraped, so there is nothing to score. The
+  // badge must say "not assessed", never a green "Clear" (Spec 11 §3.1).
+  mock({
+    title: 'Platform Engineer (referral)',
+    company: 'Kettle & Co',
+    status: 'applied',
+    source: 'manual',
+    salary_min: 16000,
+    salary_max: 22000,
+    currency: 'PLN',
+    work_mode: 'remote',
+    status_changed_at: daysAgo(4),
+  }),
+
   // interviewing
   mock({
     title: 'Product Designer',
