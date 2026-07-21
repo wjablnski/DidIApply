@@ -47,20 +47,34 @@ re-skins every shadcn component at once. Values below are the canonical palette.
 | `--card` / `--popover` | `#ffffff` | `#14171f` | raised surfaces |
 | `--secondary` / `--muted` | `#eef1f7` | `#1b1f2a` | subtle fills |
 | `--foreground` | `#171a21` | `#edf0f6` | primary text |
-| `--muted-foreground` | `#6b7385` | `#98a0b0` | secondary text |
+| `--muted-foreground` | `#5c6474` | `#98a0b0` | secondary text |
 | `--border` | `#e2e6ef` | `#262b38` | hairlines |
 | `--primary` | `#3452e1` | `#6d86ff` | **accent** — primary action |
 | `--accent` / `--accent-foreground` | `#e7ebfd` / `#2c3fb0` | `#1c2340` / `#aebcff` | accent-tinted hover/soft |
 | `--ring` | `#3452e1` | `#6d86ff` | focus ring |
-| `--destructive` | `#e0483b` | `#f2685a` | destructive action |
+| `--destructive` | `#b02d22` | `#f2685a` | destructive action |
 
 ### 2.2 Ghost risk — semantic state (utilities `bg-good` / `text-risk` / `bg-caution-soft` …)
 
 | Band | Score | Token (light → dark) | Soft fill |
 | --- | --- | --- | --- |
-| clear | 0–29 | `--good` `#12a66b` → `#33c089` | `--good-soft` |
-| caution | 30–59 | `--caution` `#e1930a` → `#f0b12f` | `--caution-soft` |
-| high_risk | 60–100 | `--risk` `#e0483b` → `#f2685a` | `--risk-soft` |
+| clear | 0–29 | `--good` `#0b7048` → `#33c089` | `--good-soft` |
+| caution | 30–59 | `--caution` `#8a5a05` → `#f0b12f` | `--caution-soft` |
+| high_risk | 60–100 | `--risk` `#b02d22` → `#f2685a` | `--risk-soft` |
+
+### 2.2a Contrast (WCAG AA) — enforced, not aspirational
+
+Every **text** token pair must clear **4.5:1** against the surface it sits on, in **both** themes.
+The light palette originally failed on all four semantic pairs (good 2.69, caution 2.18, risk 3.33,
+destructive 4.07 — the dark palette already passed), because the system was authored dark-first.
+The light foregrounds above are the corrected values.
+
+This is now a **CI gate, not a review habit**: `e2e/a11y.spec.ts` runs axe-core over the landing,
+login and board surfaces in light *and* dark and fails on any WCAG 2.1 A/AA violation
+([Spec 05 §6](05-testing-strategy.md)). A new token that fails contrast cannot merge.
+
+Non-text marks (pipeline dots, chart fills, badge dots) are exempt from 4.5:1 — they carry no text
+and are never the sole carrier of meaning (a label always accompanies them).
 
 ### 2.3 Pipeline stages (utilities `bg-pipeline-applied` …)
 

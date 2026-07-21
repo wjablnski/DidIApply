@@ -19,7 +19,15 @@
     "createAccount": "Załóż konto",
     "pleaseWait": "Proszę czekać…",
     "invalidCredentials": "Podaj prawidłowy adres e-mail oraz hasło o długości co najmniej 6 znaków.",
-    "signupCheckEmail": "Konto utworzone. Sprawdź swoją skrzynkę e-mail, aby je potwierdzić, a następnie zaloguj się."
+    "signupCheckEmail": "Konto utworzone. Sprawdź swoją skrzynkę e-mail, aby je potwierdzić, a następnie zaloguj się.",
+    "emailInvalid": "Podaj prawidłowy adres e-mail.",
+    "passwordTooShort": "Hasło musi mieć co najmniej 6 znaków.",
+    "errorInvalidCredentials": "Nieprawidłowy e-mail lub hasło.",
+    "errorEmailNotConfirmed": "Potwierdź swój adres e-mail, zanim się zalogujesz. Sprawdź skrzynkę.",
+    "errorUserExists": "Konto z tym adresem e-mail już istnieje. Zaloguj się zamiast zakładać nowe.",
+    "errorWeakPassword": "To hasło jest zbyt słabe. Użyj dłuższego lub mniej oczywistego.",
+    "errorRateLimited": "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.",
+    "errorGeneric": "Nie udało się zrealizować żądania. Spróbuj ponownie za chwilę."
   },
   "dashboard": {
     "signedInAs": "Zalogowano jako {email}",
@@ -70,8 +78,8 @@
       "lead": "Lead/Ekspert"
     },
     "ghostBand": {
-      "clear": "Bezpieczna",
-      "caution": "Ostrożnie",
+      "clear": "Niskie ryzyko",
+      "caution": "Umiarkowane ryzyko",
       "high_risk": "Wysokie ryzyko"
     },
     "salary": {
@@ -108,7 +116,9 @@
       "deleted": "Oferta usunięta.",
       "deleteError": "Nie udało się usunąć oferty.",
       "seniorityLabel": "Poziom"
-    }
+    },
+    "ghostScoreLabel": "Ryzyko ghostingu: {score}/100",
+    "ghostScoreExplainer": "0 = brak sygnałów ostrzegawczych, 100 = bardzo prawdopodobne ogłoszenie-duch."
   },
   "analytics": {
     "empty": "Brak danych — zapisz oferty, aby zobaczyć analitykę.",
@@ -117,7 +127,7 @@
     "pipelineTitle": "Lejek",
     "pipelineDescription": "Aplikacje według statusu.",
     "ghostTitle": "Ryzyko ghostingu",
-    "ghostDescription": "Rozkład według poziomów ryzyka.",
+    "ghostDescription": "Ile ofert wpada w każdy przedział ryzyka (0–100).",
     "topReasons": "Najczęstsze sygnały ghostingu",
     "noReasons": "Brak sygnałów ghostingu.",
     "insightsTitle": "Wnioski",

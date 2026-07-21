@@ -87,17 +87,46 @@ Coverage is enforced over the **business-logic layer**, which is where bugs cost
 
 ---
 
-## 6. Definition of Done (every PR)
+## 6. Accessibility gate (`e2e/a11y.spec.ts`)
+
+Accessibility and dark/light QA are a **CI check, not a manual sweep** — a one-off audit rots the
+moment the next component lands.
+
+- **Tool:** `@axe-core/playwright`, filtered to `wcag2a · wcag2aa · wcag21a · wcag21aa` (the level
+  [Spec 04 §8](04-dashboard-ui-ux.md) commits to). Any violation fails the build.
+- **Surfaces:** landing (`/`), login (`/login`), and the board + analytics (`/preview`) — each in
+  **both themes**, driven by Playwright's `colorScheme` (which is what next-themes resolves in its
+  default `system` mode). Half of our colour decisions are theme-scoped, so a single-theme audit
+  misses half the regressions; the light palette's four failing semantic pairs were found exactly
+  this way.
+- **Interactive state:** the job detail dialog is audited *after* opening it — focus trapping and
+  labelling defects only exist post-interaction and are invisible to a static page scan.
+- **Why `/preview`:** the real `/dashboard` requires a Supabase session that e2e does not have. The
+  preview route renders the same board/card/analytics components with mock data, and is exposed to
+  the test server by the **server-only** `ENABLE_PREVIEW=1` (set in `playwright.config.ts`). It
+  stays a 404 in any normal production build, and being server-only the flag can never leak into a
+  client bundle.
+- **Failure output:** violations are asserted as one readable line each (rule, impact, selector,
+  element HTML, fix hint) rather than raw axe objects, so a red build says what to change.
+
+> **Known gap.** Drag-and-drop has no keyboard equivalent under audit; the per-card ⋮ menu provides
+> the accessible path for moving a job between columns (Spec 04 §8).
+
+---
+
+## 7. Definition of Done (every PR)
 
 - [ ] New/changed **logic** has colocated unit tests; new user-facing flows have an e2e test.
 - [ ] `npm run test:coverage` passes (≥85%, gate green).
 - [ ] `npm run typecheck`, `npm run lint`, and `npm run build` pass.
+- [ ] **`npm run test:e2e` passes, including the a11y gate** — new UI surfaces get added to
+      `e2e/a11y.spec.ts`, and new colour tokens must clear WCAG AA in both themes.
 - [ ] No network/DB calls in unit tests.
 - [ ] **CI is green** (the same checks run in GitHub Actions).
 
 ---
 
-## 7. Continuous Integration (CI/CD)
+## 8. Continuous Integration (CI/CD)
 
 GitHub Actions ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) is the automated gate.
 
@@ -122,7 +151,7 @@ phase; this document is updated when it lands.
 
 ---
 
-## 8. Current status
+## 9. Current status
 
 Unit infra live; logic layer at **100%** coverage (types, env, ghostbuster rules, jobs board helper,
 auth schema, `cn`) across 61 tests. Playwright e2e live with an auth smoke suite (login render +

@@ -26,13 +26,26 @@ extension).
 
 | # | Section | Content |
 | --- | --- | --- |
-| 1 | **Header** | Product name (pipeline-dot logomark), `LocaleToggle`, `ModeToggle`, auth CTA (`Sign in` / `Go to dashboard`) |
-| 2 | **Hero** | Claim: track every application *and* detect ghost postings. Primary CTA → `/login` (or `/dashboard` when authed); secondary anchor → `#how-it-works`. Right: a stylized mini **pipeline board** mock (design-system pipeline hues) with a ghost-score badge — pure decoration, `aria-hidden` |
+| 1 | **Header** | The shared `AppHeader` (`src/components/shared/app-header.tsx`) — pipeline-dot logomark + product name linking to `/`, then `LocaleToggle`, `ModeToggle`, auth CTA (`Sign in` / `Go to dashboard`) |
+| 2 | **Hero** | Claim: track every application *and* detect ghost postings. Primary CTA → `/login` (or `/dashboard` when authed); secondary anchor → `#how-it-works`. Right: a mini **pipeline board** mock — pure decoration (`aria-hidden`) but a faithful miniature of the real board (single-row `bg-muted/40` lanes, pipeline-hue markers, mono count badges, `N/100` ghost scores, employment-fact tags). **It must be kept in step with Spec 04 §3:** a hero promising a different product than the one behind the login is worse than no hero |
 | 3 | **How it works** (`#how-it-works`) | 3 numbered steps: ① install the extension ② apply — the posting saves itself (auto-capture) with a ghost score ③ manage the pipeline on the Kanban board |
 | 4 | **Features grid** | 4 cards: Kanban tracker · Ghostbuster (ghost trio only here, as semantic colour) · Analytics & insights · Chrome extension (deterministic extraction, no LLM — privacy point) |
 | 5 | **Footer** | Product name, short tagline, `Sign in` link |
 
 The step numbers in §3 are real sequence information (install → apply → manage), not decoration.
+
+## 3a. One header, every surface
+
+`AppHeader` is the **only** header implementation: landing, login, dashboard and preview all render
+it, so brand, padding (`px-6 py-3`) and container behaviour are identical everywhere. Page-local
+copies are what let the paddings drift apart in the first place (login shipped `p-4`, preview `p-6`).
+Only two things vary, both via props: the container width (`wide` for the dashboard's `max-w-[100rem]`)
+and the right-hand controls, passed as children.
+
+**A page's content container must match its header's**, or the brand will not line up with the
+content below it.
+
+---
 
 ## 4. i18n
 

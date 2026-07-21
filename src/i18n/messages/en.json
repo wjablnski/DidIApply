@@ -19,7 +19,15 @@
     "createAccount": "Create account",
     "pleaseWait": "Please wait…",
     "invalidCredentials": "Enter a valid email and a password of at least 6 characters.",
-    "signupCheckEmail": "Account created. Check your email to confirm, then sign in."
+    "signupCheckEmail": "Account created. Check your email to confirm, then sign in.",
+    "emailInvalid": "Enter a valid email address.",
+    "passwordTooShort": "Password must be at least 6 characters.",
+    "errorInvalidCredentials": "Incorrect email or password.",
+    "errorEmailNotConfirmed": "Confirm your email address before signing in — check your inbox.",
+    "errorUserExists": "An account with this email already exists. Sign in instead.",
+    "errorWeakPassword": "That password is too weak. Use a longer or less predictable one.",
+    "errorRateLimited": "Too many attempts. Wait a moment and try again.",
+    "errorGeneric": "The request could not be completed. Please try again shortly."
   },
   "dashboard": {
     "signedInAs": "Signed in as {email}",
@@ -70,8 +78,8 @@
       "lead": "Lead/Expert"
     },
     "ghostBand": {
-      "clear": "Clear",
-      "caution": "Caution",
+      "clear": "Low risk",
+      "caution": "Moderate risk",
       "high_risk": "High risk"
     },
     "salary": {
@@ -108,7 +116,9 @@
       "deleted": "Job deleted.",
       "deleteError": "Couldn't delete the job.",
       "seniorityLabel": "Seniority"
-    }
+    },
+    "ghostScoreLabel": "Ghosting risk: {score}/100",
+    "ghostScoreExplainer": "0 = no warning signals, 100 = very likely a ghost posting."
   },
   "analytics": {
     "empty": "No data yet — save some jobs to see analytics.",
@@ -117,7 +127,7 @@
     "pipelineTitle": "Pipeline",
     "pipelineDescription": "Applications by status.",
     "ghostTitle": "Ghost risk",
-    "ghostDescription": "Distribution across risk bands.",
+    "ghostDescription": "How many postings fall into each risk range (0–100).",
     "topReasons": "Most common ghost signals",
     "noReasons": "No ghost signals yet.",
     "insightsTitle": "Insights",

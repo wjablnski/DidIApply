@@ -8,9 +8,13 @@ import { BoardColumn } from './board-column';
 import { useJobs } from './board-context';
 
 /**
- * The Kanban board (Spec 04 §3): six status columns laid out with `auto-fit`, so
- * they all sit on one row whenever the viewport can fit them and wrap instead of
- * scrolling horizontally when it can't.
+ * The Kanban board (Spec 04 §3): six status columns on a **single row**.
+ *
+ * Columns flex to share the width when it fits and stop at a readable minimum,
+ * after which the row scrolls horizontally rather than wrapping — a wrapped
+ * pipeline reads as two unrelated groups and breaks the left-to-right
+ * progression the board exists to show. The scroll container inherits the app's
+ * custom scrollbar from `globals.css` (Spec 07 §2.6).
  */
 export function Board() {
   const jobs = useJobs();
@@ -31,7 +35,7 @@ export function Board() {
   const counts = countByStatus(jobs);
 
   return (
-    <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3 pb-4">
+    <div className="mt-2 flex gap-3 overflow-x-auto pb-4">
       {columns.map((column) => (
         <BoardColumn key={column.status} column={column} count={counts[column.status]} />
       ))}
