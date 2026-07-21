@@ -96,6 +96,16 @@ export const Job = z
     /** When the user applied; null until the job first enters `applied`. */
     applied_at: z.string().nullable().default(null),
     /**
+     * When the job last entered its current status (migration 0006). Drives the
+     * derived silence timer — see `features/jobs/lib/silence.ts`.
+     *
+     * Distinct from both neighbours on purpose: `applied_at` is stamped once and
+     * never moves, so it would report weeks of silence the day after a successful
+     * interview; `updated_at` moves on any edit, so a typo fix would reset the
+     * clock. Defaulted to `created_at` for rows read before the backfill lands.
+     */
+    status_changed_at: z.string().nullable().default(null),
+    /**
      * Manual board order within a status column (migration 0005). Null means the
      * card has never been dragged and sorts by `-created_at` on the same scale —
      * see `features/jobs/lib/ordering.ts`.

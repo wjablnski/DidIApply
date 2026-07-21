@@ -16,6 +16,18 @@ const r = (code: string, label: string, weight: number, severity: GhostReason['s
 const USER = '00000000-0000-4000-8000-000000000000';
 let seq = 0;
 
+/**
+ * A timestamp `days` before now, for the silence timer (Spec 10).
+ *
+ * Relative rather than fixed so each stage stays pinned as real time passes —
+ * a hardcoded date would drift every card into `ghosted_likely` and the a11y
+ * gate would stop auditing the `quiet` and `stale` treatments entirely. Only
+ * ever evaluated on the server (this module is imported by a Server Component),
+ * so it cannot desynchronise hydration.
+ */
+const daysAgo = (days: number): string =>
+  new Date(Date.now() - days * 86_400_000).toISOString();
+
 function mock(overrides: Partial<Job>): Job {
   seq += 1;
   const created = new Date(Date.UTC(2026, 6, 9, 12, 0, 0) - seq * 3_600_000).toISOString();
@@ -93,6 +105,8 @@ export const MOCK_JOBS: Job[] = [
     currency: 'EUR',
     url: 'https://boards.example/jobs/4',
     ghost_score: 12,
+    // 16 days silent → `quiet` (neutral marker).
+    status_changed_at: daysAgo(16),
   }),
   mock({
     title: 'ML Engineer (Computer Vision)',
@@ -108,6 +122,9 @@ export const MOCK_JOBS: Job[] = [
       r('reposted_frequently', 'Reposted repeatedly', 25, 'high'),
       r('data_harvest_signals', 'Possible data-harvesting signals', 22, 'high'),
     ],
+    // 41 days silent → `ghosted_likely`, so /preview exercises the risk tokens
+    // and the "Move to Ghosted" action in the detail dialog.
+    status_changed_at: daysAgo(41),
   }),
 
   // interviewing
@@ -122,6 +139,8 @@ export const MOCK_JOBS: Job[] = [
     currency: 'PLN',
     url: 'https://boards.example/jobs/6',
     ghost_score: 5,
+    // 2 days in — the control case: no marker at all.
+    status_changed_at: daysAgo(2),
   }),
   mock({
     title: 'QA Engineer',
@@ -131,6 +150,9 @@ export const MOCK_JOBS: Job[] = [
     contract_type: 'part_time',
     ghost_score: 38,
     ghost_reasons: [r('stale_posting', 'Posted over 30 days ago', 20, 'medium')],
+    // 16 days post-interview → `stale` on the stricter interviewing scale, where
+    // the same elapsed time is only `quiet` for an application.
+    status_changed_at: daysAgo(16),
   }),
 
   // offer

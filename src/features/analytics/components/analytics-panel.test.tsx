@@ -16,6 +16,7 @@ function renderAnalytics(jobs: Job[]) {
   const value: BoardContextValue = {
     store,
     selectedId: null,
+    now: Date.now(),
     openDetail: () => {},
     closeDetail: () => {},
     move: () => {},

@@ -10,7 +10,8 @@ import {
   pipelineFunnel,
   topGhostReasons,
 } from '@/features/analytics/stats';
-import { useJobs } from '@/features/jobs/components/board-context';
+import { useJobs, useNow } from '@/features/jobs/components/board-context';
+import { likelyGhosted } from '@/features/jobs/lib/silence';
 import { GhostReasonText } from '@/features/ghostbuster/components/ghost-reason-text';
 import { Reveal } from '@/components/shared/motion';
 import { Badge } from '@/components/ui/badge';
@@ -81,9 +82,11 @@ function CountRow({
  */
 export function AnalyticsPanel() {
   const jobs = useJobs();
+  const now = useNow();
   const ta = useTranslations('analytics');
   const tStatus = useTranslations('board.status');
   const tBand = useTranslations('job.ghostBand');
+  const tSilence = useTranslations('job.silence');
 
   if (jobs.length === 0) {
     return (
@@ -101,6 +104,9 @@ export function AnalyticsPanel() {
   const reasons = topGhostReasons(jobs);
   const insights = ghostInsights(jobs);
   const total = jobs.length;
+  // The application-side ghost (Spec 10 §8.4) — how many are silent long enough
+  // that the app would suggest calling it, not how many postings looked fake.
+  const ghostedInPractice = likelyGhosted(jobs, now).length;
 
   return (
     <div className="mt-2 grid gap-4 md:grid-cols-2">
@@ -110,7 +116,12 @@ export function AnalyticsPanel() {
             <CardTitle>{ta('insightsTitle')}</CardTitle>
             <CardDescription>{ta('insightsDescription')}</CardDescription>
           </CardHeader>
-          <CardContent className="grid grid-cols-3 gap-4">
+          <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <Metric
+              label={tSilence('insightTitle')}
+              value={ghostedInPractice}
+              warn={ghostedInPractice > 0}
+            />
             <Metric
               label={ta('atRiskPursued')}
               value={insights.atRiskPursued}

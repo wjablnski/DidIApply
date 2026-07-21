@@ -52,6 +52,20 @@ describe('createBoardStore', () => {
     expect(store.getState().jobs.find((j) => j.id === 'b')!.status).toBe('saved');
   });
 
+  it('setStatus leaves the silence clock alone when no timestamp is given', () => {
+    // A same-column reorder passes the job's existing timestamp back, so tidying
+    // the board cannot make a 40-day-silent application look freshly submitted.
+    const store = createBoardStore([makeJob('a', { status_changed_at: '2026-06-01T00:00:00Z' })]);
+    store.getState().setStatus('a', 'saved', 3);
+    expect(store.getState().jobs[0].status_changed_at).toBe('2026-06-01T00:00:00Z');
+  });
+
+  it('setStatus restarts the silence clock when given a new timestamp', () => {
+    const store = createBoardStore([makeJob('a', { status_changed_at: '2026-06-01T00:00:00Z' })]);
+    store.getState().setStatus('a', 'interviewing', 0, '2026-07-21T00:00:00Z');
+    expect(store.getState().jobs[0].status_changed_at).toBe('2026-07-21T00:00:00Z');
+  });
+
   it('applyUpdate patches only the target job', () => {
     const store = createBoardStore([makeJob('a'), makeJob('b', { title: 'Designer' })]);
     store.getState().applyUpdate('a', { title: 'Staff Engineer', salary_min: 200000 });

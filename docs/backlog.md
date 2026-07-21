@@ -24,7 +24,7 @@ These are not enhancements. Each one is a hole a first-time user falls into.
 
 | # | Item | Spec | Status |
 | --- | --- | --- | --- |
-| 1.1 | **Ghosting detection (silence timer)** | [Spec 10](specs/10-ghosting-detection.md) | ⬜ |
+| 1.1 | **Ghosting detection (silence timer)** | [Spec 10](specs/10-ghosting-detection.md) | ✅ |
 | 1.2 | **Manual job entry** (add + edit without the extension) | [Spec 11](specs/11-manual-job-entry.md) | ⬜ |
 | 1.3 | **Account recovery** (password reset) | [Spec 12](specs/12-account-recovery.md) | ⬜ |
 

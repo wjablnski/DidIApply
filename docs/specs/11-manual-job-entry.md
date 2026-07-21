@@ -44,7 +44,7 @@ Supabase client so RLS applies (never the service-role key — [Spec 02 §3](02-
 ## 3. New column: `source`
 
 A manually-typed job differs from a scraped one in two ways that the app must be able to tell apart,
-and both are answered by one column (migration `0007_job_source.sql`):
+and both are answered by one column (migration `0008_job_source.sql`):
 
 ```sql
 create type job_source as enum ('extension', 'manual');
@@ -148,7 +148,7 @@ ideally pointing at the existing card rather than only refusing.
 
 ## 7. Definition of done
 
-- [ ] Migration `0007_job_source.sql` written **and applied** to the linked project
+- [ ] Migration `0008_job_source.sql` written **and applied** to the linked project
 - [ ] `createJob` Server Action + `JobCreate` schema; `23505` mapped to a localized message
 - [ ] `updateJob` picks its schema from the **row's** `source`, server-side
 - [ ] Add-job dialog with labelled fields and associated validation errors
