@@ -62,7 +62,12 @@ export async function LandingPage({ authed }: { authed: boolean }) {
           <div className="flex items-center gap-2">
             <LocaleToggle />
             <ModeToggle />
-            <Button variant="outline" size="sm" render={<Link href={ctaHref} />}>
+            <Button
+              variant="outline"
+              size="sm"
+              nativeButton={false}
+              render={<Link href={ctaHref} />}
+            >
               {authed ? t('header.goToDashboard') : t('header.signIn')}
             </Button>
           </div>
@@ -80,10 +85,15 @@ export async function LandingPage({ authed }: { authed: boolean }) {
             </h1>
             <p className="max-w-prose text-muted-foreground">{t('hero.subtitle')}</p>
             <div className="flex flex-wrap gap-3">
-              <Button size="lg" render={<Link href={ctaHref} />}>
+              <Button size="lg" nativeButton={false} render={<Link href={ctaHref} />}>
                 {authed ? t('hero.ctaPrimaryAuthed') : t('hero.ctaPrimary')}
               </Button>
-              <Button variant="ghost" size="lg" render={<a href="#how-it-works" />}>
+              <Button
+                variant="ghost"
+                size="lg"
+                nativeButton={false}
+                render={<a href="#how-it-works" />}
+              >
                 {t('hero.ctaSecondary')}
               </Button>
             </div>
@@ -144,7 +154,12 @@ export async function LandingPage({ authed }: { authed: boolean }) {
             <h2 className="max-w-xl text-2xl font-semibold tracking-tight text-balance">
               {t('how.step2Body')}
             </h2>
-            <Button size="lg" variant="outline" render={<Link href={ctaHref} />}>
+            <Button
+              size="lg"
+              variant="outline"
+              nativeButton={false}
+              render={<Link href={ctaHref} />}
+            >
               {authed ? t('hero.ctaPrimaryAuthed') : t('hero.ctaPrimary')}
             </Button>
           </div>
