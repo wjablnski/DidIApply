@@ -27,6 +27,13 @@ The web dashboard where users manage tracked applications on a **Kanban board**,
 Top-level navigation uses shadcn/ui **`tabs`** (Board / Analytics) inside a shared app shell
 (`src/components/shared/`). Theme toggle in the shell (dark/light).
 
+The dashboard shares the sticky **`AppHeader`** (`src/components/shared/app-header.tsx`, Spec 08)
+with the landing page — pipeline-dot logomark + "DidIApply" linking to `/`, with page-specific
+controls (signed-in email, locale/theme toggles, sign-out) on the right. Above the tabs sits a
+compact **summary strip** (`board-summary.tsx`): total / applied / interviewing / offer /
+at-risk-pursued, mono `tabular-nums` figures with `bg-pipeline-*` markers and `text-risk` only when
+the at-risk count is non-zero; counts come from the tested `features/analytics/stats` helpers.
+
 ---
 
 ## 3. Kanban Board

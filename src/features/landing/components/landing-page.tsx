@@ -10,6 +10,7 @@ import {
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { AppHeader, Logomark } from '@/components/shared/app-header';
 import { LocaleToggle } from '@/components/shared/locale-toggle';
 import { ModeToggle } from '@/components/shared/mode-toggle';
 import { BoardMock } from './board-mock';
@@ -18,16 +19,6 @@ import { BoardMock } from './board-mock';
  * Public marketing landing page at `/` (Spec 08). Pure view over the shared
  * i18n catalogs; the only input is whether a session exists (CTA targets).
  */
-
-function Logomark() {
-  return (
-    <span aria-hidden className="flex items-center gap-0.5">
-      <span className="size-2 rounded-sm bg-pipeline-saved" />
-      <span className="size-2 rounded-sm bg-pipeline-applied" />
-      <span className="size-2 rounded-sm bg-pipeline-offer" />
-    </span>
-  );
-}
 
 export async function LandingPage({ authed }: { authed: boolean }) {
   const t = await getTranslations('landing');
@@ -53,21 +44,13 @@ export async function LandingPage({ authed }: { authed: boolean }) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="border-b">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4">
-          <Link href="/" className="flex items-center gap-2 text-sm font-semibold">
-            <Logomark />
-            DidIApply
-          </Link>
-          <div className="flex items-center gap-2">
-            <LocaleToggle />
-            <ModeToggle />
-            <Button variant="outline" nativeButton={false} render={<Link href={ctaHref} />}>
-              {authed ? t('header.goToDashboard') : t('header.signIn')}
-            </Button>
-          </div>
-        </div>
-      </header>
+      <AppHeader>
+        <LocaleToggle />
+        <ModeToggle />
+        <Button variant="outline" nativeButton={false} render={<Link href={ctaHref} />}>
+          {authed ? t('header.goToDashboard') : t('header.signIn')}
+        </Button>
+      </AppHeader>
 
       <main className="flex-1">
         <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-6 py-16 lg:grid-cols-2 lg:py-24">
