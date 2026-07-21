@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { setNewPassword } from '@/features/auth/reset-actions';
 import type { NewPasswordState } from '@/features/auth/reset-response';
+import { passwordFieldMessages, type FieldMessage } from '@/features/auth/password-feedback';
 import { MIN_PASSWORD_LENGTH } from '@/features/auth/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,23 +17,36 @@ const initialState: NewPasswordState = {};
 /**
  * Step 2 of recovery (Spec 12 §3): set the new password.
  *
- * The mismatch check runs live, because the user cannot see what they typed in
- * either box and is about to depend on it — finding out only after a round trip
- * that the two disagreed is the worst moment to learn it.
+ * Both checks run live, because the user cannot see what they typed in either
+ * box and is about to depend on it — finding out only after a round trip that
+ * the two disagreed is the worst moment to learn it.
+ *
+ * Which message wins is decided in `password-feedback.ts`, not here; the rule
+ * that matters is that editing a field retires the previous submit's complaint
+ * about it, so correcting the typo actually clears the error.
  */
 export function NewPasswordForm() {
   const t = useTranslations('auth');
   const [state, formAction, pending] = useActionState(setNewPassword, initialState);
   const [values, setValues] = useState({ password: '', confirm: '' });
+  const [touched, setTouched] = useState({ password: false, confirm: false });
 
-  // Only complain once there is something to compare — flagging a mismatch after
-  // the first keystroke of the second field is noise, not help.
-  const mismatch =
-    values.confirm !== '' && values.password !== values.confirm
-      ? t('reset.mismatch')
-      : state.fieldErrors?.confirm;
-  const passwordError =
-    values.password.length >= MIN_PASSWORD_LENGTH ? undefined : state.fieldErrors?.password;
+  const edit = (field: 'password' | 'confirm') => (value: string) => {
+    setValues((v) => ({ ...v, [field]: value }));
+    setTouched((v) => ({ ...v, [field]: true }));
+  };
+
+  const messages = passwordFieldMessages({
+    values,
+    touched,
+    serverErrors: state.fieldErrors,
+  });
+
+  const text = (message: FieldMessage | undefined) =>
+    message === undefined ? undefined : message.source === 'live' ? t(message.key) : message.text;
+
+  const passwordError = text(messages.password);
+  const mismatch = text(messages.confirm);
 
   return (
     <Card className="w-full max-w-sm">
@@ -52,7 +66,7 @@ export function NewPasswordForm() {
               required
               minLength={MIN_PASSWORD_LENGTH}
               value={values.password}
-              onChange={(e) => setValues((v) => ({ ...v, password: e.target.value }))}
+              onChange={(e) => edit('password')(e.target.value)}
               aria-invalid={passwordError ? true : undefined}
               aria-describedby={passwordError ? 'new-password-error' : undefined}
             />
@@ -72,7 +86,7 @@ export function NewPasswordForm() {
               autoComplete="new-password"
               required
               value={values.confirm}
-              onChange={(e) => setValues((v) => ({ ...v, confirm: e.target.value }))}
+              onChange={(e) => edit('confirm')(e.target.value)}
               aria-invalid={mismatch ? true : undefined}
               aria-describedby={mismatch ? 'confirm-password-error' : undefined}
             />
