@@ -149,5 +149,46 @@
   "metadata": {
     "title": "DidIApply — Job Tracker & Ghosting Detector",
     "description": "Track every job application on a Kanban board and detect ghost / fake postings."
+  },
+  "landing": {
+    "header": {
+      "signIn": "Sign in",
+      "goToDashboard": "Go to dashboard"
+    },
+    "hero": {
+      "eyebrow": "Application tracker + ghosting detector",
+      "title": "Track every application. Skip the dead postings.",
+      "subtitle": "DidIApply saves the jobs you apply to straight from the posting page and scores each ad for ghost-posting risk — stale, endlessly reposted, or quietly harvesting CVs.",
+      "ctaPrimary": "Start for free",
+      "ctaPrimaryAuthed": "Open your dashboard",
+      "ctaSecondary": "See how it works",
+      "mockGhostLabel": "Ghosting risk",
+      "mockJobTitle": "Frontend Developer",
+      "mockJobCompany": "Example Corp"
+    },
+    "how": {
+      "title": "How it works",
+      "subtitle": "Three steps — no copy-pasting job ads.",
+      "step1Title": "Install the extension",
+      "step1Body": "The Chrome extension reads the posting right on the page — justjoin.it, pracuj.pl, LinkedIn, and any site with structured data.",
+      "step2Title": "Apply as usual",
+      "step2Body": "Click “Apply” and the job saves itself to your dashboard as “Applied”, complete with a ghost-risk score. Nothing to retype.",
+      "step3Title": "Run your pipeline",
+      "step3Body": "A Kanban board carries every application from Saved to Offer — with analytics that show where replies go missing."
+    },
+    "features": {
+      "title": "What you get",
+      "kanbanTitle": "Kanban board",
+      "kanbanBody": "Every application in one place: Saved, Applied, Interviewing, Offer, Rejected, Ghosted. Drag and drop.",
+      "ghostTitle": "Ghostbuster",
+      "ghostBody": "Deterministic heuristics score every posting: age, missing salary, reposts, data-harvesting signals. The score shows in-page and on your board.",
+      "analyticsTitle": "Analytics & insights",
+      "analyticsBody": "Status charts plus actionable insights: which applications expired, where you're risking time, how many postings disclose salary.",
+      "extensionTitle": "Chrome extension",
+      "extensionBody": "Extraction happens locally in your browser (JSON-LD + per-site adapters) — no LLM, and page content never goes to third parties."
+    },
+    "footer": {
+      "tagline": "Order in your job hunt — and less of your time for ghosts."
+    }
   }
 }

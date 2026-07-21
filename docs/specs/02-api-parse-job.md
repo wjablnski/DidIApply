@@ -201,10 +201,10 @@ become simple keyword/length checks over the extracted `description`.
 
 | `code` | Signal | Source | Default weight | Severity |
 | --- | --- | --- | --- | --- |
-| `stale_posting` | `postedAt` > 30 days ago (fallback: `signals.postedDateText`) | date/heuristic | 20 | medium |
+| `stale_posting` | `postedAt` > 30 days ago (fallback: `signals.postedDateText`); **escalates past 90 days** to weight 45 / high severity — a 4-month-old opening still collecting applicants is a much stronger ghost signal than a 5-week-old one | date/heuristic | 20 / 45 | medium / high |
 | `expired_posting` | `validThrough` is in the past | date (JSON-LD) | 25 | high |
 | `reposted_frequently` | `repostHint`, or repeated title+company in the user's history | heuristic | 25 | high |
-| `high_applicant_count` | "Over N applicants" with N large | heuristic | 10 | low |
+| `high_applicant_count` | applicant count ≥ 50 — LinkedIn shows exact counts only below 100 ("98 kandydatów") and caps at "Ponad 100"/"100+" above, so a threshold of 100 was nearly unreachable | heuristic | 10 | low |
 | `no_salary_disclosed` | No salary in the draft | heuristic | 8 | low |
 | `vague_description` | Description very short / generic boilerplate, no concrete duties | text heuristic | 15 | medium |
 | `evergreen_language` | "Always hiring", "building a pipeline" phrases | text heuristic | 20 | high |
@@ -214,6 +214,14 @@ become simple keyword/length checks over the extracted `description`.
 - `expired_posting` is **new** — only affordable now that we have real `validThrough` dates.
 - Weights/thresholds stay in one config module (`src/features/ghostbuster/rules.ts`), tunable without
   touching the route. **Final** `ghost_score = clamp(sum(reason.weight), 0, 100)`.
+- **Signal scanning and date parsing are bilingual (en + pl).** The content script's
+  `detectSignals()` and the server's `parseDaysAgo()` understand Polish boards and the Polish
+  LinkedIn UI — full and abbreviated units ("4 miesiące temu", "2 tyg. temu", "23 godz. temu",
+  "wczoraj", "98 kandydatów", "Ponad 100 kandydatów") alongside the English forms. On list+detail
+  SPAs (LinkedIn search) the scanner anchors on the applicant-count phrase — which appears only in
+  the opened job's top card — and picks the posted-date phrase nearest before it, so a list card's
+  date can't masquerade as the open posting's. A "Reposted"/"Ponownie opublikowano" marker sets
+  `repostHint` only when it ends immediately before that chosen date phrase.
 - **Bands:** `clear` = 0–29, `caution` = 30–59, `high_risk` = 60–100. The extension injects the in-page
   overlay only for `high_risk` (see [Extension spec §7](03-extension-architecture.md#7-ghostbuster-overlay)).
 

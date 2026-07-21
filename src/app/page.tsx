@@ -1,9 +1,15 @@
-import { redirect } from 'next/navigation';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { LandingPage } from '@/features/landing/components/landing-page';
 
 /**
- * The app has no marketing landing page yet. Send visitors to the dashboard;
- * middleware redirects unauthenticated users to `/login`.
+ * Public marketing landing page (Spec 08). Visible to everyone; the session
+ * only decides where the CTAs point (login vs dashboard).
  */
-export default function Home() {
-  redirect('/dashboard');
+export default async function Home() {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  return <LandingPage authed={Boolean(user)} />;
 }

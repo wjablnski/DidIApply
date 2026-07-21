@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AnalyticsPanel } from '@/features/analytics/components/analytics-panel';
 import { Board } from './board';
 import { BoardContextProvider, type BoardContextValue } from './board-context';
+import { BoardSummary } from './board-summary';
 import { JobDetailDialog } from './job-detail-dialog';
 
 /**
@@ -119,6 +120,7 @@ export function DashboardShell({
 
   return (
     <BoardContextProvider value={value}>
+      <BoardSummary />
       <Tabs defaultValue="board">
         <TabsList>
           <TabsTrigger value="board">{tTabs('board')}</TabsTrigger>
