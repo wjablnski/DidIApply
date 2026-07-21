@@ -245,6 +245,11 @@ function Popup({ locale, onLocaleChange }: { locale: Locale; onLocaleChange: (ne
               checked={settings.autoScan}
               onChange={(value) => toggle('autoScan', value)}
             />
+            <SettingRow
+              label={t('autoCapture')}
+              checked={settings.autoCapture}
+              onChange={(value) => toggle('autoCapture', value)}
+            />
           </div>
         </>
       ) : (
