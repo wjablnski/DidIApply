@@ -6,6 +6,7 @@ import { signOut } from '@/features/auth/actions';
 import { jobsFromRows } from '@/features/jobs/lib/row';
 import { AutoRefresh } from '@/features/jobs/components/auto-refresh';
 import { DashboardShell } from '@/features/jobs/components/dashboard-shell';
+import { AppHeader } from '@/components/shared/app-header';
 import { LocaleToggle } from '@/components/shared/locale-toggle';
 import { ModeToggle } from '@/components/shared/mode-toggle';
 import { Button } from '@/components/ui/button';
@@ -35,27 +36,24 @@ export default async function DashboardPage({
   const jobs = jobsFromRows(rows ?? []);
 
   return (
-    <main className="mx-auto flex w-full max-w-[100rem] flex-1 flex-col gap-6 p-6">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">DidIApply</h1>
-          <p className="text-sm text-muted-foreground">
-            {t('signedInAs', { email: user.email ?? '' })}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <LocaleToggle />
-          <ModeToggle />
-          <form action={signOut}>
-            <Button type="submit" variant="outline">
-              {t('signOut')}
-            </Button>
-          </form>
-        </div>
-      </header>
+    <div className="flex flex-1 flex-col">
+      <AppHeader wide>
+        <span className="hidden text-sm text-muted-foreground sm:inline">
+          {t('signedInAs', { email: user.email ?? '' })}
+        </span>
+        <LocaleToggle />
+        <ModeToggle />
+        <form action={signOut}>
+          <Button type="submit" variant="outline">
+            {t('signOut')}
+          </Button>
+        </form>
+      </AppHeader>
 
-      <AutoRefresh />
-      <DashboardShell initialJobs={jobs} initialSelectedId={selectedId ?? null} />
-    </main>
+      <main className="mx-auto flex w-full max-w-[100rem] flex-1 flex-col gap-5 p-6">
+        <AutoRefresh />
+        <DashboardShell initialJobs={jobs} initialSelectedId={selectedId ?? null} />
+      </main>
+    </div>
   );
 }

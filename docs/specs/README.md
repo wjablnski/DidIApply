@@ -13,6 +13,7 @@ written before the relevant spec here exists and is approved.**
 5. **[05 — Testing Strategy](05-testing-strategy.md)** — the mandatory ≥85% coverage gate and what it measures.
 6. **[06 — Internationalization](06-internationalization.md)** — Polish-default / English i18n across the clients.
 7. **[07 — Design System](07-design-system.md)** — the "Signal & Pipeline" token system + patterns shared by web and popup.
+8. **[08 — Landing Page](08-landing-page.md)** — the public marketing `/` for logged-out visitors.
 
 ## Spec status legend
 
@@ -32,6 +33,7 @@ written before the relevant spec here exists and is approved.**
 | 05 — Testing Strategy | 🔵 Implemented (Vitest + 85% gate live) |
 | 06 — Internationalization | 🔵 Implemented (web app; extension in Phase 5) |
 | 07 — Design System | 🔵 Implemented ("Signal & Pipeline" tokens live; web + popup) |
+| 08 — Landing Page | 🔵 Implemented (public `/`, pl/en, session-aware CTAs) |
 
 ## How to change a spec
 

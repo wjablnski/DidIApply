@@ -24,7 +24,7 @@ function Metric({ label, value, warn }: { label: string; value: number | string;
   return (
     <div className="flex flex-col gap-1">
       <span
-        className={`text-3xl font-semibold tabular-nums ${warn ? 'text-destructive' : 'text-foreground'}`}
+        className={`font-mono text-3xl font-semibold tabular-nums ${warn ? 'text-risk' : 'text-foreground'}`}
       >
         {value}
       </span>
@@ -66,7 +66,10 @@ function CountRow({
       <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
         <div className={`h-full rounded-full ${barClass}`} style={{ width: `${pct}%` }} />
       </div>
-      <span className="w-8 text-right text-sm tabular-nums">{count}</span>
+      <span className="w-8 shrink-0 text-right font-mono text-sm tabular-nums">{count}</span>
+      <span className="w-10 shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums">
+        {pct}%
+      </span>
     </div>
   );
 }
@@ -116,11 +119,12 @@ export function AnalyticsPanel() {
       <Card>
         <CardHeader>
           <CardDescription>{ta('totalJobs')}</CardDescription>
-          <CardTitle className="text-3xl tabular-nums">{total}</CardTitle>
+          <CardTitle className="font-mono text-3xl tabular-nums">{total}</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            {ta('avgScore')}: <span className="font-medium text-foreground tabular-nums">{average}</span>
+            {ta('avgScore')}:{' '}
+            <span className="font-mono font-medium text-foreground tabular-nums">{average}</span>
           </p>
         </CardContent>
       </Card>
@@ -173,7 +177,7 @@ export function AnalyticsPanel() {
               {reasons.map((reason) => (
                 <li key={reason.code} className="flex items-center justify-between gap-2">
                   <span className="truncate text-sm">{reason.label}</span>
-                  <Badge variant="secondary" className="tabular-nums">
+                  <Badge variant="secondary" className="font-mono tabular-nums">
                     {reason.count}
                   </Badge>
                 </li>
