@@ -13,8 +13,14 @@ import { type GhostRuleCode, reasonFromCode } from './rules';
 
 /** A posting older than this many days is `stale_posting`. */
 export const STALE_POSTING_DAYS = 30;
-/** At/above this applicant count triggers `high_applicant_count`. */
-export const HIGH_APPLICANT_THRESHOLD = 100;
+/** Beyond this age the stale rule escalates to high severity / heavier weight. */
+export const VERY_STALE_POSTING_DAYS = 90;
+/**
+ * At/above this applicant count triggers `high_applicant_count`. LinkedIn shows
+ * exact counts only below 100 ("98 kandydatów") and caps at "Ponad 100" above —
+ * a threshold of 100 made the rule nearly impossible to hit from exact counts.
+ */
+export const HIGH_APPLICANT_THRESHOLD = 50;
 /** A present description shorter than this many characters is `vague_description`. */
 export const VAGUE_DESCRIPTION_MIN_CHARS = 200;
 
@@ -27,33 +33,45 @@ export const JOB_BOARD_HOSTS = [
   'justjoin.it',
 ] as const;
 
-const UNIT_DAYS: Record<string, number> = {
-  hour: 0,
-  hours: 0,
-  day: 1,
-  days: 1,
-  week: 7,
-  weeks: 7,
-  month: 30,
-  months: 30,
-};
+/**
+ * Relative-date units, English + Polish (full and abbreviated — the Polish
+ * LinkedIn UI writes "2 tyg. temu", "4 mies. temu", "23 godz. temu"). Order
+ * matters: longer alternatives first so "miesiące" isn't half-eaten by "mies".
+ */
+const UNIT_DAYS: Array<[RegExp, number]> = [
+  [/^(?:hours?|godzin\w*|godz|minut\w*|min)$/, 0],
+  [/^(?:days?|dni|dzie[ńn])$/, 1],
+  [/^(?:weeks?|tygodni\w*|tydzie[ńn]|tyg)$/, 7],
+  [/^(?:months?|miesi[ąa]c\w*|mies)$/, 30],
+  [/^(?:years?|lat|lata|rok)$/, 365],
+];
+
+const UNIT_RE =
+  /(\d+)\s*(hours?|godzin\w*|godz|minut\w*|min|days?|dni|dzie[ńn]|weeks?|tygodni\w*|tydzie[ńn]|tyg|months?|miesi[ąa]c\w*|mies|years?|lat(?:a)?|rok)\.?/;
 
 const MS_PER_DAY = 86_400_000;
 
 /**
- * Parse relative posted-date text into whole days ago.
- * "just posted"/"today" → 0, "yesterday" → 1, "3 weeks ago" → 21. Unknown → null.
+ * Parse relative posted-date text into whole days ago, English or Polish.
+ * "just posted"/"dzisiaj" → 0, "yesterday"/"wczoraj" → 1, "3 weeks ago" → 21,
+ * "4 mies. temu" → 120, bare "miesiąc temu" → 30. Unknown → null.
  */
 export function parseDaysAgo(text: string | undefined): number | null {
   if (!text) return null;
   const t = text.toLowerCase();
-  if (/\b(just\s+posted|just\s+now|today)\b/.test(t)) return 0;
-  if (/\byesterday\b/.test(t)) return 1;
+  if (/\b(just\s+posted|just\s+now|today)\b|dzisiaj|dziś|przed\s+chwil[ąa]/.test(t)) return 0;
+  if (/\byesterday\b|wczoraj/.test(t)) return 1;
 
-  const match = t.match(/(\d+)\s*(hours?|days?|weeks?|months?)/);
-  if (!match) return null;
-  const n = Number(match[1]);
-  return n * UNIT_DAYS[match[2]];
+  const match = t.match(UNIT_RE);
+  if (match) {
+    const unit = UNIT_DAYS.find(([p]) => p.test(match[2]));
+    return unit ? Number(match[1]) * unit[1] : null;
+  }
+  // Number-less forms: "a week ago", "tydzień temu", "miesiąc temu", "rok temu".
+  if (/(?:\ba\s+week\b|tydzie[ńn]\s+temu)/.test(t)) return 7;
+  if (/(?:\ba\s+month\b|miesi[ąa]c\s+temu)/.test(t)) return 30;
+  if (/(?:\ba\s+year\b|rok\s+temu)/.test(t)) return 365;
+  return null;
 }
 
 /**
@@ -169,8 +187,19 @@ export function runHeuristics(input: HeuristicInput): GhostReason[] {
   const now = input.now ?? new Date();
   const description = extracted.description ?? '';
 
+  // Staleness escalates with age: a 4-month-old opening still collecting
+  // applicants is a far stronger ghost signal than a 5-week-old one, and a flat
+  // weight kept such postings in the "safe" band.
   const daysAgo = postedDaysAgo(extracted.postedAt, signals.postedDateText, now);
-  if (daysAgo !== null && daysAgo > STALE_POSTING_DAYS) {
+  if (daysAgo !== null && daysAgo > VERY_STALE_POSTING_DAYS) {
+    reasons.push(
+      reasonFromCode('stale_posting', {
+        label: 'Posted over 90 days ago',
+        weight: 45,
+        severity: 'high',
+      }),
+    );
+  } else if (daysAgo !== null && daysAgo > STALE_POSTING_DAYS) {
     reasons.push(reasonFromCode('stale_posting'));
   }
 
