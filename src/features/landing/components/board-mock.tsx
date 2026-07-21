@@ -83,17 +83,18 @@ export async function BoardMock() {
   ];
 
   /**
-   * The demo, in order: a card is dragged Saved → Applied, then the one already
-   * in Applied is dragged on to Interviewing — that is the pipeline the whole
-   * pitch is about. Both are then dragged back, in reverse, so the loop returns
-   * to its starting state without anything snapping.
+   * The demo: one card is dragged Saved → Applied, then the one already in
+   * Applied is dragged on to Interviewing. That forward pipeline is the whole
+   * pitch, and two drags is enough to say it — the loop then resets to this
+   * starting state rather than dragging everything back.
+   *
+   * **Forward only, and never past the last lane.** The previous script dragged
+   * both cards back again, which doubled the loop's length for no extra meaning
+   * and gave the offsets somewhere to drift to when the timer chain leaked (see
+   * `board-mock-animated.tsx`) — cards ended up in lanes that do not exist and
+   * disappeared from the hero entirely.
    */
-  const script: DragStep[] = [
-    { cardId: 'travelling', direction: 1 },
-    { cardId: 'qa', direction: 1 },
-    { cardId: 'qa', direction: -1 },
-    { cardId: 'travelling', direction: -1 },
-  ];
+  const script: DragStep[] = [{ cardId: 'travelling' }, { cardId: 'qa' }];
 
   return <BoardMockAnimated columns={columns} script={script} />;
 }
