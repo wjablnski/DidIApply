@@ -23,7 +23,13 @@ export function pracujPlAdapter(doc: Document): Partial<ExtractedJobDraft> {
   ]);
   if (description) draft.description = description;
 
-  const salaryText = firstText(doc, ['[data-test="section-salary"]', '[class*="salary" i]']);
+  // Prefer the bare amount element: the section wraps it together with
+  // "net (+ VAT) / hr. | B2B contract", and stray tokens pollute parsing.
+  const salaryText = firstText(doc, [
+    '[data-test="text-earningAmount"]',
+    '[data-test="section-salary"]',
+    '[class*="salary" i]',
+  ]);
   const salary = parseSalaryText(salaryText);
   if (salary.salary_min !== null) draft.salary_min = salary.salary_min;
   if (salary.salary_max !== null) draft.salary_max = salary.salary_max;

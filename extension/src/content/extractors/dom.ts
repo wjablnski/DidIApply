@@ -94,8 +94,31 @@ const CURRENCY_WORDS: Array<[RegExp, string]> = [
 ];
 
 /**
- * Parse a salary label like "20 000 – 25 000 PLN" / "€90,000" into min/max/currency.
- * Groups digits (spaces/commas/dots as separators) and takes the low/high figures.
+ * Digit groups that are standalone amounts — not digits embedded in a word.
+ * The lookarounds keep "B2B", "S24" or "24/7" from contributing figures:
+ * pracuj.pl renders "… zł net (+ VAT) / hr. | B2B contract" in one container,
+ * and the naked-digit fallback used to read that "2" as salary_min.
+ */
+const AMOUNT_RE = /(?<![\p{L}\d])\d(?:[\d\s.,]*\d)?(?![\p{L}\d])/gu;
+
+/**
+ * One digit group → number. A trailing comma/dot with 1–2 digits is a decimal
+ * part ("140,00" → 140, "1 951,16" → 1951.16); every other comma/dot/space is a
+ * thousands separator ("1,000" → 1000, "18 000" → 18000). Stripping all
+ * separators blindly used to turn hourly "180,00" into 18 000.
+ */
+function parseAmount(group: string): number | null {
+  const compact = group.replace(/\s/g, '');
+  const decimal = compact.match(/^(.*?)[.,](\d{1,2})$/);
+  const intPart = (decimal ? decimal[1] : compact).replace(/[.,]/g, '');
+  if (!/^\d+$/.test(intPart)) return null;
+  const n = Number(decimal ? `${intPart}.${decimal[2]}` : intPart);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * Parse a salary label like "20 000 – 25 000 PLN" / "€90,000" / "140,00 – 180,00 zł"
+ * into min/max/currency, taking the low/high of every standalone figure.
  */
 export function parseSalaryText(text: string | null | undefined): SalaryParts {
   const empty: SalaryParts = { salary_min: null, salary_max: null, currency: null };
@@ -109,10 +132,9 @@ export function parseSalaryText(text: string | null | undefined): SalaryParts {
     }
   }
 
-  const groups = text.match(/\d[\d\s., ]*\d|\d/g) ?? [];
-  const numbers = groups
-    .map((group) => Number(group.replace(/[\s., ]/g, '')))
-    .filter((n) => Number.isFinite(n) && n > 0);
+  const numbers = (text.match(AMOUNT_RE) ?? [])
+    .map(parseAmount)
+    .filter((n): n is number => n !== null);
 
   if (numbers.length === 0) return { ...empty, currency };
   return { salary_min: Math.min(...numbers), salary_max: Math.max(...numbers), currency };

@@ -94,4 +94,32 @@ describe('parseSalaryText', () => {
   it('keeps the currency even when no figure is present', () => {
     expect(parseSalaryText('USD, negotiable')).toEqual({ salary_min: null, salary_max: null, currency: 'USD' });
   });
+
+  it('reads decimal commas as decimals, not thousands (hourly rates)', () => {
+    // live pracuj.pl label, contract type included in the same container
+    expect(parseSalaryText('140,00 – 180,00 zł net (+ VAT) / hr. | B2B contract')).toEqual({
+      salary_min: 140,
+      salary_max: 180,
+      currency: 'PLN',
+    });
+    // live justjoin.it label: nbsp thousands + comma decimals
+    expect(parseSalaryText('1 951,16 - 2 341,39 PLN')).toEqual({
+      salary_min: 1951.16,
+      salary_max: 2341.39,
+      currency: 'PLN',
+    });
+  });
+
+  it('ignores digits embedded in words like B2B', () => {
+    expect(parseSalaryText('Kontrakt B2B')).toEqual({
+      salary_min: null,
+      salary_max: null,
+      currency: null,
+    });
+    expect(parseSalaryText('B2B: 12 000 - 16 000 zł')).toEqual({
+      salary_min: 12000,
+      salary_max: 16000,
+      currency: 'PLN',
+    });
+  });
 });

@@ -134,6 +134,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 
 | Date | Change | Document |
 | --- | --- | --- |
+| 2026-07-21 | Fix — salary parsing: decimal commas ("180,00" ≠ 18 000), word-embedded digits ("B2B" leaked `2`), pracuj.pl amount-element selector | [2026-07-21-salary-parsing-fix.md](docs/changes/2026-07-21-salary-parsing-fix.md) |
 | 2026-07-21 | Fix — auto-capture never armed (wiring sat behind `await runScan()`) → **event delegation**; **LinkedIn** adapter + apply selectors + SPA re-scan; dashboard **auto-refresh** + board layout (all columns, taller, ⋮ no longer clipped) | [2026-07-21-auto-capture-fix-linkedin-dashboard.md](docs/changes/2026-07-21-auto-capture-fix-linkedin-dashboard.md) |
 | 2026-07-20 | Phase 7 — Auto-capture: save on **Apply**-click (per-site + pl/en detection, fire-and-forget SW save, toast); `autoScan`/`autoCapture` default on; settings apply **live** (Spec 03 §12) | [2026-07-20-phase-7-auto-capture.md](docs/changes/2026-07-20-phase-7-auto-capture.md) |
 | 2026-07-20 | Phase 8 — Design system: "Signal & Pipeline" token re-skin (cobalt accent, semantic ghost + pipeline colours, no gradients) + `design-system` skill (Spec 07) | [2026-07-20-design-system.md](docs/changes/2026-07-20-design-system.md) |
