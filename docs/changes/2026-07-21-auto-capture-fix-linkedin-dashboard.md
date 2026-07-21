@@ -1,7 +1,7 @@
 # 2026-07-21 — Fix: auto-capture never armed · LinkedIn support · dashboard liveness & layout
 
 - **Type:** Bug fix + feature extension
-- **Specs:** [03 — Extension §12](../specs/03-extension-architecture.md) · [02 — Parse-Job §5.2](../specs/02-api-parse-job.md) · [04 — Dashboard §3](../specs/04-dashboard-ui-ux.md)
+- **Specs:** [03 — Extension §12](../specs/03-extension-architecture.md) · [02 — Parse-Job §5.2](../specs/02-api-parse-job.md) · [04 — Dashboard §3, §4](../specs/04-dashboard-ui-ux.md) · [01 — Database Schema](../specs/01-database-schema.md) (`applied_at`)
 - **Branch:** `fix/auto-capture-not-firing`
 - **Breaking changes:** None.
 
@@ -157,6 +157,24 @@ no honest source. Added a dedicated column.
   saved as one run-on string ("Twój zakres obowiązków**projektowanie** i wdrażanie…"). Block elements
   now become newlines while inline elements (`<strong>`, `<em>`, `<span>`) stay on the line. Applied
   to all three adapters, since every board builds descriptions this way.
+
+## 8. Job detail: raw enum values, and a narrower edit surface
+
+**Enums rendered as stored values.** The detail dialog's selects showed `saved` / `full_time` instead
+of the translated labels, in both locales. Base UI's `Select.Value` renders the raw value unless given
+a formatter — the items were translated, but the trigger was not. Fixed with an explicit
+`{(value) => tStatus(value)}` formatter. Added to the Spec 04 acceptance criteria so it can't
+regress silently.
+
+**Only `status` and `description` are editable now** (user request). Everything else — title, company,
+salary, currency, work mode, contract type, `applied_at`, ghost data — is **extracted from the
+posting**: a record of what the employer published. Letting a user rewrite it would corrupt the data
+the ghost heuristics and analytics reason about, so those fields render read-only.
+
+Enforced in the shared Zod schema rather than only in the UI: `JobUpdate` is now
+`{ status?, description? }` with `.strict()`, so the Server Action **rejects** any attempt to patch
+the other fields instead of silently dropping them. Tests assert each formerly-editable field is
+refused.
 
 ## Verification
 

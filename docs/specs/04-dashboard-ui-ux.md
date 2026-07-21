@@ -62,8 +62,16 @@ In board order: **Saved · Applied · Interviewing · Offer · Rejected · Ghost
 Opened by clicking a card or navigating to `/job/[id]`. Contents:
 
 - Full title, company, canonical URL (link out), source URL.
-- Editable fields (status, salary, work mode, contract type, notes) — mutations via Server Actions,
-  validated with the shared **Zod** `Job` schema.
+- **Editable: `status` and `description` (notes) only.** Everything else — title, company, salary,
+  currency, work mode, contract type, `applied_at`, ghost score/reasons — is **extracted from the
+  posting** and rendered read-only: it is a record of what the employer published, and letting a user
+  rewrite it would corrupt the very data the ghost heuristics and analytics reason about. The
+  restriction is enforced in the shared Zod `JobUpdate` schema (`.strict()`, two fields), so the
+  Server Action rejects anything else — not just the UI.
+- Enum values are always rendered through the i18n catalogs; a select shows the **translated label**,
+  never the raw stored value (Base UI's `Select.Value` needs an explicit formatter for this).
+- **`applied_at`** is displayed as the "when did I apply?" record — set on the first transition into
+  `applied`, or stamped by the extension's auto-capture (Spec 03 §12). Never hand-edited.
 - **Ghostbuster panel:** big score, band, and the list of `ghost_reasons` rendered as
   severity-colored `badge`s with their human labels.
 - Save → success `toast`; validation error → inline + error `toast`.
@@ -134,6 +142,10 @@ Server Component (board page)
 - [ ] Board renders six columns matching the `job_status` enum, in order.
 - [ ] Cards, dialog, badges, dropdown-menu, tabs, toast are all shadcn/ui.
 - [ ] DnD state is in Zustand, decoupled from view; moves are optimistic with rollback + toast.
+- [ ] The detail dialog edits **only** `status` and `description`; every other field is read-only and
+      `JobUpdate` rejects it server-side.
+- [ ] No enum is ever shown as its raw stored value (`saved`, `full_time`, …) in either locale.
+- [ ] The board shows all six columns without horizontal scrolling when the viewport allows.
 - [ ] Job mutations go through Server Actions, Zod-validated against the shared `Job` schema.
 - [ ] Ghost band colors are legible in dark and light mode.
 - [ ] `/job/[id]` deep-links open the detail dialog.

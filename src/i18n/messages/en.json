@@ -80,6 +80,7 @@
       "statusLabel": "Status",
       "titleLabel": "Title",
       "companyLabel": "Company",
+      "salaryLabel": "Salary",
       "salaryMinLabel": "Salary min",
       "salaryMaxLabel": "Salary max",
       "currencyLabel": "Currency",
