@@ -105,7 +105,7 @@ extension/
 └── src/
     ├── popup/          # shadcn/ui popup (auth, quick-save, Switch settings) — use-intl shared catalogs
     ├── background/     # MV3 service worker: router.ts (pure) + api.ts (fetch) + service-worker.ts (glue)
-    ├── content/        # decomposed: domScanner · overlayState · styles · badgeInjector · content-script.ts
+    ├── content/        # decomposed: domScanner · overlayState · styles · badgeInjector · applyControl · toast · content-script.ts
     └── shared/         # messages.ts (typed unions) · settings.ts · messaging/settings-store (glue)
 ```
 
@@ -134,6 +134,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 
 | Date | Change | Document |
 | --- | --- | --- |
+| 2026-07-20 | Phase 7 — Auto-capture: save on **Apply**-click (per-site + pl/en detection, fire-and-forget SW save, toast); `autoScan`/`autoCapture` default on; settings apply **live** (Spec 03 §12) | [2026-07-20-phase-7-auto-capture.md](docs/changes/2026-07-20-phase-7-auto-capture.md) |
 | 2026-07-20 | Phase 8 — Design system: "Signal & Pipeline" token re-skin (cobalt accent, semantic ghost + pipeline colours, no gradients) + `design-system` skill (Spec 07) | [2026-07-20-design-system.md](docs/changes/2026-07-20-design-system.md) |
 | 2026-07-09 | Phase 6 — Ghost analytics: actionable **Insights** card (at-risk-pursued, expired, salary coverage) (Spec 04 §5) | [2026-07-09-ghost-analytics-insights.md](docs/changes/2026-07-09-ghost-analytics-insights.md) |
 | 2026-07-09 | Parse strategy — Spec 02 revised **and implemented**: LLM → **deterministic** extraction (JSON-LD + per-site adapters), OpenAI removed | [2026-07-09-parse-strategy-deterministic.md](docs/changes/2026-07-09-parse-strategy-deterministic.md) |
@@ -155,7 +156,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 - **Phase 4 — Dashboard** ✅: Kanban board, drag-and-drop, job detail dialog, analytics.
 - **Phase 5 — Extension** ✅: MV3 popup/background/content + Shadow-DOM ghost overlay + settings toggle.
 - **Phase 6 — Analytics & polish** *(in progress)*: ✅ ghost-analytics **Insights** card (at-risk-pursued, expired, salary coverage); remaining — dark/light QA, extraction hardening, a11y.
-- **Phase 7 — One-click / auto-capture** *(planned)*: the extension should **automatically capture and save the posting when the user clicks "Apply"** (or an equivalent action button) on the job page — no popup step. The content script detects the apply/submit control (per-site adapters already know each board's DOM), runs the existing deterministic extraction, and fires `SAVE_JOB` on click. Needs a companion [Spec 03](docs/specs/03-extension-architecture.md) section (apply-button detection + a consent/settings toggle so capture is opt-in) before implementation, per SDD.
+- **Phase 7 — One-click / auto-capture** ✅: the extension **automatically saves the posting when the user clicks "Apply"** on the job page — no popup step. `applyControl.ts` detects the apply/submit control (per-site selectors + pl/en text heuristic); on click the content script fires `SAVE_JOB` **fire-and-forget** through the background SW (survives the navigation), saves at most once, and shows a Shadow-DOM confirmation toast. Auto-capture + passive `autoScan` now default **on** (both opt-outable); settings also apply **live** to open tabs. ([Spec 03 §12](docs/specs/03-extension-architecture.md#12-auto-capture-on-apply-phase-7) + change log.)
 - **Phase 8 — Visual design refresh (design system)** *(in progress)*: ✅ **"Signal & Pipeline"** token system live ([Spec 07](docs/specs/07-design-system.md)) — cobalt accent, semantic ghost + pipeline colours, elevation-not-gradients, shared web + popup; ✅ `design-system` skill. Remaining — page-level polish (login hero, spacing), a11y contrast audit. *(Original brief:* the current UI felt flat and under-coloured.) Give the product a **modern, polished, colourful** identity with **one consistent design language across every surface** — login, dashboard, analytics, job detail, future pages, **and the extension popup** (same feeling + styles). Constraint: **no "AI" gradient / mesh backgrounds** — restrained, tasteful colour, strong typography and spacing, depth from elevation not gradients; dark/light both first-class. Deliverable includes a **design-system skill** in [`.claude/skills/`](.claude/skills/) (adopt an existing one or author it) that encodes the tokens, component patterns and page layouts so any session can generate on-brand pages (web **and** popup) that share the look. Per SDD, land a **Design System spec** (tokens + patterns; new spec or a Spec 04 extension) + the skill **before** re-skinning pages.
 
 ---

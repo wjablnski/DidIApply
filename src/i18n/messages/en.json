@@ -127,10 +127,12 @@
     "settingsTitle": "Settings",
     "showGhostIndicators": "In-page ghost indicators",
     "autoScan": "Auto-scan job pages",
+    "autoCapture": "Save when I click “Apply”",
     "signedIn": "Signed in",
     "scanning": "Scanning this page…",
     "noPosting": "No job posting detected here.",
-    "signInPrompt": "Sign in to save jobs and see ghost risk."
+    "signInPrompt": "Sign in to save jobs and see ghost risk.",
+    "autoCaptured": "Saved to DidIApply"
   },
   "metadata": {
     "title": "DidIApply — Job Tracker & Ghosting Detector",
