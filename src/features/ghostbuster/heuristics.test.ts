@@ -61,6 +61,18 @@ describe('parseDaysAgo', () => {
     ['3 weeks ago', 21],
     ['1 month ago', 30],
     ['5 hours ago', 0],
+    // Polish — full and LinkedIn-abbreviated units
+    ['wczoraj', 1],
+    ['dzisiaj', 0],
+    ['przed chwilą', 0],
+    ['4 miesiące temu', 120],
+    ['2 tyg. temu', 14],
+    ['23 godz. temu', 0],
+    ['5 dni temu', 5],
+    ['rok temu', 365],
+    ['miesiąc temu', 30],
+    ['tydzień temu', 7],
+    ['a week ago', 7],
   ])('parses %s → %i', (text, expected) => {
     expect(parseDaysAgo(text)).toBe(expected);
   });
@@ -195,8 +207,32 @@ describe('runHeuristics', () => {
     expect(codes(draft({ validThrough: '2026-06-01T00:00:00.000Z' }))).toContain('expired_posting');
   });
 
-  it('flags a high applicant count at/above the threshold', () => {
+  it('escalates weight and severity past 90 days', () => {
+    const veryStale = runHeuristics({
+      extracted: draft(),
+      signals: { postedDateText: '4 miesiące temu' },
+      sourceUrl: BOARD,
+      now: NOW,
+    }).find((r) => r.code === 'stale_posting');
+    expect(veryStale).toMatchObject({ weight: 45, severity: 'high' });
+
+    const mildlyStale = runHeuristics({
+      extracted: draft(),
+      signals: { postedDateText: '6 weeks ago' },
+      sourceUrl: BOARD,
+      now: NOW,
+    }).find((r) => r.code === 'stale_posting');
+    expect(mildlyStale).toMatchObject({ weight: 20, severity: 'medium' });
+  });
+
+  it('flags a high applicant count at/above the threshold, Polish phrasing included', () => {
     expect(codes(draft(), { signals: { applicantCountText: 'Over 200 applicants' } })).toContain(
+      'high_applicant_count',
+    );
+    expect(codes(draft(), { signals: { applicantCountText: '98 kandydatów' } })).toContain(
+      'high_applicant_count',
+    );
+    expect(codes(draft(), { signals: { applicantCountText: '12 kandydatów' } })).not.toContain(
       'high_applicant_count',
     );
   });
