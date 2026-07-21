@@ -146,6 +146,8 @@ Server Component (board page)
       `JobUpdate` rejects it server-side.
 - [ ] No enum is ever shown as its raw stored value (`saved`, `full_time`, …) in either locale.
 - [ ] The board shows all six columns without horizontal scrolling when the viewport allows.
+- [ ] Columns are visibly delimited lanes (bordered panel + recessed surface), with the surface
+      hierarchy canvas → column → card holding in **both** themes.
 - [ ] Job mutations go through Server Actions, Zod-validated against the shared `Job` schema.
 - [ ] Ghost band colors are legible in dark and light mode.
 - [ ] `/job/[id]` deep-links open the detail dialog.
