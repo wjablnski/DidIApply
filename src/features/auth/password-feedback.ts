@@ -1,17 +1,21 @@
 /**
- * Which message each password field is currently showing (Spec 12 §3).
+ * Which messages the new-password form is currently showing (Spec 12 §3).
  *
  * Pure, because the interesting part is not *what* the messages say but **when a
- * message survives**: the first version of this form validated live and then, if
- * the live check passed, fell back to the field error the last submit had
- * returned. Fixing the typo therefore left the complaint on screen, which is the
- * opposite of what live validation is for.
+ * message stops being true**. Two versions of this form got that wrong in the
+ * same way: a complaint produced by one submit outlived the edit that fixed it,
+ * so correcting the mistake left the error on screen — the opposite of what live
+ * validation is for.
  *
- * The rule that fixes it: **a field the user has edited is no longer described by
- * a server response that predates the edit.** Live checks own an edited field;
- * the server response only speaks for fields still untouched — which is also the
- * no-JS case, where the form comes back empty and the server's word is all there
- * is.
+ * The rule: **a server response describes the values that were submitted.** Once
+ * a value differs from that snapshot the response no longer describes it, and the
+ * message goes. Live checks own whatever the user is typing right now.
+ *
+ * Modelling it as a snapshot rather than a "touched" flag matters in both
+ * directions. A flag can only suppress a message once, so the *second* submit's
+ * error would never appear. And a snapshot correctly brings the message **back**
+ * if the user retypes the rejected password — "that is your current password" is
+ * true again the moment the value is that password again.
  */
 
 import { MIN_PASSWORD_LENGTH } from './schema';
@@ -33,51 +37,58 @@ export interface PasswordValues {
   confirm: string;
 }
 
-/** Fields the user has edited since this form mounted. */
-export interface PasswordTouched {
-  password: boolean;
-  confirm: boolean;
-}
-
-export interface PasswordFieldMessages {
+export interface PasswordFormMessages {
   password?: FieldMessage;
   confirm?: FieldMessage;
+  /** Form-level, already translated — an expired link, a rejected password. */
+  form?: string;
 }
 
 const live = (key: PasswordMessageKey): FieldMessage => ({ source: 'live', key });
-const server = (text: string | undefined): FieldMessage | undefined =>
-  text === undefined ? undefined : { source: 'server', text };
 
-export function passwordFieldMessages({
+export function passwordFormMessages({
   values,
-  touched,
+  submitted,
   serverErrors,
+  formError,
   minLength = MIN_PASSWORD_LENGTH,
 }: {
   values: PasswordValues;
-  touched: PasswordTouched;
+  /**
+   * The values as they were at the last submit, or `null` before the first one.
+   *
+   * `null` is also the no-JS path: the form posts, comes back with empty inputs,
+   * and the server response is the only feedback there is — so it shows.
+   */
+  submitted: PasswordValues | null;
   serverErrors?: { password?: string; confirm?: string };
+  formError?: string;
   minLength?: number;
-}): PasswordFieldMessages {
+}): PasswordFormMessages {
+  /** Does the server's answer still describe what is in this field? */
+  const current = (field: keyof PasswordValues) =>
+    submitted === null || values[field] === submitted[field];
+
+  const serverFor = (field: keyof PasswordValues): FieldMessage | undefined => {
+    const text = serverErrors?.[field];
+    return text !== undefined && current(field) ? { source: 'server', text } : undefined;
+  };
+
   // An empty field is not yet wrong — it is unfilled. Complaining before the
   // first keystroke turns a form into a scolding.
   const tooShort = values.password !== '' && values.password.length < minLength;
 
   // Only compare once there is something to compare with. Flagging a mismatch
-  // after the first character of the confirmation is noise: it is *always* true
-  // at that point and says nothing about whether the user made a mistake.
+  // after the first character of the confirmation says nothing about whether the
+  // user made a mistake — at that point it is always true.
   const mismatched = values.confirm !== '' && values.confirm !== values.password;
 
   return {
-    password: tooShort
-      ? live('passwordTooShort')
-      : touched.password
-        ? undefined
-        : server(serverErrors?.password),
-    confirm: mismatched
-      ? live('reset.mismatch')
-      : touched.confirm
-        ? undefined
-        : server(serverErrors?.confirm),
+    password: tooShort ? live('passwordTooShort') : serverFor('password'),
+    confirm: mismatched ? live('reset.mismatch') : serverFor('confirm'),
+    // Every form-level failure here is about the password that was sent — it was
+    // the current one, or too weak, or the link that authorised it had expired.
+    // Changing the password is what makes those answers stale.
+    form: formError !== undefined && current('password') ? formError : undefined,
   };
 }

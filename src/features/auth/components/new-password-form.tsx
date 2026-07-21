@@ -5,7 +5,11 @@ import { useTranslations } from 'next-intl';
 
 import { setNewPassword } from '@/features/auth/reset-actions';
 import type { NewPasswordState } from '@/features/auth/reset-response';
-import { passwordFieldMessages, type FieldMessage } from '@/features/auth/password-feedback';
+import {
+  passwordFormMessages,
+  type FieldMessage,
+  type PasswordValues,
+} from '@/features/auth/password-feedback';
 import { MIN_PASSWORD_LENGTH } from '@/features/auth/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,25 +25,22 @@ const initialState: NewPasswordState = {};
  * box and is about to depend on it — finding out only after a round trip that
  * the two disagreed is the worst moment to learn it.
  *
- * Which message wins is decided in `password-feedback.ts`, not here; the rule
- * that matters is that editing a field retires the previous submit's complaint
- * about it, so correcting the typo actually clears the error.
+ * Which message survives is decided in `password-feedback.ts`, not here: a
+ * server response describes the values that were submitted, so editing past that
+ * snapshot retires it. Without that, correcting what the server rejected left
+ * the rejection on screen.
  */
 export function NewPasswordForm() {
   const t = useTranslations('auth');
   const [state, formAction, pending] = useActionState(setNewPassword, initialState);
-  const [values, setValues] = useState({ password: '', confirm: '' });
-  const [touched, setTouched] = useState({ password: false, confirm: false });
+  const [values, setValues] = useState<PasswordValues>({ password: '', confirm: '' });
+  const [submitted, setSubmitted] = useState<PasswordValues | null>(null);
 
-  const edit = (field: 'password' | 'confirm') => (value: string) => {
-    setValues((v) => ({ ...v, [field]: value }));
-    setTouched((v) => ({ ...v, [field]: true }));
-  };
-
-  const messages = passwordFieldMessages({
+  const messages = passwordFormMessages({
     values,
-    touched,
+    submitted,
     serverErrors: state.fieldErrors,
+    formError: state.error,
   });
 
   const text = (message: FieldMessage | undefined) =>
@@ -55,7 +56,15 @@ export function NewPasswordForm() {
         <CardDescription>{t('reset.confirmDescription')}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={formAction} className="grid gap-4" noValidate>
+        {/* `onSubmit` records what was sent without replacing `action`, so the
+            form still posts and re-renders with JS disabled. It fires for the
+            Enter key too — implicit submission clicks the default button. */}
+        <form
+          action={formAction}
+          onSubmit={() => setSubmitted(values)}
+          className="grid gap-4"
+          noValidate
+        >
           <div className="grid gap-2">
             <Label htmlFor="new-password">{t('reset.newPassword')}</Label>
             <Input
@@ -66,7 +75,7 @@ export function NewPasswordForm() {
               required
               minLength={MIN_PASSWORD_LENGTH}
               value={values.password}
-              onChange={(e) => edit('password')(e.target.value)}
+              onChange={(e) => setValues((v) => ({ ...v, password: e.target.value }))}
               aria-invalid={passwordError ? true : undefined}
               aria-describedby={passwordError ? 'new-password-error' : undefined}
             />
@@ -86,7 +95,7 @@ export function NewPasswordForm() {
               autoComplete="new-password"
               required
               value={values.confirm}
-              onChange={(e) => edit('confirm')(e.target.value)}
+              onChange={(e) => setValues((v) => ({ ...v, confirm: e.target.value }))}
               aria-invalid={mismatch ? true : undefined}
               aria-describedby={mismatch ? 'confirm-password-error' : undefined}
             />
@@ -97,9 +106,9 @@ export function NewPasswordForm() {
             ) : null}
           </div>
 
-          {state.error ? (
+          {messages.form ? (
             <p role="alert" className="text-sm text-destructive">
-              {state.error}
+              {messages.form}
             </p>
           ) : null}
 

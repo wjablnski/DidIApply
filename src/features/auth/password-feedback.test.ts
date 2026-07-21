@@ -1,24 +1,23 @@
 import { describe, expect, it } from 'vitest';
 
-import { passwordFieldMessages } from './password-feedback';
+import { passwordFormMessages, type PasswordValues } from './password-feedback';
 import { MIN_PASSWORD_LENGTH } from './schema';
 
-const untouched = { password: false, confirm: false };
-const edited = { password: true, confirm: true };
+const SAME_PASSWORD = 'To jest Twoje obecne hasło. Wybierz inne.';
 
 function messages(
-  values: { password: string; confirm: string },
-  over: Partial<Parameters<typeof passwordFieldMessages>[0]> = {},
+  values: PasswordValues,
+  over: Partial<Parameters<typeof passwordFormMessages>[0]> = {},
 ) {
-  return passwordFieldMessages({ values, touched: edited, ...over });
+  return passwordFormMessages({ values, submitted: null, ...over });
 }
 
 describe('live checks', () => {
   it('says nothing about fields the user has not filled in yet', () => {
-    // Complaining before the first keystroke turns a form into a scolding.
     expect(messages({ password: '', confirm: '' })).toEqual({
       password: undefined,
       confirm: undefined,
+      form: undefined,
     });
   });
 
@@ -34,68 +33,12 @@ describe('live checks', () => {
     expect(messages({ password, confirm: password }).password).toBeUndefined();
   });
 
-  it('does not flag a mismatch on the first keystroke of the confirmation', () => {
-    // "s" differs from "secret123" but the user is mid-word, not mistaken.
-    expect(messages({ password: 'secret123', confirm: 's' }).confirm).toEqual({
+  it('clears the mismatch on the keystroke that makes the two agree', () => {
+    expect(messages({ password: 'secret123', confirm: 'secret12' }).confirm).toEqual({
       source: 'live',
       key: 'reset.mismatch',
     });
-    // ...but it must disappear the moment they finish typing it.
     expect(messages({ password: 'secret123', confirm: 'secret123' }).confirm).toBeUndefined();
-  });
-
-  it('clears the mismatch as soon as the two agree — the bug this exists for', () => {
-    const wrong = messages({ password: 'secret123', confirm: 'secret124' });
-    expect(wrong.confirm).toEqual({ source: 'live', key: 'reset.mismatch' });
-
-    const fixed = messages(
-      { password: 'secret123', confirm: 'secret123' },
-      { serverErrors: { confirm: 'Hasła nie są takie same.' } },
-    );
-    // The previous submit's complaint must not outlive the edit that fixed it.
-    expect(fixed.confirm).toBeUndefined();
-  });
-});
-
-describe('server errors', () => {
-  it('speaks for a field the user has not edited', () => {
-    // The no-JS path: the form posts, comes back empty, and the server response
-    // is the only feedback there is.
-    const result = passwordFieldMessages({
-      values: { password: '', confirm: '' },
-      touched: untouched,
-      serverErrors: { password: 'Za krótkie.', confirm: 'Nie zgadzają się.' },
-    });
-    expect(result.password).toEqual({ source: 'server', text: 'Za krótkie.' });
-    expect(result.confirm).toEqual({ source: 'server', text: 'Nie zgadzają się.' });
-  });
-
-  it('is dropped per field, not for the whole form', () => {
-    // Editing the password must not silence a complaint about the confirmation.
-    const result = passwordFieldMessages({
-      values: { password: 'secret123', confirm: '' },
-      touched: { password: true, confirm: false },
-      serverErrors: { password: 'Za krótkie.', confirm: 'Nie zgadzają się.' },
-    });
-    expect(result.password).toBeUndefined();
-    expect(result.confirm).toEqual({ source: 'server', text: 'Nie zgadzają się.' });
-  });
-
-  it('never outranks a live check on the same field', () => {
-    const result = passwordFieldMessages({
-      values: { password: 'abc', confirm: '' },
-      touched: untouched,
-      serverErrors: { password: 'Coś zupełnie innego.' },
-    });
-    expect(result.password).toEqual({ source: 'live', key: 'passwordTooShort' });
-  });
-});
-
-describe('message shape', () => {
-  it('returns keys for live messages, so nothing renders English from logic', () => {
-    const { password } = messages({ password: 'abc', confirm: '' });
-    expect(password?.source).toBe('live');
-    expect(password && 'key' in password && password.key).not.toContain(' ');
   });
 
   it('honours an explicit minimum length', () => {
@@ -104,5 +47,102 @@ describe('message shape', () => {
       source: 'live',
       key: 'passwordTooShort',
     });
+  });
+
+  it('returns keys for live messages, so nothing renders English out of logic', () => {
+    const { password } = messages({ password: 'abc', confirm: '' });
+    expect(password?.source).toBe('live');
+    expect(password && 'key' in password && password.key).not.toContain(' ');
+  });
+});
+
+describe('a server response describes the values that were submitted', () => {
+  const submitted = { password: 'old-password', confirm: 'old-password' };
+
+  it('shows a form error while the password is still the one that was rejected', () => {
+    const result = passwordFormMessages({
+      values: submitted,
+      submitted,
+      formError: SAME_PASSWORD,
+    });
+    expect(result.form).toBe(SAME_PASSWORD);
+  });
+
+  it('drops it as soon as the password changes — the bug this exists for', () => {
+    const result = passwordFormMessages({
+      values: { password: 'a-different-one', confirm: 'old-password' },
+      submitted,
+      formError: SAME_PASSWORD,
+    });
+    expect(result.form).toBeUndefined();
+  });
+
+  it('brings it back if the user retypes the rejected password', () => {
+    // Not a quirk: "that is your current password" is true again the moment the
+    // value is that password again. A one-way `touched` flag gets this wrong.
+    const result = passwordFormMessages({
+      values: submitted,
+      submitted,
+      formError: SAME_PASSWORD,
+    });
+    expect(result.form).toBe(SAME_PASSWORD);
+  });
+
+  it('ignores the confirmation field when deciding about a form error', () => {
+    // `same_password` is about the password that was sent. Retyping the
+    // confirmation does not make the answer any less true.
+    const result = passwordFormMessages({
+      values: { password: 'old-password', confirm: '' },
+      submitted,
+      formError: SAME_PASSWORD,
+    });
+    expect(result.form).toBe(SAME_PASSWORD);
+  });
+
+  it('drops a field error per field, not for the whole form', () => {
+    // Password edited since the submit, confirmation untouched — and the two
+    // agree, so no live check fires and the server's word is what is left.
+    const result = passwordFormMessages({
+      values: { password: 'shared-value', confirm: 'shared-value' },
+      submitted: { password: 'was-rejected', confirm: 'shared-value' },
+      serverErrors: { password: 'Za krótkie.', confirm: 'Nie zgadzają się.' },
+    });
+    expect(result.password).toBeUndefined();
+    expect(result.confirm).toEqual({ source: 'server', text: 'Nie zgadzają się.' });
+  });
+
+  it('still reports a second submit, which a one-way flag could not', () => {
+    // The first submit is corrected, the correction is submitted, and it fails
+    // too. A `touched` flag is already spent by then and shows nothing.
+    const second = { password: 'second-try', confirm: 'second-try' };
+    const result = passwordFormMessages({
+      values: second,
+      submitted: second,
+      formError: SAME_PASSWORD,
+    });
+    expect(result.form).toBe(SAME_PASSWORD);
+  });
+
+  it('speaks for a form that has not been submitted from this page', () => {
+    // The no-JS path: the form posts, comes back with empty inputs, and the
+    // server response is the only feedback there is.
+    const result = passwordFormMessages({
+      values: { password: '', confirm: '' },
+      submitted: null,
+      serverErrors: { password: 'Za krótkie.', confirm: 'Nie zgadzają się.' },
+      formError: SAME_PASSWORD,
+    });
+    expect(result.password).toEqual({ source: 'server', text: 'Za krótkie.' });
+    expect(result.confirm).toEqual({ source: 'server', text: 'Nie zgadzają się.' });
+    expect(result.form).toBe(SAME_PASSWORD);
+  });
+
+  it('never lets a server message outrank a live check on the same field', () => {
+    const result = passwordFormMessages({
+      values: { password: 'abc', confirm: '' },
+      submitted: null,
+      serverErrors: { password: 'Coś zupełnie innego.' },
+    });
+    expect(result.password).toEqual({ source: 'live', key: 'passwordTooShort' });
   });
 });
