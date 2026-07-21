@@ -88,6 +88,13 @@ structural, not tuning:
    the body so the card is still grabbable anywhere. That is the a11y-correct pattern anyway: tab to
    the handle, space to lift.
 
+4. **Do not reorder *within* a column in `onDragOver`.** `SortableContext` already displaces
+   siblings with transforms to open the gap, so rewriting the list on every `dragover` fights it: the
+   reorder changes what is under the pointer, which fires another `dragover`, which reorders again.
+   The list oscillates and the card lands wherever the thrashing left it — in practice, the top,
+   regardless of where the gap appeared. `onDragOver` now only moves a card **between** columns;
+   same-column order is settled once, at the drop, against the list as the user last saw it.
+
 ## Still open
 
 The a11y gate does not yet *exercise* keyboard dragging — the capability is there and the handle is

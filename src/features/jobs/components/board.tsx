@@ -104,7 +104,16 @@ export function Board() {
     setPreview(settled);
   }
 
-  /** Reflow the preview as the pointer crosses cards and columns. */
+  /**
+   * Move the card into another **column** as the pointer crosses into it.
+   *
+   * Reordering *within* a column is deliberately not done here. `SortableContext`
+   * already displaces siblings with transforms to open the gap, so rewriting the
+   * list on every `dragover` fights it: the reorder changes what is under the
+   * pointer, which fires another `dragover`, which reorders again. The list
+   * oscillates and the card ends up wherever the thrashing left it — which is why
+   * it kept landing at the top. Same-column order is settled once, at the drop.
+   */
   function onDragOver(event: DragOverEvent) {
     const { active, over } = event;
     if (!over) return;
@@ -114,38 +123,52 @@ export function Board() {
 
     setPreview((current) => {
       const base = current ?? settled;
-      const toStatus = statusOf(overKey, base);
-      if (!toStatus) return base;
+      const from = statusOf(activeKey, base);
+      const to = statusOf(overKey, base);
+      if (!from || !to || from === to) return base;
 
-      const overIndex = base[toStatus].indexOf(overKey);
+      const overIndex = base[to].indexOf(overKey);
       // Hovering the column itself (its empty space below the cards) appends.
-      const toIndex = overIndex === -1 ? base[toStatus].length : overIndex;
-      return moveIdBetweenColumns(base, activeKey, toStatus, toIndex);
+      const toIndex = overIndex === -1 ? base[to].length : overIndex;
+      return moveIdBetweenColumns(base, activeKey, to, toIndex);
     });
   }
 
   function onDragEnd(event: DragEndEvent) {
-    const activeKey = String(event.active.id);
-    const current = preview;
+    const { active, over } = event;
+    const activeKey = String(active.id);
+    const current = preview ?? settled;
 
     setActiveId(null);
     setPreview(null);
-    if (!current) return;
+    if (!over) return;
 
-    const toStatus = (Object.keys(current) as JobStatus[]).find((s) =>
-      current[s].includes(activeKey),
-    );
-    if (!toStatus) return;
+    const overKey = String(over.id);
+    const from = statusOf(activeKey, current);
+    const to = statusOf(overKey, current) ?? from;
+    if (!from || !to) return;
 
-    const toIndex = current[toStatus].indexOf(activeKey);
+    // Cross-column moves were already applied to the preview; a same-column move
+    // is resolved now, against the list as the user last saw it.
+    let final = current;
+    if (from === to) {
+      const overIndex = current[to].indexOf(overKey);
+      // Dropping on the column's empty space means "last".
+      const toIndex = overIndex === -1 ? current[to].length - 1 : overIndex;
+      final = moveIdBetweenColumns(current, activeKey, to, toIndex);
+    }
+
+    const toIndex = final[to].indexOf(activeKey);
+    if (toIndex === -1) return;
+
     // Neighbours exclude the card being placed — that is what the drop position
     // is measured between.
-    const neighbours = current[toStatus]
+    const neighbours = final[to]
       .filter((id) => id !== activeKey)
       .map((id) => byId.get(id))
       .filter((job): job is Job => job !== undefined);
 
-    move(activeKey, toStatus, positionForDrop(neighbours, toIndex));
+    move(activeKey, to, positionForDrop(neighbours, toIndex));
   }
 
   if (jobs.length === 0) {
