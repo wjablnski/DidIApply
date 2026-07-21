@@ -161,6 +161,11 @@ export function Board() {
 
   return (
     <DndContext
+      // A stable id, or dnd-kit derives its ARIA ids (`DndDescribedBy-N`) from a
+      // global counter that starts fresh on the client — the server renders
+      // `-1`, the browser renders `-0`, and React reports a hydration mismatch on
+      // every card.
+      id="job-board"
       sensors={sensors}
       collisionDetection={collisionDetection}
       onDragStart={onDragStart}
