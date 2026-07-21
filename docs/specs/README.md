@@ -14,6 +14,7 @@ written before the relevant spec here exists and is approved.**
 6. **[06 — Internationalization](06-internationalization.md)** — Polish-default / English i18n across the clients.
 7. **[07 — Design System](07-design-system.md)** — the "Signal & Pipeline" token system + patterns shared by web and popup.
 8. **[08 — Landing Page](08-landing-page.md)** — the public marketing `/` for logged-out visitors.
+9. **[09 — Abuse Protection & Rate Limiting](09-abuse-protection.md)** — durable limits on the parse and auth surfaces, and where the edge has to take over.
 
 ## Spec status legend
 
@@ -34,6 +35,7 @@ written before the relevant spec here exists and is approved.**
 | 06 — Internationalization | 🔵 Implemented (web app; extension in Phase 5) |
 | 07 — Design System | 🔵 Implemented ("Signal & Pipeline" tokens live; web + popup) |
 | 08 — Landing Page | 🔵 Implemented (public `/`, pl/en, session-aware CTAs) |
+| 09 — Abuse Protection & Rate Limiting | 🔵 Implemented (Postgres fixed-window limiter on parse + auth; migration `0004_rate_limits.sql`) |
 
 ## How to change a spec
 
