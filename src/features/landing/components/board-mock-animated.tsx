@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, useReducedMotion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { cn } from '@/lib/utils';
 import { DURATION, EASE_OUT, staggerDelay } from '@/lib/motion';
@@ -44,13 +44,14 @@ export interface MockColumn {
 }
 
 /**
- * One drag: which card, and how many lanes to the right (negative = back).
- * The script runs in order and loops; the server half owns it, next to the
- * card data it refers to.
+ * One drag: which card to move. Every step advances the card **exactly one lane
+ * to the right** — there is no direction, because a demo that can also drag
+ * backwards is a demo that can drag a card out of the three visible lanes. The
+ * script runs in order and loops; the server half owns it, next to the card data
+ * it refers to.
  */
 export interface DragStep {
   cardId: string;
-  direction: 1 | -1;
 }
 
 /** The beats of a single drag, in ms from the moment it starts. */
@@ -60,6 +61,10 @@ const BEAT = {
   release: 1700,
   /** When the next drag begins. The gap before its `grab` is the reach-over. */
   next: 2300,
+  /** After the last drag: how long the finished pipeline is held before it glides home. */
+  restart: 1200,
+  /** How long the glide home is given to finish before the next pass grabs a card. */
+  settle: 1000,
 } as const;
 
 const TONE_CLASS: Record<MockCardData['tone'], string> = {
@@ -158,45 +163,88 @@ export function BoardMockAnimated({
   const [offsets, setOffsets] = useState<Record<string, number>>({});
   const [activeId, setActiveId] = useState<string | null>(script[0]?.cardId ?? null);
   const [grabbing, setGrabbing] = useState(false);
+  // Every timer this component has outstanding. A ref, not a local, because the
+  // chain reschedules itself: the previous implementation REASSIGNED a local
+  // array on each step, so cleanup could only ever cancel the last four timers.
+  // A re-run of the effect (StrictMode's double-invoke, or a new `script` array
+  // identity from a parent re-render) therefore left the old chain running and
+  // started a second one beside it. Both advanced the same offsets, the lane
+  // index drifted past the last column, and the card rendered in no lane at all
+  // — it vanished. Collecting every timer in one ref makes the cleanup total.
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  // The script is a prop array, so it gets a fresh identity on every parent
+  // render. Depending on its identity would restart the loop for no reason;
+  // depending on its *content* restarts it only when the demo actually changes.
+  const scriptKey = script.map((step) => step.cardId).join('|');
 
   useEffect(() => {
     if (reduced || script.length === 0) return;
 
+    const steps = script;
+    const at = (ms: number, fn: () => void) => {
+      timers.current.push(setTimeout(fn, ms));
+    };
+
     // A self-scheduling chain rather than one interval: each drag has to finish
     // before the next begins, and the script loops as a whole.
-    let timers: ReturnType<typeof setTimeout>[] = [];
     const runStep = (i: number) => {
-      const { cardId, direction } = script[i];
-      timers = [
-        setTimeout(() => setGrabbing(true), BEAT.grab),
-        setTimeout(
-          () =>
-            setOffsets((o) => ({
-              ...o,
-              [cardId]: (o[cardId] ?? 0) + direction,
-            })),
-          BEAT.travel,
-        ),
-        setTimeout(() => setGrabbing(false), BEAT.release),
-        setTimeout(() => {
+      // Every timer from the previous step has already fired by now — this call
+      // came from one of them — so dropping them keeps the list bounded to a
+      // single step instead of growing for as long as the page stays open.
+      timers.current = [];
+
+      const { cardId } = steps[i];
+      at(BEAT.grab, () => setGrabbing(true));
+      at(BEAT.travel, () => setOffsets((o) => ({ ...o, [cardId]: (o[cardId] ?? 0) + 1 })));
+      at(BEAT.release, () => setGrabbing(false));
+
+      const last = i === steps.length - 1;
+      if (!last) {
+        at(BEAT.next, () => {
           // Hand the pointer to the next card *before* that drag's beats start;
           // the gap up to `grab` is what you see as the reach-over.
-          const next = (i + 1) % script.length;
-          setActiveId(script[next].cardId);
-          runStep(next);
-        }, BEAT.next),
-      ];
+          setActiveId(steps[i + 1].cardId);
+          runStep(i + 1);
+        });
+        return;
+      }
+
+      // End of the pass: hold the finished pipeline, then let every card glide
+      // back to its starting lane.
+      //
+      // A remount (keying the cards by pass) was tried first and reset them
+      // *instantly*, which read as the animation being cut off mid-loop. Clearing
+      // the offsets against a stable `layoutId` instead lets framer FLIP them
+      // home, so the loop closes as one continuous movement. It is not a third
+      // drag: the pointer is not grabbing, and every card returns at once.
+      at(BEAT.next + BEAT.restart, () => {
+        setOffsets({});
+        setActiveId(steps[0].cardId);
+      });
+      // Give the glide time to land, so the next pass does not grab a card that
+      // is still travelling.
+      at(BEAT.next + BEAT.restart + BEAT.settle, () => runStep(0));
     };
 
     runStep(0);
-    return () => timers.forEach(clearTimeout);
-  }, [reduced, script]);
+    return () => {
+      timers.current.forEach(clearTimeout);
+      timers.current = [];
+    };
+    // `script` is intentionally read through `scriptKey`; see above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduced, scriptKey]);
 
+  const lastLane = columns.length - 1;
   const placed = columns.flatMap((column, home) =>
     column.cards.map((card) => ({
       card,
       home,
-      lane: home + (offsets[card.id] ?? 0),
+      // Clamped to the visible lanes. The script cannot overshoot on its own, but
+      // a card whose lane falls outside this range renders in NO column, and a
+      // silently missing card is the worst failure this decoration can have.
+      lane: Math.min(lastLane, Math.max(0, home + (offsets[card.id] ?? 0))),
     })),
   );
 
@@ -242,6 +290,9 @@ export function BoardMockAnimated({
                 const held = grabbing && active;
                 return (
                   <motion.div
+                    // Stable across passes on purpose: the loop's reset is a FLIP
+                    // back to the starting lane, which only works while framer
+                    // sees the same element between renders.
                     key={card.id}
                     layout
                     layoutId={card.id}
