@@ -69,6 +69,64 @@ In board order: **Saved · Applied · Interviewing · Offer · Rejected · Ghost
   components. The view reads selectors; it never owns board mutation logic.
 - **Optimistic update:** move the card immediately in the store, then call the `updateJobStatus`
   **Server Action**. On failure, roll back and show an error **`toast`**.
+- **Drops land at the end of the column — always** (Phase 12, revised). Mid-column insertion was
+  built (sortable contexts, a live reorder preview, fractional midpoint positions) and then removed:
+  the preview kept fighting the sortable's own displacement and mis-landing cards, and choosing an
+  exact slot is not a decision this board needs. One drop target per column deletes the whole class
+  of bugs and most of the machinery.
+- **Library: dnd-kit** (`@dnd-kit/core` only — the sortable and utilities packages were removed with
+  the mid-column model). Columns are the **only** droppables; cards are plain `useDraggable`s. That
+  still buys the three things HTML5 DnD could not do: an honest drop affordance, **keyboard
+  dragging** (grip handle → Space lifts, arrows steer, Space drops), and **touch**.
+- **Affordances during a drag:** the card in the air is *removed from its source column*, so the gap
+  closes behind it (cards below slide up via a framer `layout` transform); the hovered column shows a
+  card-sized dashed **skeleton slot after its last card** — the literal spot the card will land. The
+  slot only fades in and out: it sits at the end, so nothing below it ever needs to move.
+- A `DragOverlay` carries the card under the pointer. It renders the presentation-only `JobCard`,
+  never the draggable wrapper — two registrations under one id resolve to the wrong rect.
+- **The pointer sensor has a 5 px activation distance**, or a plain click on a card would be
+  swallowed as a drag and never open the detail dialog.
+
+### 3.4a Ordering (`jobs.position`) — append-only
+
+A drop is only meaningful if it survives a refresh, so `position` (migration `0005_job_position.sql`,
+`double precision`) persists it. The semantics are deliberately minimal:
+
+- **Every move appends**: the stored position is `max(effective position in the destination) + 1`.
+  This happens in **one place** — the shell's `move()` — so the ⋮ menu (the accessible path) and a
+  drop produce the same board.
+- **One comparable scale.** A row that has never been moved sorts at `-created_at`, so untouched
+  cards keep the newest-first order the board has always had (new captures appear at the top), and
+  moved cards accumulate below in the order the user placed them. No backfill, no two-tier sort.
+- Dragging the bottom card to the bottom of its own column is detected (`isLastInColumn`) and is a
+  no-op — no write, no re-render.
+- All of it is pure and unit-tested in [`lib/ordering.ts`](../../src/features/jobs/lib/ordering.ts);
+  the DnD components stay presentational.
+
+### 3.5 Board search (Phase 13)
+
+- A search field above the columns filters the board to cards whose **title or company** contains the
+  query. Filtering is client-side and per keystroke — the job list is already in memory, so there is
+  nothing to debounce.
+- **Normalization:** case-insensitive, whitespace-trimmed and **diacritic-folded**, so `lodz` finds
+  `Łódź`. The folding must handle `ł` explicitly: it is a stroked letter, not a base + combining
+  mark, so Unicode NFD cannot decompose it — the classic gap in diacritic-stripping for a
+  Polish-default product.
+- **Columns stay, cards filter.** Every lane remains visible (it is still a drop target); its header
+  badge shows the **visible** count while a query is active. `BoardSummary` above the tabs is *not*
+  filtered — it summarizes the pipeline, not the current view.
+- **Motion:** cards animate out and in as the query changes (`AnimatePresence mode="popLayout"` over
+  the existing `layout` transforms — exiting cards pop out of the flow so siblings slide up
+  immediately). Opacity + scale only, per Spec 08 §5a; tagged `data-motion` so reduced motion pins
+  them.
+- **Empty-result fallback:** when nothing matches, the columns give way to a panel that echoes the
+  query and offers a one-click **clear**. This is distinct from the empty-board card (no jobs at
+  all), which keeps its existing copy.
+- **Drag interplay:** dragging stays live while filtered, and a drop still appends after **all**
+  cards in the column, hidden ones included — append is computed from the store (§3.4a), not from
+  the view, so filtering can never reorder what the user is not looking at.
+- Search is **view state**: it lives in the board component, resets on unmount, filters nothing in
+  analytics, and is never persisted.
 
 ---
 

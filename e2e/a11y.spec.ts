@@ -10,9 +10,19 @@ import { expect, test, type Page } from '@playwright/test';
  * author was not looking at. `colorScheme` drives `prefers-color-scheme`, which
  * is what next-themes resolves in its default `system` mode.
  *
+ * Every context also runs with **reduced motion**. That is not a convenience to
+ * stop flaky sampling mid-animation — it is the contract from Spec 08 §5a: with
+ * reduced motion every element must already sit in its final state. Auditing
+ * under it therefore proves both that the page is accessible *and* that the
+ * reduced-motion path leaves nothing stuck at `opacity: 0`.
+ *
  * The real `/dashboard` needs a Supabase session and is unreachable here, so the
- * board, cards and analytics are audited through `/preview` (same components,
- * mock data) — see the note in `src/app/preview/page.tsx`.
+ * board, cards, dialog and analytics are audited through `/preview` — the same
+ * components over mock data, exposed to the test server by the **server-only**
+ * `ENABLE_PREVIEW=1` and a 404 everywhere else (see `src/app/preview/page.tsx`).
+ * That route is therefore **test infrastructure, not a demo**: when the board's
+ * UI changes, its mock data and layout must be updated in step, or this gate goes
+ * on passing against a page the product no longer resembles.
  */
 
 /** WCAG 2.1 A + AA — the level the project commits to (Spec 04 §8). */
@@ -47,7 +57,7 @@ const THEMES = ['light', 'dark'] as const;
 for (const surface of SURFACES) {
   for (const theme of THEMES) {
     test(`${surface.name} has no WCAG A/AA violations — ${theme}`, async ({ browser }) => {
-      const context = await browser.newContext({ colorScheme: theme });
+      const context = await browser.newContext({ colorScheme: theme, reducedMotion: 'reduce' });
       const page = await context.newPage();
       await page.goto(surface.path);
 
@@ -67,13 +77,42 @@ for (const surface of SURFACES) {
   }
 }
 
-test('the job detail dialog is accessible once opened', async ({ page }) => {
+test('the job detail dialog is accessible once opened', async ({ browser }) => {
   // Dialogs are a classic a11y gap (focus trap, labelling) and only exist after
   // an interaction, so the static page audits above can never reach this.
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
   await page.goto('/preview');
-  await page.getByRole('button', { name: /Senior|Frontend|Developer/ }).first().click();
+  await page
+    .getByRole('button', { name: /Senior|Frontend|Developer/ })
+    .first()
+    .click();
   await expect(page.getByRole('dialog')).toBeVisible();
 
   const results = await analyze(page);
   expect(summarize(results.violations)).toEqual([]);
+  await context.close();
+});
+
+/**
+ * Reduced motion must leave the page fully readable, including the sections that
+ * animate in on scroll. Without this, a `whileInView` reveal that never fires is
+ * indistinguishable from working code — the content is in the DOM, just at zero
+ * opacity, for exactly the users who opted out of motion.
+ */
+test('reduced motion leaves every animated section visible', async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/');
+
+  const animated = page.locator('[data-motion]');
+  const count = await animated.count();
+  expect(count).toBeGreaterThan(0);
+
+  for (let i = 0; i < count; i++) {
+    const opacity = await animated.nth(i).evaluate((el) => getComputedStyle(el).opacity);
+    expect(opacity, `[data-motion] #${i} is transparent under reduced motion`).toBe('1');
+  }
+
+  await context.close();
 });

@@ -1,6 +1,7 @@
 'use client';
 
-import { MoreVerticalIcon } from 'lucide-react';
+import { useDraggable } from '@dnd-kit/core';
+import { GripVerticalIcon, MoreVerticalIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { ghostBand, JOB_STATUSES, type Job } from '@/types/job';
@@ -17,11 +18,39 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
 import { GhostBadge } from './ghost-badge';
 import { useBoard } from './board-context';
 
-/** A single job card on the board (Spec 04 §3.3). Draggable + click/Enter to open details. */
-export function JobCard({ job }: { job: Job }) {
+/**
+ * A single job card on the board (Spec 04 §3.3).
+ *
+ * **Split in two on purpose.** `JobCard` is presentation only; `DraggableJobCard`
+ * adds `useDraggable`. The board's `DragOverlay` renders a second copy of the
+ * card being dragged, and if that copy also registered a draggable there would be
+ * two registrations under the same id — dnd-kit then resolves the id to the
+ * wrong (overlay) rect and dropping quietly breaks. Keeping the hook out of the
+ * shared component makes that impossible rather than merely avoided.
+ */
+export function JobCard({
+  job,
+  overlay = false,
+  nodeRef,
+  bodyProps,
+  handleRef,
+  handleProps,
+}: {
+  job: Job;
+  /** This is the floating copy under the pointer. */
+  overlay?: boolean;
+  /** The draggable node itself (the whole card). */
+  nodeRef?: (node: HTMLElement | null) => void;
+  /** Pointer listeners — on the card body, so it can be grabbed anywhere. */
+  bodyProps?: Record<string, unknown>;
+  /** The keyboard activator: ref + ARIA attributes for the grip button. */
+  handleRef?: (node: HTMLElement | null) => void;
+  handleProps?: Record<string, unknown>;
+}) {
   const { openDetail, move, remove } = useBoard();
   const locale = useLocale();
   const tCard = useTranslations('board.card');
@@ -53,10 +82,13 @@ export function JobCard({ job }: { job: Job }) {
       keyboard and assistive tech get the real, focusable title button below.
     */
     <Card
-      draggable
-      onDragStart={(e) => e.dataTransfer.setData('text/plain', job.id)}
+      ref={nodeRef}
+      {...bodyProps}
       onClick={() => openDetail(job.id)}
-      className="cursor-grab gap-2 p-3 active:cursor-grabbing"
+      className={cn(
+        'cursor-grab gap-2 p-3 active:cursor-grabbing',
+        overlay && 'cursor-grabbing shadow-lg',
+      )}
     >
       <CardHeader className="gap-1 p-0">
         {/*
@@ -78,7 +110,26 @@ export function JobCard({ job }: { job: Job }) {
           </button>
           <p className="truncate text-xs text-muted-foreground">{job.company}</p>
         </div>
-        <CardAction onClick={(e) => e.stopPropagation()}>
+        <CardAction className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+          {/*
+            A real handle, not `role="button"` on the card. dnd-kit's `attributes`
+            put a role and a tabindex on whatever they are spread onto, and this
+            card contains a title button and a menu — an interactive element
+            wrapping focusable ones is an axe `nested-interactive` violation, the
+            same one Phase 6 fixed. Keeping the ARIA on a dedicated grip keeps
+            keyboard dragging *and* a clean tree; the body still carries the
+            pointer listeners, so the card can be grabbed anywhere.
+          */}
+          <Button
+            ref={handleRef}
+            variant="ghost"
+            size="icon-sm"
+            aria-label={tCard('dragHandle')}
+            className="cursor-grab text-muted-foreground active:cursor-grabbing"
+            {...(handleProps ?? {})}
+          >
+            <GripVerticalIcon />
+          </Button>
           <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -120,12 +171,35 @@ export function JobCard({ job }: { job: Job }) {
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-wrap items-center gap-1.5 p-0">
-        <GhostBadge score={job.ghost_score} band={ghostBand(job.ghost_score)} reasons={job.ghost_reasons} />
+        <GhostBadge score={job.ghost_score} band={ghostBand(job.ghost_score)} />
         {job.seniority ? <Badge variant="outline">{tSeniority(job.seniority)}</Badge> : null}
         {job.work_mode ? <Badge variant="outline">{tWork(job.work_mode)}</Badge> : null}
         {job.contract_type ? <Badge variant="outline">{tContract(job.contract_type)}</Badge> : null}
         {salary ? <span className="text-xs text-muted-foreground">{salary}</span> : null}
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * The board's draggable card. Plain `useDraggable` — nothing sorts during a drag
+ * (Spec 04 §3.4: drops always land at the end of a column), so the sortable
+ * machinery is gone. The board removes this card from its column while it is in
+ * the air, so no transform is applied here either; the `DragOverlay` carries the
+ * visuals.
+ */
+export function DraggableJobCard({ job }: { job: Job }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef } = useDraggable({ id: job.id });
+
+  return (
+    <JobCard
+      job={job}
+      nodeRef={setNodeRef}
+      // Pointer listeners on the body so the whole card is grabbable, but the
+      // ARIA that makes it a control lives only on the grip (see JobCard).
+      bodyProps={listeners}
+      handleRef={setActivatorNodeRef}
+      handleProps={{ ...attributes, ...listeners }}
+    />
   );
 }

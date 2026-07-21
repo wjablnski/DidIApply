@@ -2,9 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 
-import type { GhostBand, GhostReason } from '@/types/job';
+import type { GhostBand } from '@/types/job';
 import { Badge } from '@/components/ui/badge';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
 // Semantic ghost-risk colours (Spec 07): green / amber / red, as soft badges.
@@ -14,50 +13,29 @@ const BAND_CLASS: Record<GhostBand, string> = {
   high_risk: 'bg-risk-soft text-risk border-transparent',
 };
 
-/** Ghost risk badge (Spec 04 §3.3): band-colored score with a reasons tooltip + aria-label. */
-export function GhostBadge({
-  score,
-  band,
-  reasons,
-}: {
-  score: number;
-  band: GhostBand;
-  reasons: GhostReason[];
-}) {
+/**
+ * Ghost risk badge (Spec 04 §3.3): band-coloured score with an `aria-label`.
+ *
+ * **Deliberately not a tooltip.** It used to open a panel listing the reasons,
+ * which on a Kanban card is the wrong place for it: the card is a drag handle, so
+ * the tooltip fired mid-drag and covered the columns the user was aiming at. The
+ * badge states the band and the score — enough to triage at a glance — and the
+ * reasons, with the explanation of what the number means, live in the job detail
+ * dialog, which is where someone who wants the detail is already headed.
+ */
+export function GhostBadge({ score, band }: { score: number; band: GhostBand }) {
   const tBand = useTranslations('job.ghostBand');
   const tJob = useTranslations('job');
-  const aria = tJob('ghostScoreAria', { score, band: tBand(band) });
 
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Badge
-            variant="secondary"
-            className={cn('gap-1.5 tabular-nums', BAND_CLASS[band])}
-            aria-label={aria}
-          >
-            <span className="inline-block size-1.5 rounded-full bg-current" aria-hidden />
-            {/* "/100" makes the figure legible as a score rather than a count. */}
-            {`${tBand(band)} · ${score}/100`}
-          </Badge>
-        }
-      />
-      <TooltipContent>
-        {/* The badge shows a bare number; without this the user has no way to
-            learn what it counts, what its range is, or which way is bad. */}
-        <p className="font-medium">{tJob('ghostScoreLabel', { score })}</p>
-        <p className="text-xs opacity-80">{tJob('ghostScoreExplainer')}</p>
-        {reasons.length === 0 ? (
-          <p className="mt-1.5">{tJob('detail.reasonsEmpty')}</p>
-        ) : (
-          <ul className="mt-1.5 space-y-0.5">
-            {reasons.slice(0, 4).map((reason) => (
-              <li key={reason.code}>{reason.label}</li>
-            ))}
-          </ul>
-        )}
-      </TooltipContent>
-    </Tooltip>
+    <Badge
+      variant="secondary"
+      className={cn('gap-1.5 tabular-nums', BAND_CLASS[band])}
+      aria-label={tJob('ghostScoreAria', { score, band: tBand(band) })}
+    >
+      <span className="inline-block size-1.5 rounded-full bg-current" aria-hidden />
+      {/* "/100" makes the figure legible as a score rather than a count. */}
+      {`${tBand(band)} · ${score}/100`}
+    </Badge>
   );
 }

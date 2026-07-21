@@ -41,6 +41,17 @@
     "emptyTitle": "Brak ofert",
     "emptyDescription": "Zapisz ofertę za pomocą rozszerzenia DidIApply, a pojawi się tutaj.",
     "moveError": "Nie udało się przenieść oferty. Spróbuj ponownie.",
+    "search": {
+      "label": "Szukaj w tablicy",
+      "placeholder": "Szukaj po stanowisku lub firmie…",
+      "clear": "Wyczyść wyszukiwanie",
+      "noResultsTitle": "Brak wyników dla „{query}”",
+      "noResultsBody": "Żadna oferta nie pasuje do wyszukiwania. Sprawdź pisownię albo wyczyść filtr."
+    },
+    "offerWin": {
+      "title": "Oferta! Gratulacje 🎉",
+      "body": "Po to był cały ten pipeline."
+    },
     "status": {
       "saved": "Zapisane",
       "applied": "Wysłane",
@@ -54,7 +65,8 @@
       "openDetails": "Otwórz szczegóły",
       "moveTo": "Przenieś do",
       "openOriginal": "Otwórz oryginalne ogłoszenie",
-      "delete": "Usuń"
+      "delete": "Usuń",
+      "dragHandle": "Przeciągnij, aby przenieść"
     }
   },
   "job": {
@@ -81,6 +93,17 @@
       "clear": "Niskie ryzyko",
       "caution": "Umiarkowane ryzyko",
       "high_risk": "Wysokie ryzyko"
+    },
+    "ghostReason": {
+      "stale_posting": "Opublikowano ponad 30 dni temu",
+      "expired_posting": "Ogłoszenie wygasło",
+      "reposted_frequently": "Wielokrotnie publikowane ponownie",
+      "high_applicant_count": "Nietypowo dużo kandydatów",
+      "no_salary_disclosed": "Brak informacji o wynagrodzeniu",
+      "vague_description": "Ogólnikowy, szablonowy opis",
+      "evergreen_language": "Język stałej rekrutacji („zawsze zatrudniamy”)",
+      "data_harvest_signals": "Możliwe zbieranie danych kandydatów",
+      "mismatched_company": "Niezgodność tytułu, firmy i domeny"
     },
     "salary": {
       "range": "{min} – {max}",
@@ -117,7 +140,6 @@
       "deleteError": "Nie udało się usunąć oferty.",
       "seniorityLabel": "Poziom"
     },
-    "ghostScoreLabel": "Ryzyko ghostingu: {score}/100",
     "ghostScoreExplainer": "0 = brak sygnałów ostrzegawczych, 100 = bardzo prawdopodobne ogłoszenie-duch."
   },
   "analytics": {

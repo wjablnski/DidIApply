@@ -16,10 +16,22 @@ export interface ActionResult {
   error?: string;
 }
 
-/** Move a job to a new Kanban column. */
-export async function updateJobStatus(id: string, status: string): Promise<ActionResult> {
+/**
+ * Move a job to a new Kanban column, and optionally to a spot within it.
+ *
+ * `position` is the manual board order (Spec 04 §3.4). It is fractional, so a
+ * drop between two cards writes this one row rather than renumbering the column.
+ */
+export async function updateJobStatus(
+  id: string,
+  status: string,
+  position?: number,
+): Promise<ActionResult> {
   const parsed = JobStatus.safeParse(status);
   if (!parsed.success) return { error: 'Invalid status.' };
+  if (position !== undefined && !Number.isFinite(position)) {
+    return { error: 'Invalid position.' };
+  }
 
   const supabase = await createSupabaseServerClient();
   const {
@@ -29,7 +41,7 @@ export async function updateJobStatus(id: string, status: string): Promise<Actio
 
   const { error } = await supabase
     .from('jobs')
-    .update({ status: parsed.data })
+    .update({ status: parsed.data, ...(position === undefined ? {} : { position }) })
     .eq('id', id)
     .eq('user_id', user.id);
   if (error) return { error: error.message };

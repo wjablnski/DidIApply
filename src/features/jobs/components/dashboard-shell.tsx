@@ -6,13 +6,17 @@ import { toast } from 'sonner';
 
 import type { Job } from '@/types/job';
 import { createBoardStore } from '@/features/jobs/store/board-store';
+import { isOfferWin } from '@/features/jobs/lib/board';
+import { appendPosition, isLastInColumn } from '@/features/jobs/lib/ordering';
 import { deleteJob, updateJob, updateJobStatus } from '@/features/jobs/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Reveal } from '@/components/shared/motion';
 import { AnalyticsPanel } from '@/features/analytics/components/analytics-panel';
 import { Board } from './board';
 import { BoardContextProvider, type BoardContextValue } from './board-context';
 import { BoardSummary } from './board-summary';
 import { JobDetailDialog } from './job-detail-dialog';
+import { OfferCelebration } from './offer-celebration';
 
 /**
  * Client shell owning the board store + the optimistic-mutation orchestration
@@ -35,6 +39,9 @@ export function DashboardShell({
   const tDetail = useTranslations('job.detail');
   const [store] = useState(() => createBoardStore(initialJobs));
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
+  // A counter, not a boolean: two offers in a row must each fire, and a boolean
+  // that is already `true` cannot re-trigger the effect.
+  const [offerWins, setOfferWins] = useState(0);
 
   // The store is created once, so a background `router.refresh()` (see
   // <AutoRefresh />) would otherwise re-render the server data into nothing.
@@ -45,13 +52,23 @@ export function DashboardShell({
 
   const move = useCallback<BoardContextValue['move']>(
     (id, status) => {
-      const prev = store.getState().jobs.find((job) => job.id === id)?.status;
-      if (!prev || prev === status) return;
-      store.getState().setStatus(id, status);
+      const all = store.getState().jobs;
+      const before = all.find((job) => job.id === id);
+      if (!before) return;
+
+      const destination = all.filter((job) => job.status === status && job.id !== id);
+      // Dragging the bottom card to the bottom of its own column is a no-op.
+      if (before.status === status && isLastInColumn(before, destination)) return;
+
+      // Every move appends (Spec 04 §3.4a) — the ⋮ menu and a drop agree, so the
+      // accessible path and the pointer path produce the same board.
+      const position = appendPosition(destination);
+      store.getState().setStatus(id, status, position);
+      if (isOfferWin(before.status, status)) setOfferWins((n) => n + 1);
       if (preview) return;
-      void updateJobStatus(id, status).then((res) => {
+      void updateJobStatus(id, status, position).then((res) => {
         if (res.error) {
-          store.getState().setStatus(id, prev);
+          store.getState().setStatus(id, before.status, before.position);
           toast.error(tBoard('moveError'));
         }
       });
@@ -120,30 +137,40 @@ export function DashboardShell({
 
   return (
     <BoardContextProvider value={value}>
-      <BoardSummary />
-      <Tabs defaultValue="board">
-        {/*
+      {/*
+        The entrance is scoped to these two blocks rather than to each job card:
+        the board re-renders on every optimistic mutation, so per-card reveals
+        would replay the animation every time a job moved (Spec 08 §5a).
+      */}
+      <Reveal trigger="mount">
+        <BoardSummary />
+      </Reveal>
+      <Reveal trigger="mount" index={1}>
+        <Tabs defaultValue="board">
+          {/*
           shadcn's inactive trigger is `text-foreground/60`, which lands at
           4.38:1 on the light `--muted` list background — just under WCAG AA.
           `src/components/ui/**` stays pristine, so the override is composed
           here at the call site instead (Spec 07).
         */}
-        <TabsList>
-          <TabsTrigger value="board" className="text-foreground/70">
-            {tTabs('board')}
-          </TabsTrigger>
-          <TabsTrigger value="analytics" className="text-foreground/70">
-            {tTabs('analytics')}
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="board">
-          <Board />
-        </TabsContent>
-        <TabsContent value="analytics">
-          <AnalyticsPanel />
-        </TabsContent>
-      </Tabs>
+          <TabsList>
+            <TabsTrigger value="board" className="text-foreground/70">
+              {tTabs('board')}
+            </TabsTrigger>
+            <TabsTrigger value="analytics" className="text-foreground/70">
+              {tTabs('analytics')}
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="board">
+            <Board />
+          </TabsContent>
+          <TabsContent value="analytics">
+            <AnalyticsPanel />
+          </TabsContent>
+        </Tabs>
+      </Reveal>
       <JobDetailDialog />
+      <OfferCelebration trigger={offerWins} />
     </BoardContextProvider>
   );
 }
