@@ -100,6 +100,24 @@ scrollbar.
 **Niskie / Umiarkowane / Wysokie ryzyko** — and the score reads `N/100`, with a tooltip stating what
 it measures and which direction is bad before listing the reasons.
 
+## Follow-up round 2 — one header everywhere, hero fidelity
+
+**The header was reimplemented per page, so its padding drifted.** Landing and dashboard used the
+shared `AppHeader` (`px-6 py-3`); login had a page-local copy at `p-4` and preview another at `p-6`.
+All four surfaces now render the same `AppHeader` — the only variations are the container width
+(`wide` for the dashboard) and the right-hand controls, passed as children. Login's content
+container moved to `max-w-6xl` to line up with the header above it; Spec 08 now states the rule so
+the next page doesn't fork a fifth copy.
+
+**The landing hero no longer advertises a product that doesn't exist.** The board mock predated the
+board's redesign: it showed wrapped lanes, bare scores and no employment facts. It is now a faithful
+miniature of the real thing — single-row `bg-muted/40` lanes, pipeline-hue markers, mono count
+badges, `N/100` scores across all three risk tones, and the seniority/contract/work-mode tags the
+extension now extracts. Spec 08 records that keeping it in step with Spec 04 §3 is a requirement,
+not a nicety.
+
+Both surfaces stayed green through the a11y gate, including the newly used `caution` tone.
+
 ## Verification
 
 `npm run typecheck` ✅ · `npm run test:coverage` ✅ (98.91% statements) · `npm run build` ✅ ·

@@ -1,9 +1,8 @@
-import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { Columns3Icon, GhostIcon, PuzzleIcon } from 'lucide-react';
 
 import { LoginForm } from '@/features/auth/components/login-form';
-import { Logomark } from '@/components/shared/app-header';
+import { AppHeader } from '@/components/shared/app-header';
 import { LocaleToggle } from '@/components/shared/locale-toggle';
 import { ModeToggle } from '@/components/shared/mode-toggle';
 
@@ -28,20 +27,14 @@ export default async function LoginPage() {
 
   return (
     <main className="flex flex-1 flex-col">
-      <div className="flex items-center justify-between gap-4 p-4">
-        {/* The brand is the way back to the landing page — same affordance as
-            every other surface, so it must be a link, not decorative text. */}
-        <Link href="/" className="flex items-center gap-2 text-sm font-semibold">
-          <Logomark />
-          DidIApply
-        </Link>
-        <div className="flex items-center gap-2">
-          <LocaleToggle />
-          <ModeToggle />
-        </div>
-      </div>
+      {/* The shared header — same brand, same padding, same container on every
+          surface. A page-local copy is how the paddings drifted apart. */}
+      <AppHeader>
+        <LocaleToggle />
+        <ModeToggle />
+      </AppHeader>
 
-      <div className="mx-auto grid w-full max-w-5xl flex-1 items-center gap-10 p-6 lg:grid-cols-2 lg:gap-16">
+      <div className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-6 py-10 lg:grid-cols-2 lg:gap-16">
         {/* Pitch second in the DOM order on mobile so the form comes first. */}
         <div className="order-2 flex flex-col items-start gap-5 lg:order-1">
           <p className="text-xs font-medium tracking-wide text-primary uppercase">

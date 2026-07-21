@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 
 import { DashboardShell } from '@/features/jobs/components/dashboard-shell';
+import { AppHeader } from '@/components/shared/app-header';
 import { LocaleToggle } from '@/components/shared/locale-toggle';
 import { ModeToggle } from '@/components/shared/mode-toggle';
 import { Badge } from '@/components/ui/badge';
@@ -22,19 +23,15 @@ export default function PreviewPage() {
   if (process.env.NODE_ENV === 'production' && process.env.ENABLE_PREVIEW !== '1') notFound();
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-6">
-      <header className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">DidIApply</h1>
-          <Badge variant="outline">preview · mock data</Badge>
-        </div>
-        <div className="flex items-center gap-2">
-          <LocaleToggle />
-          <ModeToggle />
-        </div>
-      </header>
-
-      <DashboardShell initialJobs={MOCK_JOBS} preview />
-    </main>
+    <div className="flex flex-1 flex-col">
+      <AppHeader wide>
+        <Badge variant="outline">preview · mock data</Badge>
+        <LocaleToggle />
+        <ModeToggle />
+      </AppHeader>
+      <main className="mx-auto flex w-full max-w-[100rem] flex-1 flex-col gap-5 p-6">
+        <DashboardShell initialJobs={MOCK_JOBS} preview />
+      </main>
+    </div>
   );
 }
