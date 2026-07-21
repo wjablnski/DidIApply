@@ -141,5 +141,46 @@
   "metadata": {
     "title": "DidIApply — Śledzenie aplikacji i wykrywanie ghostingu",
     "description": "Śledź każdą aplikację o pracę na tablicy Kanban i wykrywaj ogłoszenia widma / fałszywe."
+  },
+  "landing": {
+    "header": {
+      "signIn": "Zaloguj się",
+      "goToDashboard": "Przejdź do panelu"
+    },
+    "hero": {
+      "eyebrow": "Tracker aplikacji + wykrywacz ghostingu",
+      "title": "Śledź swoje aplikacje. Omijaj martwe ogłoszenia.",
+      "subtitle": "DidIApply zapisuje oferty, na które aplikujesz, prosto ze strony ogłoszenia i ocenia, czy ogłoszenie nie jest „duchem” — starym, odświeżanym w kółko albo zbierającym CV do szuflady.",
+      "ctaPrimary": "Zacznij za darmo",
+      "ctaPrimaryAuthed": "Otwórz swój panel",
+      "ctaSecondary": "Zobacz, jak to działa",
+      "mockGhostLabel": "Ryzyko ghostingu",
+      "mockJobTitle": "Frontend Developer",
+      "mockJobCompany": "Przykładowa firma"
+    },
+    "how": {
+      "title": "Jak to działa",
+      "subtitle": "Trzy kroki — bez ręcznego przeklejania ofert.",
+      "step1Title": "Zainstaluj rozszerzenie",
+      "step1Body": "Rozszerzenie Chrome czyta ogłoszenie bezpośrednio na stronie — justjoin.it, pracuj.pl, LinkedIn i każdy portal z danymi strukturalnymi.",
+      "step2Title": "Aplikuj jak zwykle",
+      "step2Body": "Klikasz „Aplikuj”, a oferta sama zapisuje się w Twoim panelu ze statusem „Wysłane” i oceną ryzyka ghostingu. Zero przeklejania.",
+      "step3Title": "Prowadź swój pipeline",
+      "step3Body": "Tablica Kanban prowadzi każdą aplikację od „Zapisane” po ofertę — z analityką, która pokazuje, gdzie znikają odpowiedzi."
+    },
+    "features": {
+      "title": "Co dostajesz",
+      "kanbanTitle": "Tablica Kanban",
+      "kanbanBody": "Wszystkie aplikacje w jednym miejscu: Zapisane, Wysłane, Rozmowy, Oferta, Odrzucone, Ghosting. Przeciągnij i upuść.",
+      "ghostTitle": "Ghostbuster",
+      "ghostBody": "Deterministyczne heurystyki oceniają każde ogłoszenie: wiek oferty, brak widełek, ponowne publikacje, sygnały zbierania danych. Wynik widzisz na stronie i w panelu.",
+      "analyticsTitle": "Analityka i wnioski",
+      "analyticsBody": "Wykresy statusów i praktyczne wskazówki: które aplikacje wygasły, gdzie ryzykujesz czas, ile ofert podaje widełki.",
+      "extensionTitle": "Rozszerzenie Chrome",
+      "extensionBody": "Dane wyciągane lokalnie w przeglądarce (JSON-LD + adaptery per portal) — bez LLM i bez wysyłania treści stron osobom trzecim."
+    },
+    "footer": {
+      "tagline": "Porządek w szukaniu pracy — i mniej czasu dla duchów."
+    }
   }
 }
