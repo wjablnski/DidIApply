@@ -122,9 +122,19 @@ export function DashboardShell({
     <BoardContextProvider value={value}>
       <BoardSummary />
       <Tabs defaultValue="board">
+        {/*
+          shadcn's inactive trigger is `text-foreground/60`, which lands at
+          4.38:1 on the light `--muted` list background — just under WCAG AA.
+          `src/components/ui/**` stays pristine, so the override is composed
+          here at the call site instead (Spec 07).
+        */}
         <TabsList>
-          <TabsTrigger value="board">{tTabs('board')}</TabsTrigger>
-          <TabsTrigger value="analytics">{tTabs('analytics')}</TabsTrigger>
+          <TabsTrigger value="board" className="text-foreground/70">
+            {tTabs('board')}
+          </TabsTrigger>
+          <TabsTrigger value="analytics" className="text-foreground/70">
+            {tTabs('analytics')}
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="board">
           <Board />

@@ -45,18 +45,17 @@ export function JobCard({ job }: { job: Job }) {
   }
 
   return (
+    /*
+      The card is a plain container, not `role="button"`: it holds the actions
+      menu, and an interactive element wrapping another focusable one is an axe
+      `nested-interactive` violation — screen readers cannot express "button
+      inside button". The click handler stays as a mouse affordance, while
+      keyboard and assistive tech get the real, focusable title button below.
+    */
     <Card
       draggable
-      role="button"
-      tabIndex={0}
       onDragStart={(e) => e.dataTransfer.setData('text/plain', job.id)}
       onClick={() => openDetail(job.id)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          openDetail(job.id);
-        }
-      }}
       className="cursor-grab gap-2 p-3 active:cursor-grabbing"
     >
       <CardHeader className="gap-1 p-0">
@@ -69,9 +68,14 @@ export function JobCard({ job }: { job: Job }) {
           `has-data-[slot=card-action]:grid-cols-[1fr_auto]` rule on CardHeader).
         */}
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium" title={job.title}>
+          <button
+            type="button"
+            onClick={() => openDetail(job.id)}
+            title={job.title}
+            className="block w-full truncate rounded-sm text-left text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
             {job.title}
-          </p>
+          </button>
           <p className="truncate text-xs text-muted-foreground">{job.company}</p>
         </div>
         <CardAction onClick={(e) => e.stopPropagation()}>

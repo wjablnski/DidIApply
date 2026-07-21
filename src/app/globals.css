@@ -88,10 +88,10 @@
   --secondary: #eef1f7;
   --secondary-foreground: #1f2532;
   --muted: #eef1f7;
-  --muted-foreground: #6b7385;
+  --muted-foreground: #5c6474;
   --accent: #e7ebfd;
   --accent-foreground: #2c3fb0;
-  --destructive: #e0483b;
+  --destructive: #b02d22;
 
   --border: #e2e6ef;
   --input: #cdd4e2;
@@ -105,11 +105,11 @@
   --chart-5: #e1930a;
 
   /* semantic ghost risk (state only) */
-  --good: #12a66b;
+  --good: #0b7048;
   --good-soft: #dcf3e8;
-  --caution: #e1930a;
+  --caution: #8a5a05;
   --caution-soft: #fbeecf;
-  --risk: #e0483b;
+  --risk: #b02d22;
   --risk-soft: #fbe3e0;
 
   /* pipeline progression */

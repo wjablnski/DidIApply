@@ -50,10 +50,26 @@ function buildPatch(form: FormState): JobUpdate {
   };
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+/**
+ * A labelled editable field. `htmlFor` is required, not optional: without it the
+ * `<Label>` is decorative text and the control ships unlabelled to screen
+ * readers (axe `label`, critical) — which is exactly what happened to the notes
+ * textarea before the a11y gate landed.
+ */
+function Field({
+  label,
+  htmlFor,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  children: ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-1.5">
-      <Label className="text-xs text-muted-foreground">{label}</Label>
+      <Label htmlFor={htmlFor} className="text-xs text-muted-foreground">
+        {label}
+      </Label>
       {children}
     </div>
   );
@@ -144,9 +160,9 @@ function JobDetailForm({ job }: { job: Job }) {
           <ReadOnlyField label={td('appliedAtLabel')} value={appliedAt} />
         </div>
 
-        <Field label={td('statusLabel')}>
+        <Field label={td('statusLabel')} htmlFor="job-status">
           <Select value={form.status} onValueChange={(v) => set('status', v as JobStatus)}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger id="job-status" className="w-full">
               {/* Base UI renders the raw value unless given a formatter, which is
                   why this showed "saved" instead of the translated label. */}
               <SelectValue>{(value: JobStatus) => tStatus(value)}</SelectValue>
@@ -161,8 +177,9 @@ function JobDetailForm({ job }: { job: Job }) {
           </Select>
         </Field>
 
-        <Field label={td('descriptionLabel')}>
+        <Field label={td('descriptionLabel')} htmlFor="job-description">
           <Textarea
+            id="job-description"
             rows={6}
             value={form.description}
             onChange={(e) => set('description', e.target.value)}
