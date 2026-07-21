@@ -232,7 +232,7 @@ path; the popup save (§4.1) remains as the manual fallback.
 A deterministic, layered lookup mirroring the extraction strategy (Spec 02 §5):
 
 1. **Per-site selectors first.** A small `host → selectors[]` map targets each known board's apply
-   button/link (justjoin.it, pracuj.pl). Adding a board is a one-line change.
+   button/link (justjoin.it, pracuj.pl, linkedin.com). Adding a board is a one-line change.
 2. **Language-aware text heuristic fallback.** Otherwise scan candidate controls
    (`button, a[href], [role="button"], input[type=submit|button]`) and match the first whose
    accessible label (aria-label > input value > text) reads as an apply action in **Polish or
@@ -246,28 +246,36 @@ unit-tested under the coverage gate; no chrome/network.
 ### 12.2 Capture flow — `content-script.ts` (glue)
 
 ```
-setupApplyCapture(autoCapture) ─ binds a capture-phase click listener on the apply control.
-                                  Button often renders late (SPA) → a MutationObserver rebinds
-                                  when it appears, then disconnects.
-        user clicks Apply
-              │  (one-shot guard: save at most once per page)
+document click listener (capture phase) ─ attached ONCE at script start, before any await
+        user clicks Apply (or anything inside it)
+              │  findApplyAncestor(event.target, host) → is this an apply control?
+              │  gated by the autoCaptureEnabled flag; one-shot guard per posting
               ▼
    buildRequest() ── SAVE_JOB ──▶ Background SW ── POST /api/parse-job (persist:true) ──▶ board
               │
               ▼  (best-effort, does not block the click / navigation)
-   in-page toast: "Saved to DidIApply" (Shadow-DOM, self-dismissing)
+   in-page toast: saved / failed (Shadow-DOM, self-dismissing)
 ```
 
+- **Delegation, not binding.** The listener is delegated on `document` rather than attached to the
+  apply element. Boards are SPAs that re-render (replacing any bound node), render the button late,
+  and often show several apply controls (sticky bar + inline) — delegation is immune to all three.
+- **Never gated behind async work.** The listener is attached synchronously at script start and the
+  `autoCapture` setting only flips a flag. Ordering matters: when the wiring sat *after* `await
+  runScan()`, a slow or rejected scan delayed or entirely skipped it, so auto-capture silently never
+  armed. Settings/scan failures must never be able to disable capture.
 - **Survives navigation.** Apply often navigates away or opens an external ATS, so the save is
   **fire-and-forget**: the message is handed to the background SW, which completes the POST
   independently of the (possibly torn-down) content script. We never `preventDefault` — the user's
   Apply proceeds unhindered.
-- **At-most-once.** A page-scoped `captured` guard prevents double-saves from repeat clicks; a failed
-  save re-arms it so a retry can succeed.
-- **Live toggle.** `autoCapture` is applied through the same `applySettings()` entry point as the
-  other settings, so turning it on/off affects open tabs immediately (§5).
-- **Confirmation** uses a Shadow-DOM toast (`content/toast.ts`, pure + tested) with copy from the
-  shared i18n catalogs (`popup.autoCaptured`), matching the user's locale.
+- **At-most-once.** A `captured` guard prevents double-saves from repeat clicks; a failed save
+  re-arms it so a retry can succeed.
+- **Always reports.** The toast fires on **success and failure** (`popup.autoCaptured` /
+  `popup.autoCaptureFailed`). Silence is indistinguishable from a feature that isn't wired at all,
+  which is exactly how the original defect presented.
+- **SPA job switches.** The content script is injected once, so a `popstate` listener plus a 1s URL
+  poll resets the cached scan and the one-shot guard whenever the open posting changes without a
+  navigation (LinkedIn's `/jobs/search/?currentJobId=…`, offer lists).
 
 ### 12.3 Consent & privacy
 
@@ -280,5 +288,5 @@ setupApplyCapture(autoCapture) ─ binds a capture-phase click listener on the a
 
 - Apply detection is best-effort on unknown boards (text heuristic only) and per-site on known ones;
   new boards get an adapter entry as they're added.
-- A single content-script lifetime handles one posting; SPA route changes to a *different* posting
-  without a full reload are not yet re-bound (acceptable for v1 — the popup path still works).
+- SPA job switches are detected by URL change (§12.2). A board that swaps the open posting *without*
+  changing the URL would still serve the previous scan.

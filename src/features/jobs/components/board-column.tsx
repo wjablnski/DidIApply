@@ -27,7 +27,7 @@ export function BoardColumn({ column, count }: { column: BoardColumnData; count:
   const [over, setOver] = useState(false);
 
   return (
-    <section className="flex w-72 shrink-0 flex-col gap-2" aria-label={tStatus(column.status)}>
+    <section className="flex min-w-0 flex-col gap-2" aria-label={tStatus(column.status)}>
       <div className="flex items-center justify-between px-1">
         <span className="flex items-center gap-2 text-sm font-medium">
           <span className={cn('size-2 rounded-sm', STATUS_DOT[column.status])} aria-hidden />
@@ -48,7 +48,9 @@ export function BoardColumn({ column, count }: { column: BoardColumnData; count:
           if (id) move(id, column.status);
         }}
         className={cn(
-          'flex min-h-24 flex-col gap-2 rounded-lg border border-dashed border-transparent p-1 transition-colors',
+          // Tall by default so the board reads as a full workspace (and is an easy
+          // drop target) instead of collapsing to the height of a single card.
+          'flex min-h-[60vh] flex-1 flex-col gap-2 rounded-lg border border-dashed border-transparent p-1 transition-colors',
           over && 'border-ring bg-muted/50',
         )}
       >

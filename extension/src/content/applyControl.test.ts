@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { applySelectorsForHost, findApplyControl, isApplyText } from './applyControl';
+import {
+  applySelectorsForHost,
+  findApplyAncestor,
+  findApplyControl,
+  isApplyControl,
+  isApplyText,
+} from './applyControl';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -82,5 +88,43 @@ describe('findApplyControl', () => {
   it('returns null when there is no apply control', () => {
     document.body.innerHTML = '<button>Zapisz</button><a href="#">Home</a>';
     expect(findApplyControl(document, 'example.com')).toBeNull();
+  });
+
+  it('finds LinkedIn Easy Apply via its site selector', () => {
+    document.body.innerHTML = '<button class="jobs-apply-button">Easy Apply</button>';
+    expect(findApplyControl(document, 'www.linkedin.com')).not.toBeNull();
+  });
+});
+
+describe('isApplyControl', () => {
+  it('matches a site selector or apply text, and rejects others', () => {
+    document.body.innerHTML =
+      '<a data-test="button-apply" href="#">x</a><button>Aplikuj</button><button>Zapisz</button>';
+    const [siteEl, textEl, otherEl] = Array.from(document.querySelectorAll('a, button'));
+    expect(isApplyControl(siteEl, 'pracuj.pl')).toBe(true);
+    expect(isApplyControl(textEl, 'example.com')).toBe(true);
+    expect(isApplyControl(otherEl, 'example.com')).toBe(false);
+  });
+});
+
+describe('findApplyAncestor', () => {
+  it('resolves the control from a nested click target', () => {
+    document.body.innerHTML = '<button id="b">Aplikuj <span id="inner">teraz</span></button>';
+    const inner = document.querySelector('#inner')!;
+    expect(findApplyAncestor(inner, 'example.com')?.id).toBe('b');
+  });
+
+  it('walks past a non-apply candidate to an apply ancestor', () => {
+    // An inner button that is NOT the apply action, wrapped by the apply link.
+    document.body.innerHTML =
+      '<a id="outer" href="/jobs/apply"><button id="icon">Zapisz</button></a>';
+    const icon = document.querySelector('#icon')!;
+    expect(findApplyAncestor(icon, 'justjoin.it')?.id).toBe('outer');
+  });
+
+  it('returns null for clicks outside any apply control', () => {
+    document.body.innerHTML = '<div id="d"><button>Zapisz</button></div>';
+    const el = document.querySelector('#d')!;
+    expect(findApplyAncestor(el, 'example.com')).toBeNull();
   });
 });

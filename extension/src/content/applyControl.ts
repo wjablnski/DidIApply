@@ -26,10 +26,19 @@ const APPLY_SELECTORS: Array<{ matches: (host: string) => boolean; selectors: st
       'button[data-test*="apply" i]',
     ],
   },
+  {
+    matches: (host) => host === 'linkedin.com' || host.endsWith('.linkedin.com'),
+    selectors: [
+      '.jobs-apply-button',
+      'button[class*="jobs-apply-button" i]',
+      '[data-live-test-job-apply-button]',
+    ],
+  },
 ];
 
 /** Elements that can plausibly be an apply control. */
-const CANDIDATE_SELECTOR = 'button, a[href], [role="button"], input[type="submit"], input[type="button"]';
+export const CANDIDATE_SELECTOR =
+  'button, a[href], [role="button"], input[type="submit"], input[type="button"]';
 
 /**
  * Text that identifies an apply / submit-application control, Polish + English.
@@ -70,6 +79,31 @@ export function findApplyControl(root: ParentNode, host: string): Element | null
   }
   for (const el of Array.from(root.querySelectorAll(CANDIDATE_SELECTOR))) {
     if (isApplyText(labelOf(el))) return el;
+  }
+  return null;
+}
+
+/** True when `el` itself is an apply control for `host` (site selector or apply text). */
+export function isApplyControl(el: Element, host: string): boolean {
+  for (const selector of applySelectorsForHost(host)) {
+    if (el.matches(selector)) return true;
+  }
+  return isApplyText(labelOf(el));
+}
+
+/**
+ * Walk up from a clicked node to the apply control that contains it, if any.
+ *
+ * Auto-capture uses event delegation rather than binding to a single element:
+ * job boards are SPAs that re-render (replacing any bound node), often render the
+ * button late, and frequently show several apply buttons (sticky bar + inline).
+ * Delegation is immune to all three.
+ */
+export function findApplyAncestor(start: Element, host: string): Element | null {
+  let el: Element | null = start.closest(CANDIDATE_SELECTOR);
+  while (el) {
+    if (isApplyControl(el, host)) return el;
+    el = el.parentElement?.closest(CANDIDATE_SELECTOR) ?? null;
   }
   return null;
 }

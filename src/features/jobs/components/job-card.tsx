@@ -60,11 +60,14 @@ export function JobCard({ job }: { job: Job }) {
     >
       <CardHeader className="gap-1 p-0">
         <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{job.title}</p>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium" title={job.title}>
+              {job.title}
+            </p>
             <p className="truncate text-xs text-muted-foreground">{job.company}</p>
           </div>
-          <div onClick={(e) => e.stopPropagation()}>
+          {/* shrink-0: without it a long title squeezes the actions button out of view. */}
+          <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={

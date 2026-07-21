@@ -132,7 +132,8 @@
     "scanning": "Skanowanie strony…",
     "noPosting": "Nie wykryto oferty na tej stronie.",
     "signInPrompt": "Zaloguj się, aby zapisywać oferty i widzieć ryzyko ghostingu.",
-    "autoCaptured": "Zapisano ofertę w DidIApply"
+    "autoCaptured": "Zapisano ofertę w DidIApply",
+    "autoCaptureFailed": "Nie udało się zapisać oferty"
   },
   "metadata": {
     "title": "DidIApply — Śledzenie aplikacji i wykrywanie ghostingu",
