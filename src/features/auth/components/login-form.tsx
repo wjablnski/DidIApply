@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { authenticate, type AuthActionState } from '@/features/auth/actions';
@@ -88,7 +89,17 @@ export function LoginForm() {
             <FieldError id="email-error" message={emailError} />
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="password">{t('passwordLabel')}</Label>
+            <div className="flex items-baseline justify-between gap-2">
+              <Label htmlFor="password">{t('passwordLabel')}</Label>
+              {/* Next to the field it is about, which is where someone realises
+                  they have forgotten it — not buried under the submit button. */}
+              <Link
+                href="/reset-password"
+                className="rounded-sm text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                {t('reset.link')}
+              </Link>
+            </div>
             <Input
               id="password"
               name="password"

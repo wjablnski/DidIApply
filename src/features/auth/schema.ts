@@ -15,6 +15,29 @@ export const LoginInput = z.object({
 });
 export type LoginInput = z.infer<typeof LoginInput>;
 
+/** Step 1 of recovery: just the address. */
+export const ResetRequestInput = z.object({ email: z.email() });
+export type ResetRequestInput = z.infer<typeof ResetRequestInput>;
+
+/**
+ * Step 2 of recovery: the new password, twice.
+ *
+ * Reuses `MIN_PASSWORD_LENGTH` rather than inventing a second rule — two
+ * different minimums in one product is the kind of drift that only surfaces as a
+ * support ticket. The confirmation field catches a typo the user cannot see and
+ * is about to depend on.
+ */
+export const NewPasswordInput = z
+  .object({
+    password: z.string().min(MIN_PASSWORD_LENGTH),
+    confirm: z.string(),
+  })
+  .refine((v) => v.password === v.confirm, {
+    message: 'passwords must match',
+    path: ['confirm'],
+  });
+export type NewPasswordInput = z.infer<typeof NewPasswordInput>;
+
 export const AuthIntent = z.enum(['signin', 'signup']);
 export type AuthIntent = z.infer<typeof AuthIntent>;
 
@@ -34,6 +57,7 @@ export const AUTH_ERROR_MESSAGE_KEYS = {
   weak_password: 'errorWeakPassword',
   over_request_rate_limit: 'errorRateLimited',
   over_email_send_rate_limit: 'errorRateLimited',
+  same_password: 'reset.samePassword',
 } as const;
 
 export type AuthErrorMessageKey =

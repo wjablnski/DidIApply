@@ -1,6 +1,6 @@
 # Spec 12 — Account Recovery
 
-**Status:** 🟢 Approved — implementation may begin
+**Status:** 🔵 Implemented (Phase 16)
 **Phase:** 16
 **Backlog item:** [1.3](../backlog.md#tier-1--the-products-own-promise-is-half-delivered)
 **Related:** [Spec 09](09-abuse-protection.md) (auth-surface limits), [Spec 06](06-internationalization.md) (catalogs)

@@ -28,6 +28,12 @@ export const POLICIES = {
   authEmail: { name: 'auth_email', limit: 5, windowSeconds: 900 },
   /** Supabase's email-send quota is the scarce resource here. */
   signupIp: { name: 'signup_ip', limit: 5, windowSeconds: 3600 },
+  /**
+   * Reset links for one address. Tighter than `authEmail` because each call
+   * sends a real email to a real person: an attacker who cannot read the
+   * mailbox can still use this to harass its owner (Spec 12 §5).
+   */
+  passwordResetEmail: { name: 'password_reset_email', limit: 3, windowSeconds: 900 },
 } as const satisfies Record<string, RateLimitPolicy>;
 
 /**

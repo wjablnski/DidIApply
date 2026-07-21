@@ -1,18 +1,9 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getSupabaseEnv } from '@/lib/env';
-
-/** Routes that require an authenticated session. */
-const PROTECTED_PREFIXES = ['/dashboard'];
-/** Auth routes an already-authenticated user should be bounced away from. */
-const AUTH_PREFIXES = ['/login'];
-
-function isProtected(pathname: string): boolean {
-  return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-}
-function isAuthRoute(pathname: string): boolean {
-  return AUTH_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-}
+// Route classification lives in features/auth so it can be unit-tested; this
+// module needs a live Supabase client and is outside the coverage gate.
+import { isAuthRoute, isProtectedRoute } from '@/features/auth/routes';
 
 /**
  * Refreshes the Supabase auth session on every request and enforces route
@@ -45,7 +36,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
 
   const { pathname } = request.nextUrl;
 
-  if (!user && isProtected(pathname)) {
+  if (!user && isProtectedRoute(pathname)) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = '/login';
     redirectUrl.searchParams.set('redirectedFrom', pathname);
