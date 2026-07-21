@@ -15,6 +15,12 @@ written before the relevant spec here exists and is approved.**
 7. **[07 — Design System](07-design-system.md)** — the "Signal & Pipeline" token system + patterns shared by web and popup.
 8. **[08 — Landing Page](08-landing-page.md)** — the public marketing `/` for logged-out visitors.
 9. **[09 — Abuse Protection & Rate Limiting](09-abuse-protection.md)** — durable limits on the parse and auth surfaces, and where the edge has to take over.
+10. **[10 — Ghosting Detection](10-ghosting-detection.md)** — the silence timer: detecting that *you* were ghosted, not just that a posting is fake.
+11. **[11 — Manual Job Entry](11-manual-job-entry.md)** — adding and correcting a job without the extension.
+12. **[12 — Account Recovery](12-account-recovery.md)** — password reset, without leaking which emails have accounts.
+
+Specs 10–12 are [Tier 1 of the improvement backlog](../backlog.md). Later tiers are deliberately
+unspecced until their phase begins — a spec written months early is stale by the time it is read.
 
 ## Spec status legend
 
@@ -36,6 +42,9 @@ written before the relevant spec here exists and is approved.**
 | 07 — Design System | 🔵 Implemented ("Signal & Pipeline" tokens live; web + popup) |
 | 08 — Landing Page | 🔵 Implemented (public `/`, pl/en, session-aware CTAs) |
 | 09 — Abuse Protection & Rate Limiting | 🔵 Implemented (Postgres fixed-window limiter on parse + auth; migration `0004_rate_limits.sql`) |
+| 10 — Ghosting Detection | 🟢 Approved (Phase 14) |
+| 11 — Manual Job Entry | 🟢 Approved (Phase 15) |
+| 12 — Account Recovery | 🟢 Approved (Phase 16) |
 
 ## How to change a spec
 

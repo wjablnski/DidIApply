@@ -1,0 +1,97 @@
+# Improvement Backlog
+
+> **What this is.** The prioritized queue of work beyond Phase 13. Tiers are ordered by how much the
+> gap *hurts*, not by how interesting it is to build. We work top-down: finish a tier, then move to
+> the next one.
+>
+> **Relationship to the roadmap.** [`CLAUDE.md` §6](../CLAUDE.md#6-roadmap-phases) records phases that
+> have shipped. This file records what has **not** — it is the input to the roadmap, and an item moves
+> from here to there when its phase is done.
+>
+> **Relationship to specs.** Per [SDD](../CLAUDE.md#3-architectural-principles), no production code
+> exists before its spec. But a spec written months before its phase is fiction — it will be stale by
+> the time anyone reads it. So: **the tier we are starting gets full specs; later tiers stay as backlog
+> entries** and are specced when their phase begins. Tier 1's specs are written ([10](specs/10-ghosting-detection.md),
+> [11](specs/11-manual-job-entry.md), [12](specs/12-account-recovery.md)); Tiers 2–5 are not, by design.
+
+**Status legend:** ⬜ not started · 🟡 in progress · ✅ done
+
+---
+
+## Tier 1 — the product's own promise is half-delivered
+
+These are not enhancements. Each one is a hole a first-time user falls into.
+
+| # | Item | Spec | Status |
+| --- | --- | --- | --- |
+| 1.1 | **Ghosting detection (silence timer)** | [Spec 10](specs/10-ghosting-detection.md) | ⬜ |
+| 1.2 | **Manual job entry** (add + edit without the extension) | [Spec 11](specs/11-manual-job-entry.md) | ⬜ |
+| 1.3 | **Account recovery** (password reset) | [Spec 12](specs/12-account-recovery.md) | ⬜ |
+
+**1.1 — Why it leads.** The product is called a *Ghosting Detector*, and it detects exactly one kind of
+ghost: a **fake posting**. It has nothing to say about the far more common experience — you applied,
+and nobody ever replied. `ghosted` is a Kanban lane the user drags cards into **by hand**. The
+timestamps are already kept honestly (`applied_at` is stamped on the first transition into `applied`
+and shown in the detail dialog), but **nothing computes elapsed time from them** — so the partial index
+[`0002_applied_at.sql`](../supabase/migrations/0002_applied_at.sql) built for "applied and awaiting a
+reply" has no query. The data is there; the reasoning on top of it is not.
+
+**1.2 — Why it leads.** The only `INSERT` in the codebase is in
+[`/api/parse-job`](../src/app/api/parse-job/route.ts). A referral, an email application, or any site
+without an adapter is **untrackable**. The dashboard is dead weight until the user installs a Chrome
+extension — which is also the whole onboarding funnel resting on one unpublished artifact.
+
+**1.3 — Why it leads.** There is no `reset`, `forgot`, OAuth, or magic-link path anywhere in
+[`src/features/auth/`](../src/features/auth/). A user who forgets their password is locked out
+permanently, and there is no support path to let them back in.
+
+---
+
+## Tier 2 — turn a database into an insight
+
+| # | Item | Notes |
+| --- | --- | --- |
+| 2.1 | **Time-based analytics** | [`stats.ts`](../src/features/analytics/stats.ts) is entirely point-in-time — it counts, it never measures elapsed time. Not one metric reads `applied_at`. Unlocks: response rate, median time-to-first-response, applications per week, response rate sliced by work mode / seniority / board. Depends on 1.1 landing the timestamp discipline. |
+| 2.2 | **Notes + per-job timeline** | No `notes` column exists in any migration. A recruiter calls, an interview is set for Thursday — nowhere to record it. Status changes are already events the app throws away; persisting them gives a free activity log. |
+| 2.3 | **Follow-up reminders** | Nothing in the app ever contacts the user. A tracker you must remember to open is a spreadsheet with rounded corners. Needs an email transport and a scheduled job; depends on 1.1 (what to nudge about) and 2.2 (where to record the nudge). |
+
+---
+
+## Tier 3 — capture reach and reliability
+
+| # | Item | Notes |
+| --- | --- | --- |
+| 3.1 | **More site adapters** | Three exist: justjoin.it, pracuj.pl, LinkedIn. Missing most of the Polish market — **NoFluffJobs, Bulldogjob, RocketJobs, theprotocol.it** — plus Indeed and Glassdoor. JSON-LD covers some for free. Each adapter is a small, well-bounded, fully testable PR. |
+| 3.2 | **Failed-capture retry queue** | [`api.ts`](../extension/src/background/api.ts) returns `network_error` and the capture is **gone**. The auto-capture save fires *during a navigation*, possibly offline or with an expired session: the moment capture matters most is the moment it is least reliable. Queue in `chrome.storage`, drain on the next service-worker wake. |
+| 3.3 | **Duplicate / repost detection** | `uniq_jobs_user_url` catches the same URL twice and nothing else. The same role captured from LinkedIn *and* pracuj.pl is two cards. Fuzzy title+company matching at capture time ("you already saved this"), and repost detection feeds the ghost score. |
+
+---
+
+## Tier 4 — things a real SaaS cannot skip
+
+| # | Item | Notes |
+| --- | --- | --- |
+| 4.1 | **GDPR: export, deletion, privacy policy** | Polish-default product, EU users, personal data, and **no door for the right to erasure**. `on delete cascade` is already wired in [`0001_init.sql`](../supabase/migrations/0001_init.sql), so deletion is mostly UI + confirmation. Export is a JSON/CSV dump. |
+| 4.2 | **Observability** | The limiter **fails open with `console.warn`** ([`rate-limit.ts`](../src/features/security/rate-limit.ts)) — correct behaviour, invisible failure. Same for parse failures, which are the best early signal that *a site redesigned and an adapter just broke*. Sentry, or a `parse_failures` table plus a dashboard. |
+| 4.3 | **Edge WAF configuration** | Already specified in [Spec 09 §8](specs/09-abuse-protection.md); still not applied. **Not a code task** — it is Vercel/Cloudflare configuration in the hosting platform. |
+| 4.4 | **Chrome Web Store listing** | The extension is the entire capture funnel and is not distributed. Needs store assets, a privacy disclosure, and a review cycle — lead time, so start it before it blocks. |
+
+---
+
+## Tier 5 — engineering debt (known and tracked)
+
+| # | Item | Notes |
+| --- | --- | --- |
+| 5.1 | **Keyboard-drag e2e** | [Spec 04 §8](specs/04-dashboard-ui-ux.md) records this gap as "untested", not "absent" — the accessible drag path works and nothing proves it stays working. |
+| 5.2 | **Extension e2e + popup a11y** | The extension has no end-to-end coverage at all, and the popup is outside the axe gate that covers every web surface. |
+| 5.3 | **Board scale** | The board loads every job and filters client-side. Correct at 100 cards, wrong at 2000. Server-side filtering or virtualization — **not urgent**, and premature until someone has 2000 cards. |
+| 5.4 | **`/preview` upkeep** | Kept alive for the a11y gate ([Spec 05 §6](specs/05-testing-strategy.md)) with a manual keep-in-sync obligation, which is exactly the kind of obligation that gets forgotten. |
+
+---
+
+## Working order
+
+1. **Tier 1** — three phases (14, 15, 16), one PR each, in the listed order.
+2. Re-read this file before starting Tier 2 — shipping Tier 1 will change what Tier 2 should be.
+3. **4.3** and **4.4** have external lead time (platform config, store review). Start them whenever
+   there is idle time; they do not need to wait their turn.
