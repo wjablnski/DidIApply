@@ -10,6 +10,7 @@ with a `SKILL.md` (name + description + instructions).
 | [`add-shadcn-component`](add-shadcn-component/SKILL.md) | Adding/composing shadcn/ui components (dashboard or popup) |
 | [`supabase-data-access`](supabase-data-access/SKILL.md) | Reading/writing Supabase data or writing a migration |
 | [`chrome-extension-mv3`](chrome-extension-mv3/SKILL.md) | Building/changing the MV3 Chrome extension |
+| [`design-system`](design-system/SKILL.md) | Building/restyling any UI (page, component, popup) on-brand — tokens + patterns (Spec 07) |
 | [`write-tests`](write-tests/SKILL.md) | Writing Vitest unit tests or Playwright e2e tests |
 
 All skills reinforce the two non-negotiables: **spec-driven design** (read `docs/specs/` first) and the

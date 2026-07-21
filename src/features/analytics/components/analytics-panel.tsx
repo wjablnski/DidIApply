@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import { GHOST_BANDS, JOB_STATUSES } from '@/types/job';
+import { GHOST_BANDS, JOB_STATUSES, type GhostBand, type JobStatus } from '@/types/job';
 import {
   averageGhostScore,
   ghostDistribution,
@@ -33,13 +33,38 @@ function Metric({ label, value, warn }: { label: string; value: number | string;
   );
 }
 
-function CountRow({ label, count, total }: { label: string; count: number; total: number }) {
+// Ghost bands wear the semantic trio; pipeline stages wear their progression hue (Spec 07).
+const BAND_BAR: Record<GhostBand, string> = {
+  clear: 'bg-good',
+  caution: 'bg-caution',
+  high_risk: 'bg-risk',
+};
+const STATUS_BAR: Record<JobStatus, string> = {
+  saved: 'bg-pipeline-saved',
+  applied: 'bg-pipeline-applied',
+  interviewing: 'bg-pipeline-interviewing',
+  offer: 'bg-pipeline-offer',
+  rejected: 'bg-pipeline-rejected',
+  ghosted: 'bg-pipeline-ghosted',
+};
+
+function CountRow({
+  label,
+  count,
+  total,
+  barClass = 'bg-primary',
+}: {
+  label: string;
+  count: number;
+  total: number;
+  barClass?: string;
+}) {
   const pct = total > 0 ? Math.round((count / total) * 100) : 0;
   return (
     <div className="flex items-center gap-3">
       <span className="w-28 shrink-0 text-sm text-muted-foreground">{label}</span>
       <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+        <div className={`h-full rounded-full ${barClass}`} style={{ width: `${pct}%` }} />
       </div>
       <span className="w-8 text-right text-sm tabular-nums">{count}</span>
     </div>
@@ -107,7 +132,13 @@ export function AnalyticsPanel() {
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           {GHOST_BANDS.map((band) => (
-            <CountRow key={band} label={tBand(band)} count={distribution[band]} total={total} />
+            <CountRow
+              key={band}
+              label={tBand(band)}
+              count={distribution[band]}
+              total={total}
+              barClass={BAND_BAR[band]}
+            />
           ))}
         </CardContent>
       </Card>
@@ -119,7 +150,13 @@ export function AnalyticsPanel() {
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           {JOB_STATUSES.map((status) => (
-            <CountRow key={status} label={tStatus(status)} count={funnel[status]} total={total} />
+            <CountRow
+              key={status}
+              label={tStatus(status)}
+              count={funnel[status]}
+              total={total}
+              barClass={STATUS_BAR[status]}
+            />
           ))}
         </CardContent>
       </Card>

@@ -29,6 +29,7 @@ The product has two clients that share one backend:
 
 - **Framework:** Next.js (App Router) + TypeScript (strict)
 - **UI:** Tailwind CSS + **shadcn/ui** for **every** component (dashboard *and* extension popup). Dark/light mode mandatory.
+- **Design system:** "Signal & Pipeline" token system in [`src/app/globals.css`](src/app/globals.css) (see [Spec 07](docs/specs/07-design-system.md)) — cobalt accent, semantic ghost + pipeline colours, depth from elevation (no gradients); the popup `@import`s it, so one token file skins **web + popup**.
 - **i18n:** **`next-intl`** — Polish (`pl`, **default**) + English (`en`), cookie-based (no URL prefix), type-safe messages. All user-facing copy lives in catalogs (see [Spec 06](docs/specs/06-internationalization.md))
 - **Database & Auth:** Supabase (Postgres + Row Level Security + Auth)
 - **Extraction:** **deterministic** — schema.org `JobPosting` JSON-LD + per-site adapters, client-side in the extension (**no LLM**; Phase 3 used OpenAI, since removed — see [Spec 02](docs/specs/02-api-parse-job.md) + change log)
@@ -89,7 +90,7 @@ vitest.config.ts        # unit tests + 85% coverage gate  •  vitest.setup.ts
 
 Project-scoped Claude Code skills live in [`.claude/skills/`](.claude/skills/) and encode this repo's
 conventions so any session applies them consistently: `add-feature`, `add-shadcn-component`,
-`supabase-data-access`, `chrome-extension-mv3`, `write-tests`. Index: [`.claude/skills/README.md`](.claude/skills/README.md).
+`supabase-data-access`, `chrome-extension-mv3`, `design-system`, `write-tests`. Index: [`.claude/skills/README.md`](.claude/skills/README.md).
 
 ### Extension structure (live as of Phase 5)
 
@@ -123,6 +124,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 | 04 | [Dashboard UI/UX](docs/specs/04-dashboard-ui-ux.md) | Kanban board with shadcn/ui, DnD state, dialogs, analytics |
 | 05 | [Testing Strategy](docs/specs/05-testing-strategy.md) | Vitest, coverage gate (**≥85%**), what's tested/excluded |
 | 06 | [Internationalization](docs/specs/06-internationalization.md) | Polish-default / English i18n, `next-intl`, cookie locale, catalogs, switcher |
+| 07 | [Design System](docs/specs/07-design-system.md) | "Signal & Pipeline" tokens (accent, semantic ghost, pipeline hues), patterns, shared web + popup |
 
 ---
 
@@ -132,6 +134,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 
 | Date | Change | Document |
 | --- | --- | --- |
+| 2026-07-20 | Phase 8 — Design system: "Signal & Pipeline" token re-skin (cobalt accent, semantic ghost + pipeline colours, no gradients) + `design-system` skill (Spec 07) | [2026-07-20-design-system.md](docs/changes/2026-07-20-design-system.md) |
 | 2026-07-09 | Phase 6 — Ghost analytics: actionable **Insights** card (at-risk-pursued, expired, salary coverage) (Spec 04 §5) | [2026-07-09-ghost-analytics-insights.md](docs/changes/2026-07-09-ghost-analytics-insights.md) |
 | 2026-07-09 | Parse strategy — Spec 02 revised **and implemented**: LLM → **deterministic** extraction (JSON-LD + per-site adapters), OpenAI removed | [2026-07-09-parse-strategy-deterministic.md](docs/changes/2026-07-09-parse-strategy-deterministic.md) |
 | 2026-07-09 | Phase 5 — Chrome Extension (MV3): popup + background router + content scan + Shadow-DOM overlay (Spec 03) | [2026-07-09-extension-mv3.md](docs/changes/2026-07-09-extension-mv3.md) |
@@ -153,7 +156,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 - **Phase 5 — Extension** ✅: MV3 popup/background/content + Shadow-DOM ghost overlay + settings toggle.
 - **Phase 6 — Analytics & polish** *(in progress)*: ✅ ghost-analytics **Insights** card (at-risk-pursued, expired, salary coverage); remaining — dark/light QA, extraction hardening, a11y.
 - **Phase 7 — One-click / auto-capture** *(planned)*: the extension should **automatically capture and save the posting when the user clicks "Apply"** (or an equivalent action button) on the job page — no popup step. The content script detects the apply/submit control (per-site adapters already know each board's DOM), runs the existing deterministic extraction, and fires `SAVE_JOB` on click. Needs a companion [Spec 03](docs/specs/03-extension-architecture.md) section (apply-button detection + a consent/settings toggle so capture is opt-in) before implementation, per SDD.
-- **Phase 8 — Visual design refresh (design system)** *(planned)*: the current UI feels flat and under-coloured. Give the product a **modern, polished, colourful** identity with **one consistent design language across every surface** — login, dashboard, analytics, job detail, future pages, **and the extension popup** (same feeling + styles). Constraint: **no "AI" gradient / mesh backgrounds** — restrained, tasteful colour, strong typography and spacing, depth from elevation not gradients; dark/light both first-class. Deliverable includes a **design-system skill** in [`.claude/skills/`](.claude/skills/) (adopt an existing one or author it) that encodes the tokens, component patterns and page layouts so any session can generate on-brand pages (web **and** popup) that share the look. Per SDD, land a **Design System spec** (tokens + patterns; new spec or a Spec 04 extension) + the skill **before** re-skinning pages.
+- **Phase 8 — Visual design refresh (design system)** *(in progress)*: ✅ **"Signal & Pipeline"** token system live ([Spec 07](docs/specs/07-design-system.md)) — cobalt accent, semantic ghost + pipeline colours, elevation-not-gradients, shared web + popup; ✅ `design-system` skill. Remaining — page-level polish (login hero, spacing), a11y contrast audit. *(Original brief:* the current UI felt flat and under-coloured.) Give the product a **modern, polished, colourful** identity with **one consistent design language across every surface** — login, dashboard, analytics, job detail, future pages, **and the extension popup** (same feeling + styles). Constraint: **no "AI" gradient / mesh backgrounds** — restrained, tasteful colour, strong typography and spacing, depth from elevation not gradients; dark/light both first-class. Deliverable includes a **design-system skill** in [`.claude/skills/`](.claude/skills/) (adopt an existing one or author it) that encodes the tokens, component patterns and page layouts so any session can generate on-brand pages (web **and** popup) that share the look. Per SDD, land a **Design System spec** (tokens + patterns; new spec or a Spec 04 extension) + the skill **before** re-skinning pages.
 
 ---
 

@@ -4,6 +4,12 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * DidIApply design system (Spec 07 — "Signal & Pipeline").
+ * Every colour is a token; both themes are designed (not inverted). Depth comes
+ * from layered surfaces + shadow, never gradients. The extension popup imports
+ * this file, so this is the single source of truth for web AND popup.
+ */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -39,6 +45,23 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+
+  /* Semantic ghost-risk state (utilities: bg-good / text-risk / bg-caution-soft …). */
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-caution: var(--caution);
+  --color-caution-soft: var(--caution-soft);
+  --color-risk: var(--risk);
+  --color-risk-soft: var(--risk-soft);
+
+  /* Pipeline stage hues (utilities: bg-pipeline-applied …). */
+  --color-pipeline-saved: var(--pipeline-saved);
+  --color-pipeline-applied: var(--pipeline-applied);
+  --color-pipeline-interviewing: var(--pipeline-interviewing);
+  --color-pipeline-offer: var(--pipeline-offer);
+  --color-pipeline-rejected: var(--pipeline-rejected);
+  --color-pipeline-ghosted: var(--pipeline-ghosted);
+
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -49,72 +72,114 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.75rem;
+
+  /* cool-biased neutrals — chosen, not defaulted to pure grey */
+  --background: #f5f7fb;
+  --foreground: #171a21;
+  --card: #ffffff;
+  --card-foreground: #171a21;
+  --popover: #ffffff;
+  --popover-foreground: #171a21;
+
+  /* one confident accent (cobalt) — used sparingly, for primary action */
+  --primary: #3452e1;
+  --primary-foreground: #ffffff;
+  --secondary: #eef1f7;
+  --secondary-foreground: #1f2532;
+  --muted: #eef1f7;
+  --muted-foreground: #6b7385;
+  --accent: #e7ebfd;
+  --accent-foreground: #2c3fb0;
+  --destructive: #e0483b;
+
+  --border: #e2e6ef;
+  --input: #cdd4e2;
+  --ring: #3452e1;
+
+  /* charts — cobalt / teal / violet / emerald / amber */
+  --chart-1: #3452e1;
+  --chart-2: #0fa99b;
+  --chart-3: #7c5cfc;
+  --chart-4: #12a66b;
+  --chart-5: #e1930a;
+
+  /* semantic ghost risk (state only) */
+  --good: #12a66b;
+  --good-soft: #dcf3e8;
+  --caution: #e1930a;
+  --caution-soft: #fbeecf;
+  --risk: #e0483b;
+  --risk-soft: #fbe3e0;
+
+  /* pipeline progression */
+  --pipeline-saved: #64748b;
+  --pipeline-applied: #3452e1;
+  --pipeline-interviewing: #7c5cfc;
+  --pipeline-offer: #0fa99b;
+  --pipeline-rejected: #e0483b;
+  --pipeline-ghosted: #8a93a6;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #171a21;
+  --sidebar-primary: #3452e1;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eef1f7;
+  --sidebar-accent-foreground: #1f2532;
+  --sidebar-border: #e2e6ef;
+  --sidebar-ring: #3452e1;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #0c0e14;
+  --foreground: #edf0f6;
+  --card: #14171f;
+  --card-foreground: #edf0f6;
+  --popover: #14171f;
+  --popover-foreground: #edf0f6;
+
+  --primary: #6d86ff;
+  --primary-foreground: #0b0e16;
+  --secondary: #1b1f2a;
+  --secondary-foreground: #edf0f6;
+  --muted: #1b1f2a;
+  --muted-foreground: #98a0b0;
+  --accent: #1c2340;
+  --accent-foreground: #aebcff;
+  --destructive: #f2685a;
+
+  --border: #262b38;
+  --input: #333a4a;
+  --ring: #6d86ff;
+
+  --chart-1: #6d86ff;
+  --chart-2: #2ec5b6;
+  --chart-3: #a48cff;
+  --chart-4: #33c089;
+  --chart-5: #f0b12f;
+
+  --good: #33c089;
+  --good-soft: #10261e;
+  --caution: #f0b12f;
+  --caution-soft: #2a2110;
+  --risk: #f2685a;
+  --risk-soft: #2c1512;
+
+  --pipeline-saved: #8793a6;
+  --pipeline-applied: #6d86ff;
+  --pipeline-interviewing: #a48cff;
+  --pipeline-offer: #2ec5b6;
+  --pipeline-rejected: #f2685a;
+  --pipeline-ghosted: #7a8395;
+
+  --sidebar: #14171f;
+  --sidebar-foreground: #edf0f6;
+  --sidebar-primary: #6d86ff;
+  --sidebar-primary-foreground: #0b0e16;
+  --sidebar-accent: #1b1f2a;
+  --sidebar-accent-foreground: #edf0f6;
+  --sidebar-border: #262b38;
+  --sidebar-ring: #6d86ff;
 }
 
 @layer base {

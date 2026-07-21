@@ -12,6 +12,7 @@ written before the relevant spec here exists and is approved.**
 4. **[04 — Dashboard UI/UX](04-dashboard-ui-ux.md)** — how users manage jobs on the Kanban board.
 5. **[05 — Testing Strategy](05-testing-strategy.md)** — the mandatory ≥85% coverage gate and what it measures.
 6. **[06 — Internationalization](06-internationalization.md)** — Polish-default / English i18n across the clients.
+7. **[07 — Design System](07-design-system.md)** — the "Signal & Pipeline" token system + patterns shared by web and popup.
 
 ## Spec status legend
 
@@ -25,11 +26,12 @@ written before the relevant spec here exists and is approved.**
 | Spec | Status |
 | --- | --- |
 | 01 — Database Schema | 🔵 Implemented (migration `0001_init.sql` + shared Zod types) |
-| 02 — Parse-Job API | 🟡 Revised draft (LLM → **deterministic** JSON-LD + adapters; route/heuristics live from Phase 3, new extraction strategy **implementation pending**) |
+| 02 — Parse-Job API | 🔵 Implemented (deterministic JSON-LD + per-site adapters, no LLM) |
 | 03 — Extension Architecture | 🔵 Implemented (MV3 popup + background + content + ghost overlay) |
 | 04 — Dashboard UI/UX | 🔵 Implemented (Kanban board, DnD, detail dialog, analytics) |
 | 05 — Testing Strategy | 🔵 Implemented (Vitest + 85% gate live) |
 | 06 — Internationalization | 🔵 Implemented (web app; extension in Phase 5) |
+| 07 — Design System | 🔵 Implemented ("Signal & Pipeline" tokens live; web + popup) |
 
 ## How to change a spec
 

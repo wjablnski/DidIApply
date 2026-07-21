@@ -13,6 +13,7 @@ import { OverlayRegistry } from './overlayState';
 import { shouldInject } from './styles';
 import { isInboundMessage, isOutboundMessage } from '../shared/messages';
 import { sendMessage } from '../shared/messaging';
+import type { ExtensionSettings } from '../shared/settings';
 import { getSettings } from '../shared/settings-store';
 
 const registry = new OverlayRegistry();
@@ -47,11 +48,13 @@ function render(show: boolean): void {
   registry.register(injectOverlay(document, title, lastResult.score, lastResult.reasons));
 }
 
-async function passiveScan(): Promise<void> {
-  const settings = await getSettings();
-  if (!settings.autoScan) return;
+/** Scan + parse the current page (network via background), caching the result. */
+async function runScan(): Promise<void> {
   const request = buildRequest();
-  if (!request) return;
+  if (!request) {
+    lastResult = null;
+    return;
+  }
   const reply = await sendMessage({ type: 'PARSE_JOB', payload: request });
   if (reply.type !== 'PARSE_RESULT') return;
   lastResult = {
@@ -59,6 +62,16 @@ async function passiveScan(): Promise<void> {
     band: reply.payload.ghost.band,
     reasons: reply.payload.ghost.reasons,
   };
+}
+
+/**
+ * Apply settings to the current page — the single entry point for both initial
+ * load and live `SETTINGS_CHANGED` toggles. Scans on demand when auto-scan is on
+ * and we have no cached result, so flipping either toggle takes effect
+ * immediately (no page reload) instead of only re-rendering stale state.
+ */
+async function applySettings(settings: ExtensionSettings): Promise<void> {
+  if (settings.autoScan && !lastResult) await runScan();
   render(settings.showGhostIndicators);
 }
 
@@ -73,9 +86,9 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) =
     return true;
   }
   if (isInboundMessage(message) && message.type === 'SETTINGS_CHANGED') {
-    render(message.payload.showGhostIndicators);
+    void applySettings(message.payload);
   }
   return undefined;
 });
 
-void passiveScan();
+void getSettings().then(applySettings);

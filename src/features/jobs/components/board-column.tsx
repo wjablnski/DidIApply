@@ -3,11 +3,22 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import type { JobStatus } from '@/types/job';
 import type { BoardColumn as BoardColumnData } from '@/features/jobs/lib/board';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { JobCard } from './job-card';
 import { useBoard } from './board-context';
+
+/** Pipeline stage hues (Spec 07): a colour marker so status reads at a glance. */
+const STATUS_DOT: Record<JobStatus, string> = {
+  saved: 'bg-pipeline-saved',
+  applied: 'bg-pipeline-applied',
+  interviewing: 'bg-pipeline-interviewing',
+  offer: 'bg-pipeline-offer',
+  rejected: 'bg-pipeline-rejected',
+  ghosted: 'bg-pipeline-ghosted',
+};
 
 /** One Kanban column: header (status + count) and a drop target holding its cards. */
 export function BoardColumn({ column, count }: { column: BoardColumnData; count: number }) {
@@ -18,7 +29,10 @@ export function BoardColumn({ column, count }: { column: BoardColumnData; count:
   return (
     <section className="flex w-72 shrink-0 flex-col gap-2" aria-label={tStatus(column.status)}>
       <div className="flex items-center justify-between px-1">
-        <span className="text-sm font-medium">{tStatus(column.status)}</span>
+        <span className="flex items-center gap-2 text-sm font-medium">
+          <span className={cn('size-2 rounded-sm', STATUS_DOT[column.status])} aria-hidden />
+          {tStatus(column.status)}
+        </span>
         <Badge variant="secondary">{count}</Badge>
       </div>
       <div

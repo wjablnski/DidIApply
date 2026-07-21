@@ -126,7 +126,11 @@
     "saveFailed": "Nie udało się zapisać oferty.",
     "settingsTitle": "Ustawienia",
     "showGhostIndicators": "Wskaźniki ghostingu na stronie",
-    "autoScan": "Automatyczne skanowanie ofert"
+    "autoScan": "Automatyczne skanowanie ofert",
+    "signedIn": "Zalogowano",
+    "scanning": "Skanowanie strony…",
+    "noPosting": "Nie wykryto oferty na tej stronie.",
+    "signInPrompt": "Zaloguj się, aby zapisywać oferty i widzieć ryzyko ghostingu."
   },
   "metadata": {
     "title": "DidIApply — Śledzenie aplikacji i wykrywanie ghostingu",

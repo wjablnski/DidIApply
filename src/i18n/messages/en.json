@@ -126,7 +126,11 @@
     "saveFailed": "Couldn't save this job.",
     "settingsTitle": "Settings",
     "showGhostIndicators": "In-page ghost indicators",
-    "autoScan": "Auto-scan job pages"
+    "autoScan": "Auto-scan job pages",
+    "signedIn": "Signed in",
+    "scanning": "Scanning this page…",
+    "noPosting": "No job posting detected here.",
+    "signInPrompt": "Sign in to save jobs and see ghost risk."
   },
   "metadata": {
     "title": "DidIApply — Job Tracker & Ghosting Detector",
