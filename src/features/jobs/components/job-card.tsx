@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { GhostBadge } from './ghost-badge';
+import { SilenceBadge } from './silence-badge';
 import { useBoard } from './board-context';
 
 /**
@@ -172,6 +173,12 @@ export function JobCard({
       </CardHeader>
       <CardContent className="flex flex-wrap items-center gap-1.5 p-0">
         <GhostBadge score={job.ghost_score} band={ghostBand(job.ghost_score)} />
+        {/*
+          Two different ghosts, side by side (Spec 10 §3): the badge above scores
+          whether the POSTING is fake, this one whether the APPLICATION has gone
+          unanswered. They share colour semantics and nothing else.
+        */}
+        <SilenceBadge job={job} />
         {job.seniority ? <Badge variant="outline">{tSeniority(job.seniority)}</Badge> : null}
         {job.work_mode ? <Badge variant="outline">{tWork(job.work_mode)}</Badge> : null}
         {job.contract_type ? <Badge variant="outline">{tContract(job.contract_type)}</Badge> : null}

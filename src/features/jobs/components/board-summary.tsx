@@ -3,9 +3,10 @@
 import { useTranslations } from 'next-intl';
 
 import { atRiskPursuedCount, pipelineFunnel } from '@/features/analytics/stats';
+import { countSilent } from '@/features/jobs/lib/silence';
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
-import { useJobs } from './board-context';
+import { useJobs, useNow } from './board-context';
 
 /**
  * Compact pipeline summary above the board (Spec 04 §3, Spec 07 patterns):
@@ -44,13 +45,18 @@ function Stat({
 
 export function BoardSummary() {
   const jobs = useJobs();
+  const now = useNow();
   const ta = useTranslations('analytics');
   const tStatus = useTranslations('board.status');
+  const tSilence = useTranslations('job.silence');
 
   if (jobs.length === 0) return null;
 
   const funnel = pipelineFunnel(jobs);
   const atRisk = atRiskPursuedCount(jobs);
+  // Surfaced here as well as on the cards so the signal survives a scrolled,
+  // filtered or collapsed board (Spec 10 §8.3).
+  const silent = countSilent(jobs, now);
 
   return (
     <div className="flex flex-wrap gap-3">
@@ -63,6 +69,7 @@ export function BoardSummary() {
       />
       <Stat label={tStatus('offer')} value={funnel.offer} marker="bg-pipeline-offer" />
       <Stat label={ta('atRiskPursued')} value={atRisk} risk />
+      <Stat label={tSilence('insightTitle')} value={silent} risk />
     </div>
   );
 }

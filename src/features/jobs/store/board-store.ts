@@ -16,8 +16,20 @@ export interface BoardState {
   /**
    * Move a job to another column, and optionally to a spot within it
    * (optimistic). `position` is the manual board order from Spec 04 §3.4.
+   *
+   * `statusChangedAt` mirrors what the DB trigger will do (Spec 10 §4.1a) so the
+   * silence timer stays honest between the optimistic move and the next refresh.
+   * Without it, advancing a 40-day-silent card to `interviewing` would carry the
+   * old timestamp into the stricter interviewing thresholds and flag the card as
+   * ghosted the instant the user progressed it. The caller passes it — a rollback
+   * restores the *previous* timestamp rather than inventing a new one.
    */
-  setStatus: (id: string, status: JobStatus, position?: number | null) => void;
+  setStatus: (
+    id: string,
+    status: JobStatus,
+    position?: number | null,
+    statusChangedAt?: string | null,
+  ) => void;
   /** Patch a job's editable fields (optimistic save). */
   applyUpdate: (id: string, patch: Partial<Job>) => void;
   /** Remove a job (optimistic delete). */
@@ -37,11 +49,18 @@ export type BoardStore = ReturnType<typeof createBoardStore>;
 export function createBoardStore(initialJobs: Job[]) {
   return createStore<BoardState>((set) => ({
     jobs: initialJobs,
-    setStatus: (id, status, position) =>
+    setStatus: (id, status, position, statusChangedAt) =>
       set((state) => ({
         jobs: state.jobs.map((job) =>
           job.id === id
-            ? { ...job, status, ...(position === undefined ? {} : { position }) }
+            ? {
+                ...job,
+                status,
+                ...(position === undefined ? {} : { position }),
+                ...(statusChangedAt === undefined
+                  ? {}
+                  : { status_changed_at: statusChangedAt }),
+              }
             : job,
         ),
       })),

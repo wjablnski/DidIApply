@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 
 import { DashboardShell } from '@/features/jobs/components/dashboard-shell';
+import { requestNow } from '@/lib/now';
 import { AppHeader } from '@/components/shared/app-header';
 import { LocaleToggle } from '@/components/shared/locale-toggle';
 import { ModeToggle } from '@/components/shared/mode-toggle';
@@ -30,7 +31,7 @@ export default function PreviewPage() {
         <ModeToggle />
       </AppHeader>
       <main className="mx-auto flex w-full max-w-[100rem] flex-1 flex-col gap-5 p-6">
-        <DashboardShell initialJobs={MOCK_JOBS} preview />
+        <DashboardShell initialJobs={MOCK_JOBS} now={requestNow()} preview />
       </main>
     </div>
   );

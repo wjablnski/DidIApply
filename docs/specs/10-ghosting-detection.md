@@ -1,6 +1,6 @@
 # Spec 10 — Ghosting Detection (the silence timer)
 
-**Status:** 🟢 Approved — implementation may begin
+**Status:** 🔵 Implemented (Phase 14 — migrations `0006` + `0007` applied)
 **Phase:** 14
 **Backlog item:** [1.1](../backlog.md#tier-1--the-products-own-promise-is-half-delivered)
 **Related:** [Spec 02 §5](02-api-parse-job.md) (ghost score — a *different* thing, see §3), [Spec 04](04-dashboard-ui-ux.md) (board), [Spec 01](01-database-schema.md) (schema)
@@ -90,9 +90,11 @@ alter table public.jobs
   add column if not exists status_changed_at timestamptz not null default now();
 
 -- Backfill: the best evidence we have of when a row entered its current lane.
+-- The DEFAULT would restart every clock at migration time and claim a year-old
+-- application had just been submitted. The predicate makes this idempotent.
 update public.jobs
    set status_changed_at = coalesce(applied_at, created_at)
- where status_changed_at is null;
+ where status_changed_at > coalesce(applied_at, created_at);
 ```
 
 The two columns now have crisply separate jobs, and neither can be substituted for the other:
@@ -101,8 +103,20 @@ The two columns now have crisply separate jobs, and neither can be substituted f
 - **`status_changed_at`** — *how long you have been in this lane*. Moves on every status change, and
   **only** on a status change. Feeds the silence clock.
 
-`updateJobStatus` sets `status_changed_at` in the same `UPDATE` that sets `status`, so they cannot
-disagree.
+### 4.1a The invariant lives in the database
+
+A `BEFORE UPDATE` trigger (migration `0007_status_changed_at_trigger.sql`) bumps the column **only when
+`status` actually changes**, in the same statement that changes it — so the two can never disagree.
+
+App-level bumping was rejected for two concrete reasons:
+
+- **`updateJobStatus` also fires for a same-column reorder.** Dragging a card to the bottom of the lane
+  it is already in writes `status` unchanged. Bumping unconditionally there would reset the clock, so a
+  40-day-old silent application would look freshly submitted **because the user tidied their board**.
+  Doing it conditionally from app code costs an extra round trip and still only covers one writer.
+- **There is more than one writer** — this action, the extension's insert through `/api/parse-job`,
+  manual entry ([Spec 11](11-manual-job-entry.md)), and any hand-written SQL fix. An invariant that
+  must hold for all of them belongs where all of them go through.
 
 ### 4.2 Which lanes have a clock
 
@@ -230,7 +244,7 @@ Per [Spec 05](05-testing-strategy.md), all logic ships colocated and tested unde
 ## 12. Definition of done
 
 - [ ] Migration `0006_status_changed_at.sql` written **and applied** to the linked project
-- [ ] `updateJobStatus` sets `status_changed_at` atomically with `status`
+- [ ] Trigger `0007_status_changed_at_trigger.sql` bumps the column only on a real status change
 - [ ] `silence.ts` + full boundary tests; thresholds in one exported table
 - [ ] Card marker, dialog explanation + "Move to Ghosted", board-summary count, analytics insight
 - [ ] `job.silence.*` in `pl.json` and `en.json`, ICU plurals verified in Polish

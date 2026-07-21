@@ -27,10 +27,17 @@ import { OfferCelebration } from './offer-celebration';
 export function DashboardShell({
   initialJobs,
   initialSelectedId = null,
+  now,
   preview = false,
 }: {
   initialJobs: Job[];
   initialSelectedId?: string | null;
+  /**
+   * Reference instant for the silence timer (Spec 10 §7), in epoch ms, taken in
+   * the **server render**. Never `Date.now()` during render — that desynchronises
+   * hydration; see the note on `BoardContextValue.now`.
+   */
+  now: number;
   /** Mock mode: mutate the store optimistically and skip the Server Actions. */
   preview?: boolean;
 }) {
@@ -63,12 +70,18 @@ export function DashboardShell({
       // Every move appends (Spec 04 §3.4a) — the ⋮ menu and a drop agree, so the
       // accessible path and the pointer path produce the same board.
       const position = appendPosition(destination);
-      store.getState().setStatus(id, status, position);
+      // Mirror the DB trigger (Spec 10 §4.1a): the lane clock restarts only when
+      // the lane actually changes, so a same-column reorder keeps its silence.
+      const changedAt =
+        before.status === status ? before.status_changed_at : new Date().toISOString();
+      store.getState().setStatus(id, status, position, changedAt);
       if (isOfferWin(before.status, status)) setOfferWins((n) => n + 1);
       if (preview) return;
       void updateJobStatus(id, status, position).then((res) => {
         if (res.error) {
-          store.getState().setStatus(id, before.status, before.position);
+          // Restore the previous timestamp rather than stamping a new one — a
+          // failed move must leave no trace on the silence clock.
+          store.getState().setStatus(id, before.status, before.position, before.status_changed_at);
           toast.error(tBoard('moveError'));
         }
       });
@@ -128,6 +141,7 @@ export function DashboardShell({
   const value: BoardContextValue = {
     store,
     selectedId,
+    now,
     openDetail: (id) => setSelectedId(id),
     closeDetail: () => setSelectedId(null),
     move,

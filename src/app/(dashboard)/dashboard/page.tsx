@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { requestNow } from '@/lib/now';
 import { signOut } from '@/features/auth/actions';
 import { jobsFromRows } from '@/features/jobs/lib/row';
 import { AutoRefresh } from '@/features/jobs/components/auto-refresh';
@@ -52,7 +53,11 @@ export default async function DashboardPage({
 
       <main className="mx-auto flex w-full max-w-[100rem] flex-1 flex-col gap-5 p-6">
         <AutoRefresh />
-        <DashboardShell initialJobs={jobs} initialSelectedId={selectedId ?? null} />
+        <DashboardShell
+          initialJobs={jobs}
+          initialSelectedId={selectedId ?? null}
+          now={requestNow()}
+        />
       </main>
     </div>
   );

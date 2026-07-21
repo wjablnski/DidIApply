@@ -140,7 +140,20 @@
       "deleteError": "Couldn't delete the job.",
       "seniorityLabel": "Seniority"
     },
-    "ghostScoreExplainer": "0 = no warning signals, 100 = very likely a ghost posting."
+    "ghostScoreExplainer": "0 = no warning signals, 100 = very likely a ghost posting.",
+    "silence": {
+      "cardLabel": "{days, plural, one {# day} other {# days}} quiet",
+      "quiet": "No reply yet",
+      "stale": "Going quiet",
+      "ghosted_likely": "Likely ghosted",
+      "sinceApplied": "No reply for {days, plural, one {# day} other {# days}} since you applied.",
+      "sinceInterview": "No reply for {days, plural, one {# day} other {# days}} since this moved to interviewing.",
+      "explainerQuiet": "Still within a normal response window, but the clock is running.",
+      "explainerStale": "Past the point most employers reply. A follow-up is reasonable.",
+      "explainerGhosted": "Well past any normal response window. This looks like a ghosting.",
+      "markGhosted": "Move to Ghosted",
+      "insightTitle": "Gone quiet"
+    }
   },
   "analytics": {
     "empty": "No data yet — save some jobs to see analytics.",
