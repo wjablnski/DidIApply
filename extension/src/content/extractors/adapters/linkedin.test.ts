@@ -1,32 +1,63 @@
 import { describe, expect, it } from 'vitest';
 
-import { linkedInAdapter } from './linkedin';
+import { currentJobId, linkedInAdapter } from './linkedin';
 
 function docFrom(html: string): Document {
   return new DOMParser().parseFromString(`<html><body>${html}</body></html>`, 'text/html');
 }
 
-describe('linkedInAdapter', () => {
-  it('reads the unified top card (job view page)', () => {
-    const doc = docFrom(`
-      <h1 class="job-details-jobs-unified-top-card__job-title">Senior Platform Engineer</h1>
-      <div class="job-details-jobs-unified-top-card__company-name">Acme Sp. z o.o.</div>
-      <div class="jobs-description__content">We are hiring a platform engineer.</div>
-    `);
-    expect(linkedInAdapter(doc)).toMatchObject({
-      title: 'Senior Platform Engineer',
-      company: 'Acme Sp. z o.o.',
-      description: 'We are hiring a platform engineer.',
-    });
+/**
+ * Mirrors the live `/jobs/search-results/` markup: a results list where every
+ * card carries the same shape as the open posting, and class names are hashed
+ * (so nothing here may be selected by class).
+ */
+const SEARCH_RESULTS = `
+  <ul>
+    <li>
+      <a class="_468e87eb _4ab2cd91" href="https://www.linkedin.com/jobs/view/1111111111/?trackingId=aaa">Junior Fullstack Developer</a>
+      <a class="_6dea961e _25a6f59b" href="https://www.linkedin.com/company/othercorp/life/">OtherCorp</a>
+    </li>
+    <li>
+      <a class="_468e87eb _4ab2cd91" href="https://www.linkedin.com/jobs/view/4441912150/?trackingId=V1Qg&amp;alternateChannel=search">Software Engineer (AI Training)</a>
+      <a class="_6dea961e _25a6f59b _0fecaa23" href="https://www.linkedin.com/company/alignerr/life/">Alignerr</a>
+    </li>
+  </ul>
+`;
+
+const SEARCH_URL =
+  'https://www.linkedin.com/jobs/search-results/?currentJobId=4441912150&keywords=Junior%20Fullstack%20Developer';
+
+describe('currentJobId', () => {
+  it('reads the open posting id from the search URL', () => {
+    expect(currentJobId(SEARCH_URL)).toBe('4441912150');
   });
 
-  it('falls back to the public top-card markup', () => {
+  it('is null when absent or the url is unparseable', () => {
+    expect(currentJobId('https://www.linkedin.com/jobs/view/123/')).toBeNull();
+    expect(currentJobId('not a url')).toBeNull();
+  });
+});
+
+describe('linkedInAdapter', () => {
+  it('resolves the posting open in the pane, not the first card in the list', () => {
+    const draft = linkedInAdapter(docFrom(SEARCH_RESULTS), SEARCH_URL);
+    expect(draft.title).toBe('Software Engineer (AI Training)');
+    expect(draft.company).toBe('Alignerr');
+  });
+
+  it('falls back to the first job link when no currentJobId is present', () => {
+    const draft = linkedInAdapter(docFrom(SEARCH_RESULTS), 'https://www.linkedin.com/jobs/');
+    expect(draft.title).toBe('Junior Fullstack Developer');
+    expect(draft.company).toBe('OtherCorp');
+  });
+
+  it('still reads the legacy top-card markup', () => {
     const doc = docFrom(`
-      <h1 class="top-card-layout__title">Backend Developer</h1>
-      <a class="topcard__org-name-link" href="/company/acme">Acme</a>
-      <div class="description__text">Job description here.</div>
+      <h1 class="job-details-jobs-unified-top-card__job-title">Backend Developer</h1>
+      <a href="https://www.linkedin.com/company/acme/">Acme</a>
+      <div class="jobs-description__content">Job description here.</div>
     `);
-    expect(linkedInAdapter(doc)).toMatchObject({
+    expect(linkedInAdapter(doc, 'https://www.linkedin.com/jobs/view/9/')).toMatchObject({
       title: 'Backend Developer',
       company: 'Acme',
       description: 'Job description here.',
@@ -35,16 +66,17 @@ describe('linkedInAdapter', () => {
 
   it('parses a disclosed salary range', () => {
     const doc = docFrom(`
-      <h1 class="top-card-layout__title">Dev</h1>
+      <h1>Dev</h1>
+      <a href="https://www.linkedin.com/company/acme/">Acme</a>
       <div class="compensation__salary">15 000 - 20 000 PLN</div>
     `);
-    const draft = linkedInAdapter(doc);
+    const draft = linkedInAdapter(doc, 'https://www.linkedin.com/jobs/view/9/');
     expect(draft.salary_min).toBe(15000);
     expect(draft.salary_max).toBe(20000);
     expect(draft.currency).toBe('PLN');
   });
 
   it('returns an empty draft when nothing matches', () => {
-    expect(linkedInAdapter(docFrom('<div>nothing here</div>'))).toEqual({});
+    expect(linkedInAdapter(docFrom('<div>nothing here</div>'), SEARCH_URL)).toEqual({});
   });
 });

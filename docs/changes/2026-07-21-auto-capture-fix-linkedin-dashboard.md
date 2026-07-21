@@ -93,6 +93,25 @@ The Polish stem in the apply-text pattern was `aplikowa[cć]`, which matches *ap
 `aplikow` stem (covers aplikować / aplikowanie / aplikowania); regression tests added for
 "Łatwe aplikowanie" and "Aplikuj przez LinkedIn".
 
+### LinkedIn extracted nothing (hashed class names)
+With the click fixed, LinkedIn reported *no posting detected*: the adapter's selectors came from
+LinkedIn's older markup, while the live UI ships **build-hashed class names** (`_53737314`,
+`a7d7b3de`, …). Company already resolved via `a[href*="/company/"]`, but **title** did not — the
+details pane has no `<h1>` — and `toDraft()` requires both, so extraction returned null.
+
+Class-based selectors are unusable here: they don't match today and would rot on LinkedIn's next
+deploy. The adapter now anchors on **structure and semantics**:
+
+- The title is a **link to `/jobs/view/<id>`**, and `/jobs/search-results/?currentJobId=<id>` puts
+  that id in the URL — so the adapter resolves the posting the user actually has **open** instead of
+  the first card in the results list. `SiteAdapter` gained a `url` parameter for this.
+- The company is the nearest `a[href*="/company/"]`, searched **outward from the title** (capped at 6
+  ancestors) so a neighbouring card's employer can't be picked up.
+- Legacy class selectors remain as low-priority fallbacks for the older markup.
+
+Tests use a fixture mirroring the live search-results DOM — two cards with hashed classes — and
+assert the *second* (open) posting is the one extracted.
+
 ### Extraction failure was still silent
 `captureNow()` returned without a word when `buildRequest()` produced nothing, which on a board with
 no adapter match looks identical to auto-capture being unwired. It now shows the existing

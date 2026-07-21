@@ -69,7 +69,7 @@ export function mergeDrafts(
 
 export function extract(doc: Document, sourceUrl: string): ExtractionResult | null {
   const adapter: SiteAdapter | null = adapterForHost(hostOf(sourceUrl));
-  const fromAdapter = adapter ? adapter(doc) : null;
+  const fromAdapter = adapter ? adapter(doc, sourceUrl) : null;
   const fromJsonLd = extractFromJsonLd(doc);
 
   // Tier 1 wins, but is merged rather than used all-or-nothing: boards routinely

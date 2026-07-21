@@ -8,7 +8,11 @@ import { justJoinItAdapter } from './justjoinit';
 import { linkedInAdapter } from './linkedin';
 import { pracujPlAdapter } from './pracujpl';
 
-export type SiteAdapter = (doc: Document) => Partial<ExtractedJobDraft>;
+/**
+ * An adapter also receives the page URL: some boards (LinkedIn) identify the
+ * posting currently open through a query parameter rather than the DOM.
+ */
+export type SiteAdapter = (doc: Document, url: string) => Partial<ExtractedJobDraft>;
 
 const ADAPTERS: Array<{ matches: (host: string) => boolean; adapter: SiteAdapter }> = [
   { matches: (host) => host === 'justjoin.it' || host.endsWith('.justjoin.it'), adapter: justJoinItAdapter },
