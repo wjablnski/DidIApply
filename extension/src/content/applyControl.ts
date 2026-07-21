@@ -26,17 +26,26 @@ const APPLY_SELECTORS: Array<{ matches: (host: string) => boolean; selectors: st
       'button[data-test*="apply" i]',
     ],
   },
+  {
+    matches: (host) => host === 'linkedin.com' || host.endsWith('.linkedin.com'),
+    selectors: [
+      '.jobs-apply-button',
+      'button[class*="jobs-apply-button" i]',
+      '[data-live-test-job-apply-button]',
+    ],
+  },
 ];
 
 /** Elements that can plausibly be an apply control. */
-const CANDIDATE_SELECTOR = 'button, a[href], [role="button"], input[type="submit"], input[type="button"]';
+export const CANDIDATE_SELECTOR =
+  'button, a[href], [role="button"], input[type="submit"], input[type="button"]';
 
 /**
  * Text that identifies an apply / submit-application control, Polish + English.
  * Kept deliberately narrow so it doesn't match unrelated "submit"/"send" buttons.
  */
 const APPLY_TEXT =
-  /(aplikuj|aplikowa[cć]|z[łl][oó][zż]\s+aplikacj|wy[śs]lij\s+(zg[łl]oszenie|aplikacj)|\bapply\b|easy\s+apply|quick\s+apply|submit\s+application)/i;
+  /(aplikuj|aplikow|z[łl][oó][zż]\s+aplikacj|wy[śs]lij\s+(zg[łl]oszenie|aplikacj)|\bapply\b|easy\s+apply|quick\s+apply|submit\s+application)/i;
 
 /** True when a control's accessible text reads as an apply action. */
 export function isApplyText(text: string | null | undefined): boolean {
@@ -50,12 +59,28 @@ export function applySelectorsForHost(host: string): string[] {
   return entry ? entry.selectors : [];
 }
 
+/**
+ * Longest plausible apply-button label ("Aplikuj przez LinkedIn" is 22 chars).
+ * Anything longer is body copy from a container, not a control's label.
+ */
+const MAX_LABEL_LENGTH = 60;
+
 /** The accessible label of a candidate element (aria-label > input value > text). */
 function labelOf(el: Element): string {
   const aria = el.getAttribute('aria-label');
   if (aria) return aria;
   if (el instanceof HTMLInputElement) return el.value ?? '';
   return el.textContent ?? '';
+}
+
+/**
+ * A control that wraps other controls is a container, not a button. Job boards
+ * render result cards as one big link/button containing the title link *and* an
+ * "Easy Apply" badge — matching apply text against such a card's `textContent`
+ * would treat merely opening a posting as an apply click.
+ */
+function wrapsOtherControls(el: Element): boolean {
+  return el.querySelector(CANDIDATE_SELECTOR) !== null;
 }
 
 /**
@@ -70,6 +95,39 @@ export function findApplyControl(root: ParentNode, host: string): Element | null
   }
   for (const el of Array.from(root.querySelectorAll(CANDIDATE_SELECTOR))) {
     if (isApplyText(labelOf(el))) return el;
+  }
+  return null;
+}
+
+/**
+ * True when `el` itself is an apply control for `host`. A site selector is
+ * conclusive; otherwise the element must look like an actual control — not a
+ * card wrapping one, and not carrying a paragraph of text — before its label is
+ * matched against the apply vocabulary.
+ */
+export function isApplyControl(el: Element, host: string): boolean {
+  for (const selector of applySelectorsForHost(host)) {
+    if (el.matches(selector)) return true;
+  }
+  if (wrapsOtherControls(el)) return false;
+  const label = labelOf(el).replace(/\s+/g, ' ').trim();
+  if (label.length > MAX_LABEL_LENGTH) return false;
+  return isApplyText(label);
+}
+
+/**
+ * Walk up from a clicked node to the apply control that contains it, if any.
+ *
+ * Auto-capture uses event delegation rather than binding to a single element:
+ * job boards are SPAs that re-render (replacing any bound node), often render the
+ * button late, and frequently show several apply buttons (sticky bar + inline).
+ * Delegation is immune to all three.
+ */
+export function findApplyAncestor(start: Element, host: string): Element | null {
+  let el: Element | null = start.closest(CANDIDATE_SELECTOR);
+  while (el) {
+    if (isApplyControl(el, host)) return el;
+    el = el.parentElement?.closest(CANDIDATE_SELECTOR) ?? null;
   }
   return null;
 }

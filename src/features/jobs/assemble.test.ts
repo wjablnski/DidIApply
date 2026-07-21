@@ -57,6 +57,45 @@ describe('assembleParsedJob', () => {
     expect(payload.source_url).toBe('https://acme.example/jobs/1');
   });
 
+  it('records an Apply-click capture as applied, with a timestamp', () => {
+    const now = new Date('2026-07-21T10:42:00.000Z');
+    const { payload } = assembleParsedJob({
+      extracted: draft(),
+      extractor: 'json-ld',
+      heuristicReasons: [],
+      sourceUrl: 'https://acme.example/jobs/1',
+      applied: true,
+      now: () => now,
+    });
+    expect(payload.status).toBe('applied');
+    expect(payload.applied_at).toBe('2026-07-21T10:42:00.000Z');
+  });
+
+  it('falls back to the real clock when none is injected', () => {
+    const before = Date.now();
+    const { payload } = assembleParsedJob({
+      extracted: draft(),
+      extractor: 'json-ld',
+      heuristicReasons: [],
+      sourceUrl: 'https://acme.example/jobs/1',
+      applied: true,
+    });
+    const stamped = Date.parse(payload.applied_at ?? '');
+    expect(stamped).toBeGreaterThanOrEqual(before);
+    expect(stamped).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('leaves a plain save unapplied', () => {
+    const { payload } = assembleParsedJob({
+      extracted: draft(),
+      extractor: 'json-ld',
+      heuristicReasons: [],
+      sourceUrl: 'https://acme.example/jobs/1',
+    });
+    expect(payload.status).toBe('saved');
+    expect(payload.applied_at).toBeNull();
+  });
+
   it('keeps a valid extracted url', () => {
     const { payload } = assembleParsedJob({
       extracted: draft({ url: 'https://acme.example/jobs/1' }),

@@ -1,10 +1,66 @@
 import { describe, expect, it } from 'vitest';
 
-import { firstText, parseSalaryText } from './dom';
+import { blockText, firstBlockText, firstText, parseSalaryText, sectionAfterHeading } from './dom';
 
 function doc(html: string): Document {
   return new DOMParser().parseFromString(html, 'text/html');
 }
+
+describe('blockText', () => {
+  it('separates block elements that textContent would run together', () => {
+    const el = doc('<div id="d">Obowiązki<ul><li>pierwszy,</li><li>drugi,</li></ul></div>')
+      .querySelector('#d');
+    expect(el?.textContent).toContain('Obowiązkipierwszy'); // the bug being fixed
+    expect(blockText(el)).toBe('Obowiązki\npierwszy,\ndrugi,');
+  });
+
+  it('keeps inline elements on the same line and collapses runs of spaces', () => {
+    const el = doc('<p id="p">Znajomość <strong>Python</strong>   oraz <em>SQL</em></p>')
+      .querySelector('#p');
+    expect(blockText(el)).toBe('Znajomość Python oraz SQL');
+  });
+
+  it('collapses blank blocks instead of emitting stacked newlines', () => {
+    const el = doc('<div id="d"><p>a</p><p></p><p><br></p><p>b</p></div>').querySelector('#d');
+    expect(blockText(el)).toBe('a\nb');
+  });
+
+  it('is null for a missing element or one with no text', () => {
+    expect(blockText(null)).toBeNull();
+    expect(blockText(undefined)).toBeNull();
+    expect(blockText(doc('<div id="d">   </div>').querySelector('#d'))).toBeNull();
+  });
+});
+
+describe('firstBlockText', () => {
+  it('returns the first selector that yields text', () => {
+    const d = doc('<div class="a"></div><div class="b"><p>one</p><p>two</p></div>');
+    expect(firstBlockText(d, ['.a', '.b'])).toBe('one\ntwo');
+  });
+
+  it('returns null when nothing matches', () => {
+    expect(firstBlockText(doc('<p>x</p>'), ['.missing'])).toBeNull();
+  });
+});
+
+describe('sectionAfterHeading', () => {
+  it('returns the block text of the element following the matching heading', () => {
+    const d = doc(`
+      <h3>Tech stack</h3><div><p>Python</p></div>
+      <h3>Job description</h3><div><p>First.</p><p>Second.</p></div>
+    `);
+    expect(sectionAfterHeading(d, /^job description$/i)).toBe('First.\nSecond.');
+  });
+
+  it('skips a matching heading with no usable sibling and keeps looking', () => {
+    const d = doc('<h3>Opis</h3><div>  </div><h4>Opis</h4><div>Treść</div>');
+    expect(sectionAfterHeading(d, /^opis$/i)).toBe('Treść');
+  });
+
+  it('returns null when no heading matches', () => {
+    expect(sectionAfterHeading(doc('<h3>Benefits</h3><div>x</div>'), /^opis$/i)).toBeNull();
+  });
+});
 
 describe('firstText', () => {
   it('returns the first non-empty trimmed match', () => {

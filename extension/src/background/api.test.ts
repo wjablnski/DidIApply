@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+﻿import { describe, expect, it, vi } from 'vitest';
 
 import { callParseJob } from './api';
 import type { ParseJobRequest } from '@/types/parse-job';
@@ -22,6 +22,7 @@ const request: ParseJobRequest = {
   sourceUrl: 'https://x.example/1',
   capturedAt: '2026-07-09T00:00:00.000Z',
   persist: false,
+  applied: false,
 };
 
 function response(init: { ok: boolean; status: number; body: unknown }) {
@@ -80,3 +81,4 @@ describe('callParseJob', () => {
     expect(result).toMatchObject({ ok: false, status: 0, error: { code: 'network_error' } });
   });
 });
+

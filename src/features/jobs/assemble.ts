@@ -42,6 +42,10 @@ export interface AssembleInput {
   extractor: ExtractorKind;
   heuristicReasons: GhostReason[];
   sourceUrl: string;
+  /** Capture was triggered by an Apply click → record it as applied, not saved. */
+  applied?: boolean;
+  /** Injectable clock so the applied stamp is deterministic in tests. */
+  now?: () => Date;
 }
 
 export interface AssembledJob {
@@ -66,11 +70,12 @@ export function assembleParsedJob(input: AssembleInput): AssembledJob {
     work_mode: input.extracted.work_mode,
     contract_type: input.extracted.contract_type,
     description: input.extracted.description,
-    status: 'saved',
+    status: input.applied ? 'applied' : 'saved',
     url,
     ghost_score: ghost.score,
     ghost_reasons: ghost.reasons,
     source_url: input.sourceUrl,
+    applied_at: input.applied ? (input.now ?? (() => new Date()))().toISOString() : null,
   };
 
   return { payload, ghost, warnings: draftWarnings(input.extracted, input.extractor) };
@@ -93,5 +98,6 @@ export function toJobInsert(payload: ParsedJobPayload, userId: string) {
     ghost_score: payload.ghost_score,
     ghost_reasons: payload.ghost_reasons,
     source_url: payload.source_url,
+    applied_at: payload.applied_at,
   };
 }

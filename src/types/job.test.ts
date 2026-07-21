@@ -116,7 +116,30 @@ describe('JobUpdate schema', () => {
     expect(JobUpdate.parse({})).toEqual({});
   });
 
+  it('allows the two user-owned fields', () => {
+    expect(JobUpdate.parse({ status: 'applied', description: 'my notes' })).toEqual({
+      status: 'applied',
+      description: 'my notes',
+    });
+    expect(JobUpdate.parse({ description: null })).toEqual({ description: null });
+  });
+
   it('rejects an invalid field value', () => {
-    expect(JobUpdate.safeParse({ work_mode: 'lunar' }).success).toBe(false);
+    expect(JobUpdate.safeParse({ status: 'lunar' }).success).toBe(false);
+  });
+
+  it('rejects fields extracted from the posting — they are a record, not user data', () => {
+    for (const patch of [
+      { title: 'Rewritten' },
+      { company: 'Rewritten' },
+      { salary_min: 1 },
+      { currency: 'PLN' },
+      { work_mode: 'remote' },
+      { contract_type: 'full_time' },
+      { url: 'https://example.com/x' },
+      { ghost_score: 0 },
+    ]) {
+      expect(JobUpdate.safeParse(patch).success).toBe(false);
+    }
   });
 });

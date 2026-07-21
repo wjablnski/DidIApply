@@ -27,4 +27,31 @@ describe('justJoinItAdapter', () => {
   it('falls back to the bare <h1> and returns only what it finds', () => {
     expect(justJoinItAdapter(doc('<h1>Only Title</h1>'))).toEqual({ title: 'Only Title' });
   });
+
+  it('reads the live 2026 markup: bare h1, ?companies= link, heading-anchored description', () => {
+    // Mirrors justjoin.it as rendered 2026-07-21: MUI build-hashed classes, no
+    // data-testid hooks anywhere, company inside the offers-filter link.
+    const d = doc(`
+      <h1 class="mui-1w3djua">Data Engineer</h1>
+      <a href="/job-offers/all-locations?companies=B2Bnetwork">
+        <h2 class="MuiBox-root mui-1lgfpg4"><svg></svg>B2Bnetwork</h2>
+      </a>
+      <h3 class="MuiTypography-overline mui-d2ew1h">Job description</h3>
+      <div class="MuiBox-root mui-n1fnon"><p>Dołącz do projektu.</p><p>Drugi akapit.</p></div>
+    `);
+    expect(justJoinItAdapter(d)).toEqual({
+      title: 'Data Engineer',
+      company: 'B2Bnetwork',
+      description: 'Dołącz do projektu.\nDrugi akapit.',
+    });
+  });
+
+  it('matches the Polish description heading too', () => {
+    const d = doc(`
+      <h1>Tytuł</h1>
+      <h3>Opis stanowiska</h3>
+      <div><p>Treść opisu.</p></div>
+    `);
+    expect(justJoinItAdapter(d).description).toBe('Treść opisu.');
+  });
 });

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  contradictsRenderedTitle,
+  describesOtherPosting,
   extractFromJsonLd,
   findJobPosting,
   parseSalary,
@@ -127,5 +129,37 @@ describe('extractFromJsonLd', () => {
 
   it('skips a JobPosting node missing title or company', () => {
     expect(extractFromJsonLd(docWithLd({ '@type': 'JobPosting', title: 'x' }))).toBeNull();
+  });
+
+  it('skips a node whose title contradicts the rendered title', () => {
+    expect(
+      extractFromJsonLd(docWithLd(POSTING), undefined, 'Different Rendered Job'),
+    ).toBeNull();
+    expect(
+      extractFromJsonLd(docWithLd(POSTING), undefined, ' senior  devops ENGINEER '),
+    ).not.toBeNull();
+  });
+});
+
+describe('describesOtherPosting', () => {
+  const page = 'https://justjoin.it/job-offer/second-offer';
+  it('flags a same-host url with a different path (trailing slash/case ignored)', () => {
+    expect(describesOtherPosting('https://justjoin.it/job-offer/first-offer', page)).toBe(true);
+    expect(describesOtherPosting('https://justjoin.it/Job-Offer/Second-Offer/', page)).toBe(false);
+  });
+  it('never judges across hosts, missing urls or unparsable urls', () => {
+    expect(describesOtherPosting('https://www.justjoin.it/other-path', page)).toBe(false);
+    expect(describesOtherPosting(undefined, page)).toBe(false);
+    expect(describesOtherPosting('   ', page)).toBe(false);
+    expect(describesOtherPosting('not a url', page)).toBe(false);
+  });
+});
+
+describe('contradictsRenderedTitle', () => {
+  it('is inert without a rendered title and whitespace/case-insensitive with one', () => {
+    expect(contradictsRenderedTitle('Any Job', undefined)).toBe(false);
+    expect(contradictsRenderedTitle('Any Job', null)).toBe(false);
+    expect(contradictsRenderedTitle('Any  Job', ' any job ')).toBe(false);
+    expect(contradictsRenderedTitle('Any Job', 'Other Job')).toBe(true);
   });
 });

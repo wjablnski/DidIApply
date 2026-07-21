@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
@@ -34,6 +34,13 @@ export function DashboardShell({
   const tDetail = useTranslations('job.detail');
   const [store] = useState(() => createBoardStore(initialJobs));
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
+
+  // The store is created once, so a background `router.refresh()` (see
+  // <AutoRefresh />) would otherwise re-render the server data into nothing.
+  // Push each new server snapshot into the store so captured jobs appear live.
+  useEffect(() => {
+    store.getState().syncJobs(initialJobs);
+  }, [store, initialJobs]);
 
   const move = useCallback<BoardContextValue['move']>(
     (id, status) => {

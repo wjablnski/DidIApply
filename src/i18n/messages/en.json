@@ -80,6 +80,7 @@
       "statusLabel": "Status",
       "titleLabel": "Title",
       "companyLabel": "Company",
+      "salaryLabel": "Salary",
       "salaryMinLabel": "Salary min",
       "salaryMaxLabel": "Salary max",
       "currencyLabel": "Currency",
@@ -87,6 +88,8 @@
       "contractTypeLabel": "Contract type",
       "descriptionLabel": "Notes / description",
       "unset": "—",
+      "appliedAtLabel": "Applied",
+      "notAppliedYet": "Not applied yet",
       "ghostbusterTitle": "Ghostbuster",
       "reasonsEmpty": "No ghost signals detected.",
       "save": "Save changes",
@@ -132,7 +135,8 @@
     "scanning": "Scanning this page…",
     "noPosting": "No job posting detected here.",
     "signInPrompt": "Sign in to save jobs and see ghost risk.",
-    "autoCaptured": "Saved to DidIApply"
+    "autoCaptured": "Saved to DidIApply",
+    "autoCaptureFailed": "Couldn't save this job"
   },
   "metadata": {
     "title": "DidIApply — Job Tracker & Ghosting Detector",

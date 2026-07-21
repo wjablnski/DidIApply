@@ -13,11 +13,11 @@ import { extract } from './extractors/extract';
 import { injectOverlay, removeAllOverlays } from './badgeInjector';
 import { OverlayRegistry } from './overlayState';
 import { shouldInject } from './styles';
-import { findApplyControl } from './applyControl';
+import { findApplyAncestor } from './applyControl';
 import { injectToast, removeAllToasts } from './toast';
 import { isInboundMessage, isOutboundMessage } from '../shared/messages';
 import { sendMessage } from '../shared/messaging';
-import type { ExtensionSettings } from '../shared/settings';
+import { DEFAULT_SETTINGS, type ExtensionSettings } from '../shared/settings';
 import { getSettings } from '../shared/settings-store';
 
 const LOCALE_KEY = 'didiapply.locale';
@@ -26,11 +26,13 @@ const TOAST_MS = 3200;
 const registry = new OverlayRegistry();
 let lastResult: { score: number; band: GhostBand; reasons: GhostReason[] } | null = null;
 
-// Auto-capture state (Spec 03 §12): the bound apply control, its late-render
-// observer, and a one-shot guard so a single Apply-click saves at most once.
-let boundApplyControl: Element | null = null;
-let applyObserver: MutationObserver | null = null;
+// Auto-capture state (Spec 03 §12). The click listener is delegated on document
+// and attached once at startup, so it can never be skipped by a slow/failed scan;
+// this flag is what the setting actually gates. `captured` saves at most once per
+// posting, and `lastUrl` lets us reset both when an SPA swaps the open job.
+let autoCaptureEnabled = DEFAULT_SETTINGS.autoCapture;
 let captured = false;
+let lastUrl = location.href;
 
 /**
  * Deterministically extract a structured draft (JSON-LD → adapter) and pair it
@@ -49,6 +51,7 @@ function buildRequest(): ParseJobRequest | null {
     capturedAt: new Date().toISOString(),
     signals: scan.signals,
     persist: false,
+    applied: false,
   };
 }
 
@@ -84,81 +87,83 @@ async function runScan(): Promise<void> {
  * immediately (no page reload) instead of only re-rendering stale state.
  */
 async function applySettings(settings: ExtensionSettings): Promise<void> {
-  if (settings.autoScan && !lastResult) await runScan();
+  // Set first and synchronously: auto-capture must never depend on the scan
+  // below succeeding (a rejected PARSE_JOB used to abort the whole function and
+  // silently leave capture unwired).
+  autoCaptureEnabled = settings.autoCapture;
   render(settings.showGhostIndicators);
-  setupApplyCapture(settings.autoCapture);
-}
-
-/** Localized "saved" copy for the confirmation toast (shared i18n catalogs). */
-async function captureLabel(): Promise<string> {
-  const stored = await chrome.storage.sync.get(LOCALE_KEY);
-  const messages = stored[LOCALE_KEY] === 'en' ? enMessages : plMessages;
-  return messages.popup.autoCaptured;
-}
-
-/**
- * Save the posting when the user commits to applying. Fire-and-forget: the
- * message is dispatched to the background SW, which completes the save
- * independently of this content script — so it survives the page navigating away
- * on Apply. On success we show a brief in-page toast; on failure we re-arm.
- */
-function onApplyClick(): void {
-  if (captured) return;
-  const request = buildRequest();
-  if (!request) return;
-  captured = true;
-  void sendMessage({ type: 'SAVE_JOB', payload: request }).then(async (reply) => {
-    if (reply.type === 'SAVE_RESULT' && reply.payload.ok) {
-      removeAllToasts(document);
-      injectToast(document, await captureLabel());
-      window.setTimeout(() => removeAllToasts(document), TOAST_MS);
-    } else {
-      captured = false; // let a retry click try again
+  if (settings.autoScan && !lastResult) {
+    try {
+      await runScan();
+    } catch {
+      return; // a failed scan is not fatal — capture is already armed
     }
-  });
+    render(settings.showGhostIndicators);
+  }
+}
+
+type CaptureOutcome = 'saved' | 'failed' | 'no-posting';
+
+/** Localized toast copy for an auto-capture attempt (shared i18n catalogs). */
+async function showCaptureToast(outcome: CaptureOutcome): Promise<void> {
+  const stored = await chrome.storage.sync.get(LOCALE_KEY);
+  const { popup } = stored[LOCALE_KEY] === 'en' ? enMessages : plMessages;
+  const text =
+    outcome === 'saved'
+      ? popup.autoCaptured
+      : outcome === 'failed'
+        ? popup.autoCaptureFailed
+        : popup.noPosting;
+  removeAllToasts(document);
+  injectToast(document, text);
+  window.setTimeout(() => removeAllToasts(document), TOAST_MS);
 }
 
 function currentHost(): string {
   return location.hostname.replace(/^www\./, '');
 }
 
-/** Attach the one-shot capture listener to the page's apply control (if any). */
-function bindApplyCapture(): void {
-  const control = findApplyControl(document, currentHost());
-  if (!control || control === boundApplyControl) return;
-  boundApplyControl?.removeEventListener('click', onApplyClick, true);
-  boundApplyControl = control;
-  control.addEventListener('click', onApplyClick, { capture: true });
-}
-
-function teardownApplyCapture(): void {
-  applyObserver?.disconnect();
-  applyObserver = null;
-  boundApplyControl?.removeEventListener('click', onApplyClick, true);
-  boundApplyControl = null;
+/**
+ * Save the posting when the user commits to applying. Fire-and-forget: the
+ * message is dispatched to the background SW, which completes the save
+ * independently of this content script — so it survives the page navigating away
+ * on Apply. Always reports via a toast: silence is indistinguishable from a
+ * feature that isn't wired at all.
+ */
+function captureNow(): void {
+  const request = buildRequest();
+  if (!request) {
+    // Extraction failed (no JSON-LD and no adapter match). Say so: staying silent
+    // is indistinguishable from auto-capture not being wired at all.
+    void showCaptureToast('no-posting');
+    return;
+  }
+  captured = true;
+  // `applied`: this capture was triggered by an Apply click, so the job is
+  // recorded as applied (with a timestamp) rather than merely saved.
+  void sendMessage({ type: 'SAVE_JOB', payload: { ...request, applied: true } })
+    .then((reply) => {
+      const ok = reply.type === 'SAVE_RESULT' && reply.payload.ok;
+      if (!ok) captured = false; // let a retry click try again
+      void showCaptureToast(ok ? 'saved' : 'failed');
+    })
+    .catch(() => {
+      captured = false;
+      void showCaptureToast('failed');
+    });
 }
 
 /**
- * Wire (or unwire) auto-capture. The apply button is frequently rendered late on
- * SPA boards, so when it isn't present yet we watch the DOM until it appears,
- * then stop observing.
+ * Delegated apply-click handler. Bound once on document in the capture phase, so
+ * it survives SPA re-renders, late-rendered buttons and pages with several apply
+ * controls — none of which single-element binding handled.
  */
-function setupApplyCapture(enabled: boolean): void {
-  if (!enabled) {
-    teardownApplyCapture();
-    return;
-  }
-  bindApplyCapture();
-  if (!boundApplyControl && !applyObserver && document.body) {
-    applyObserver = new MutationObserver(() => {
-      bindApplyCapture();
-      if (boundApplyControl) {
-        applyObserver?.disconnect();
-        applyObserver = null;
-      }
-    });
-    applyObserver.observe(document.body, { childList: true, subtree: true });
-  }
+function onDocumentClick(event: Event): void {
+  if (!autoCaptureEnabled || captured) return;
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  if (!findApplyAncestor(target, currentHost())) return;
+  captureNow();
 }
 
 chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
@@ -177,4 +182,27 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) =
   return undefined;
 });
 
-void getSettings().then(applySettings);
+/**
+ * Re-arm when an SPA swaps the open posting without a navigation (LinkedIn's
+ * `/jobs/search/?currentJobId=…` list, justjoin.it's offer list). The content
+ * script is only injected once, so without this the cached scan and the
+ * one-shot capture guard would still refer to the previous job.
+ */
+function watchSpaNavigation(): void {
+  const onUrlChange = (): void => {
+    if (location.href === lastUrl) return;
+    lastUrl = location.href;
+    lastResult = null;
+    captured = false;
+    void getSettings().then(applySettings).catch(() => undefined);
+  };
+  window.addEventListener('popstate', onUrlChange);
+  // history.pushState fires no event, and boards re-render constantly, so poll
+  // the URL cheaply rather than patching History.
+  window.setInterval(onUrlChange, 1000);
+}
+
+// Attach before any await: capture must be armed even if settings/scan are slow.
+document.addEventListener('click', onDocumentClick, true);
+watchSpaNavigation();
+void getSettings().then(applySettings).catch(() => undefined);

@@ -82,6 +82,8 @@ export const Job = z
     ghost_score: z.number().int().min(0).max(100),
     ghost_reasons: z.array(GhostReason),
     source_url: z.url().nullable(),
+    /** When the user applied; null until the job first enters `applied`. */
+    applied_at: z.string().nullable().default(null),
     created_at: z.string(),
     updated_at: z.string(),
   })
@@ -92,19 +94,22 @@ export const Job = z
   );
 export type Job = z.infer<typeof Job>;
 
-/** Fields a user may edit from the dashboard detail dialog. */
+/**
+ * Fields a user may edit from the dashboard detail dialog.
+ *
+ * Deliberately narrow: everything else on a job is **extracted from the posting**
+ * and is a record of what was published, so letting the user rewrite it would
+ * corrupt the data the ghost heuristics and analytics reason about. Only the two
+ * fields the user genuinely owns are editable — where the job sits in their
+ * pipeline, and their own notes. Enforced here (not just in the UI) so the Server
+ * Action rejects anything else. `.strict()` surfaces stray keys instead of
+ * silently dropping them.
+ */
 export const JobUpdate = z
   .object({
-    title: z.string().min(1),
-    company: z.string().min(1),
-    salary_min: z.number().nonnegative().nullable(),
-    salary_max: z.number().nonnegative().nullable(),
-    currency: z.string().length(3).nullable(),
-    work_mode: WorkMode.nullable(),
-    contract_type: ContractType.nullable(),
-    description: z.string().nullable(),
     status: JobStatus,
-    url: z.url().nullable(),
+    description: z.string().nullable(),
   })
-  .partial();
+  .partial()
+  .strict();
 export type JobUpdate = z.infer<typeof JobUpdate>;

@@ -32,7 +32,7 @@ public.users (profile)            public.jobs
     display_name                   title, company, salary_min/max, currency
     created_at                     work_mode, contract_type, description
                                    status, url, ghost_score, ghost_reasons
-                                   source_url, created_at, updated_at
+                                   source_url, applied_at, created_at, updated_at
 ```
 
 - `public.users` is a **profile mirror** of Supabase's `auth.users` (we never write to `auth.*` directly).
@@ -90,6 +90,7 @@ Populated automatically by a trigger on `auth.users` insert (see §6).
 | `ghost_score` | `smallint` | NOT NULL DEFAULT 0, `CHECK (ghost_score BETWEEN 0 AND 100)` | Ghostbuster risk. |
 | `ghost_reasons` | `jsonb` | NOT NULL DEFAULT `'[]'::jsonb` | Array of reason objects (see §5). |
 | `source_url` | `text` | NULL | Page the extension captured from (may differ from canonical `url`). |
+| `applied_at` | `timestamptz` | NULL | When the user applied. Set on the **first** transition into `status='applied'`, or stamped at capture time by the extension's auto-capture (Spec 03 §12). NULL = never applied. Distinct from `updated_at`, which moves on every edit. Added in `0002_applied_at.sql`. |
 | `created_at` | `timestamptz` | NOT NULL DEFAULT `now()` | |
 | `updated_at` | `timestamptz` | NOT NULL DEFAULT `now()` | Bumped by trigger (see §6). |
 

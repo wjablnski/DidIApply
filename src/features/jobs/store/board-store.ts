@@ -21,6 +21,12 @@ export interface BoardState {
   removeJob: (id: string) => void;
   /** Re-insert a job (rollback of a failed delete), newest-first. */
   addJob: (job: Job) => void;
+  /**
+   * Replace the list with authoritative server data after a background refresh
+   * (e.g. the extension saved a job from another tab). Server state wins, so any
+   * still-unconfirmed optimistic edit is superseded.
+   */
+  syncJobs: (jobs: Job[]) => void;
 }
 
 export type BoardStore = ReturnType<typeof createBoardStore>;
@@ -39,5 +45,6 @@ export function createBoardStore(initialJobs: Job[]) {
     removeJob: (id) =>
       set((state) => ({ jobs: state.jobs.filter((job) => job.id !== id) })),
     addJob: (job) => set((state) => ({ jobs: [job, ...state.jobs] })),
+    syncJobs: (jobs) => set({ jobs }),
   }));
 }

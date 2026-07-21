@@ -7,7 +7,7 @@ import { ghostBand, JOB_STATUSES, type Job } from '@/types/job';
 import { formatMoney } from '@/features/jobs/lib/board';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card, CardAction, CardContent, CardHeader } from '@/components/ui/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -59,13 +59,22 @@ export function JobCard({ job }: { job: Job }) {
       className="cursor-grab gap-2 p-3 active:cursor-grabbing"
     >
       <CardHeader className="gap-1 p-0">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{job.title}</p>
-            <p className="truncate text-xs text-muted-foreground">{job.company}</p>
-          </div>
-          <div onClick={(e) => e.stopPropagation()}>
-            <DropdownMenu>
+        {/*
+          CardHeader is a grid, and grid items default to `min-width: auto` — they
+          refuse to shrink below their content. A long title therefore widened this
+          row and pushed the actions button out of the card. `min-w-0` lets the
+          text track shrink so `truncate` can do its job, and CardAction puts the
+          menu in the header's dedicated `auto` column (see the
+          `has-data-[slot=card-action]:grid-cols-[1fr_auto]` rule on CardHeader).
+        */}
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium" title={job.title}>
+            {job.title}
+          </p>
+          <p className="truncate text-xs text-muted-foreground">{job.company}</p>
+        </div>
+        <CardAction onClick={(e) => e.stopPropagation()}>
+          <DropdownMenu>
               <DropdownMenuTrigger
                 render={
                   <Button variant="ghost" size="icon-sm" aria-label={tCard('actions')}>
@@ -101,10 +110,9 @@ export function JobCard({ job }: { job: Job }) {
                 <DropdownMenuItem className="text-destructive" onClick={() => remove(job.id)}>
                   {tCard('delete')}
                 </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </CardAction>
       </CardHeader>
       <CardContent className="flex flex-wrap items-center gap-1.5 p-0">
         <GhostBadge score={job.ghost_score} band={ghostBand(job.ghost_score)} reasons={job.ghost_reasons} />

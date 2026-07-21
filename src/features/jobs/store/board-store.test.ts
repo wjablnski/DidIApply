@@ -32,6 +32,19 @@ describe('createBoardStore', () => {
     expect(store.getState().jobs.map((j) => j.id)).toEqual(['a', 'b']);
   });
 
+  it('syncJobs replaces the list with the server snapshot', () => {
+    const store = createBoardStore([makeJob('a')]);
+    // A job captured by the extension in another tab arrives via router.refresh().
+    store.getState().syncJobs([makeJob('b'), makeJob('a')]);
+    expect(store.getState().jobs.map((j) => j.id)).toEqual(['b', 'a']);
+  });
+
+  it('syncJobs drops jobs no longer present on the server', () => {
+    const store = createBoardStore([makeJob('a'), makeJob('b')]);
+    store.getState().syncJobs([makeJob('a')]);
+    expect(store.getState().jobs.map((j) => j.id)).toEqual(['a']);
+  });
+
   it('setStatus moves a single job without touching others', () => {
     const store = createBoardStore([makeJob('a'), makeJob('b')]);
     store.getState().setStatus('a', 'applied');

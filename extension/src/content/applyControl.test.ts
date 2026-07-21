@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { applySelectorsForHost, findApplyControl, isApplyText } from './applyControl';
+import {
+  applySelectorsForHost,
+  findApplyAncestor,
+  findApplyControl,
+  isApplyControl,
+  isApplyText,
+} from './applyControl';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -12,6 +18,9 @@ describe('isApplyText', () => {
     expect(isApplyText('Aplikuj teraz')).toBe(true);
     expect(isApplyText('Złóż aplikację')).toBe(true);
     expect(isApplyText('Wyślij zgłoszenie')).toBe(true);
+    // LinkedIn PL labels its Easy Apply button with these.
+    expect(isApplyText('Łatwe aplikowanie')).toBe(true);
+    expect(isApplyText('Aplikuj przez LinkedIn')).toBe(true);
   });
 
   it('matches English apply phrasing', () => {
@@ -82,5 +91,92 @@ describe('findApplyControl', () => {
   it('returns null when there is no apply control', () => {
     document.body.innerHTML = '<button>Zapisz</button><a href="#">Home</a>';
     expect(findApplyControl(document, 'example.com')).toBeNull();
+  });
+
+  it('finds LinkedIn Easy Apply via its site selector', () => {
+    document.body.innerHTML = '<button class="jobs-apply-button">Easy Apply</button>';
+    expect(findApplyControl(document, 'www.linkedin.com')).not.toBeNull();
+  });
+});
+
+describe('isApplyControl', () => {
+  it('matches a site selector or apply text, and rejects others', () => {
+    document.body.innerHTML =
+      '<a data-test="button-apply" href="#">x</a><button>Aplikuj</button><button>Zapisz</button>';
+    const [siteEl, textEl, otherEl] = Array.from(document.querySelectorAll('a, button'));
+    expect(isApplyControl(siteEl, 'pracuj.pl')).toBe(true);
+    expect(isApplyControl(textEl, 'example.com')).toBe(true);
+    expect(isApplyControl(otherEl, 'example.com')).toBe(false);
+  });
+});
+
+describe('isApplyControl — containers must not count as apply buttons', () => {
+  // Regression: a LinkedIn results card is one big link containing the title
+  // link AND an "Łatwe aplikowanie" badge. Matching its textContent made merely
+  // opening a posting auto-save it.
+  const CARD = `
+    <a id="card" href="/jobs/view/123/">
+      <a id="title" href="/jobs/view/123/">Software Engineer (AI Training)</a>
+      <span>Alignerr · Remote</span>
+      <span>Łatwe aplikowanie</span>
+    </a>`;
+
+  it('rejects a card that wraps other controls', () => {
+    document.body.innerHTML = CARD;
+    expect(isApplyControl(document.querySelector('#card')!, 'linkedin.com')).toBe(false);
+  });
+
+  it('rejects the card title itself', () => {
+    document.body.innerHTML = CARD;
+    expect(isApplyControl(document.querySelector('#title')!, 'linkedin.com')).toBe(false);
+  });
+
+  it('rejects a leaf control carrying a paragraph of text', () => {
+    document.body.innerHTML =
+      '<button id="b">Aplikuj na to stanowisko, jeśli spełniasz wszystkie wymagania opisane powyżej w sekcji obowiązków</button>';
+    expect(isApplyControl(document.querySelector('#b')!, 'example.com')).toBe(false);
+  });
+
+  it('still accepts the real Easy Apply button (icon + short label)', () => {
+    document.body.innerHTML =
+      '<button id="apply"><span><svg></svg><span>Łatwe aplikowanie</span></span></button>';
+    expect(isApplyControl(document.querySelector('#apply')!, 'linkedin.com')).toBe(true);
+  });
+
+  it('a site selector stays conclusive even for a wrapping element', () => {
+    document.body.innerHTML = '<button class="jobs-apply-button"><a href="#">x</a></button>';
+    expect(isApplyControl(document.querySelector('.jobs-apply-button')!, 'linkedin.com')).toBe(true);
+  });
+});
+
+describe('findApplyAncestor', () => {
+  it('does not treat opening a results card as an apply click', () => {
+    document.body.innerHTML = `
+      <a id="card" href="/jobs/view/123/">
+        <a id="title" href="/jobs/view/123/">Software Engineer</a>
+        <span>Łatwe aplikowanie</span>
+      </a>`;
+    const title = document.querySelector('#title')!;
+    expect(findApplyAncestor(title, 'linkedin.com')).toBeNull();
+  });
+
+  it('resolves the control from a nested click target', () => {
+    document.body.innerHTML = '<button id="b">Aplikuj <span id="inner">teraz</span></button>';
+    const inner = document.querySelector('#inner')!;
+    expect(findApplyAncestor(inner, 'example.com')?.id).toBe('b');
+  });
+
+  it('walks past a non-apply candidate to an apply ancestor', () => {
+    // An inner button that is NOT the apply action, wrapped by the apply link.
+    document.body.innerHTML =
+      '<a id="outer" href="/jobs/apply"><button id="icon">Zapisz</button></a>';
+    const icon = document.querySelector('#icon')!;
+    expect(findApplyAncestor(icon, 'justjoin.it')?.id).toBe('outer');
+  });
+
+  it('returns null for clicks outside any apply control', () => {
+    document.body.innerHTML = '<div id="d"><button>Zapisz</button></div>';
+    const el = document.querySelector('#d')!;
+    expect(findApplyAncestor(el, 'example.com')).toBeNull();
   });
 });

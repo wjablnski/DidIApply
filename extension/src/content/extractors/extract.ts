@@ -48,14 +48,50 @@ function result(draft: ExtractedJobDraft, extractor: ExtractorKind): ExtractionR
   return { draft, extractor, completeness: jobCompleteness(draft) };
 }
 
-export function extract(doc: Document, sourceUrl: string): ExtractionResult | null {
-  const fromJsonLd = extractFromJsonLd(doc);
-  const jsonLdDraft = fromJsonLd ? toDraft(fromJsonLd, sourceUrl) : null;
-  if (jsonLdDraft) return result(jsonLdDraft, 'json-ld');
+/**
+ * Fill gaps in `base` from `fallback`; a null/blank value counts as a gap.
+ * Tier 1 stays authoritative field-by-field — the adapter only supplies what
+ * JSON-LD omitted.
+ */
+export function mergeDrafts(
+  base: Partial<ExtractedJobDraft>,
+  fallback: Partial<ExtractedJobDraft>,
+): Partial<ExtractedJobDraft> {
+  const merged: Partial<ExtractedJobDraft> = { ...base };
+  for (const [key, value] of Object.entries(fallback)) {
+    if (value == null) continue;
+    const current = merged[key as keyof ExtractedJobDraft];
+    const isGap = current == null || (typeof current === 'string' && current.trim() === '');
+    if (isGap) (merged as Record<string, unknown>)[key] = value;
+  }
+  return merged;
+}
 
+export function extract(doc: Document, sourceUrl: string): ExtractionResult | null {
   const adapter: SiteAdapter | null = adapterForHost(hostOf(sourceUrl));
-  if (adapter) {
-    const adapterDraft = toDraft(adapter(doc), sourceUrl);
+  const fromAdapter = adapter ? adapter(doc, sourceUrl) : null;
+
+  // The rendered page may only veto structured data when the adapter read a
+  // *complete* posting (title AND company) — a weak or over-broad selector can't
+  // discard good JSON-LD on a page it simply misread. Passed per node so that a
+  // fresh block appended after SPA navigation can still win over a stale one.
+  const renderedTitle = fromAdapter?.title && fromAdapter.company ? fromAdapter.title : undefined;
+  const fromJsonLd = extractFromJsonLd(doc, sourceUrl, renderedTitle);
+
+  // Tier 1 wins, but is merged rather than used all-or-nothing: boards routinely
+  // publish a JobPosting node that omits fields their page markup does have
+  // (pracuj.pl ships no description in its JSON-LD), and returning early there
+  // silently dropped data the adapter could supply. Stale nodes (wrong url or a
+  // title the DOM contradicts) were already skipped inside extractFromJsonLd —
+  // every field in those belongs to another posting, so they are never merged.
+  if (fromJsonLd) {
+    const merged = fromAdapter ? mergeDrafts(fromJsonLd, fromAdapter) : fromJsonLd;
+    const draft = toDraft(merged, sourceUrl);
+    if (draft) return result(draft, 'json-ld');
+  }
+
+  if (fromAdapter) {
+    const adapterDraft = toDraft(fromAdapter, sourceUrl);
     if (adapterDraft) return result(adapterDraft, 'adapter');
   }
 

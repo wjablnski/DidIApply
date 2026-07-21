@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { signOut } from '@/features/auth/actions';
 import { jobsFromRows } from '@/features/jobs/lib/row';
+import { AutoRefresh } from '@/features/jobs/components/auto-refresh';
 import { DashboardShell } from '@/features/jobs/components/dashboard-shell';
 import { LocaleToggle } from '@/components/shared/locale-toggle';
 import { ModeToggle } from '@/components/shared/mode-toggle';
@@ -34,7 +35,7 @@ export default async function DashboardPage({
   const jobs = jobsFromRows(rows ?? []);
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-6">
+    <main className="mx-auto flex w-full max-w-[100rem] flex-1 flex-col gap-6 p-6">
       <header className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">DidIApply</h1>
@@ -53,6 +54,7 @@ export default async function DashboardPage({
         </div>
       </header>
 
+      <AutoRefresh />
       <DashboardShell initialJobs={jobs} initialSelectedId={selectedId ?? null} />
     </main>
   );
