@@ -34,7 +34,12 @@ export function ResetRequestForm() {
       </CardHeader>
       <CardContent>
         {state.message ? (
-          <Button variant="outline" className="w-full" render={<Link href="/login" />}>
+          <Button
+            variant="outline"
+            className="w-full"
+            nativeButton={false}
+            render={<Link href="/login" />}
+          >
             {t('reset.backToLogin')}
           </Button>
         ) : (
@@ -59,7 +64,7 @@ export function ResetRequestForm() {
             <Button type="submit" disabled={pending}>
               {pending ? t('reset.submitting') : t('reset.submit')}
             </Button>
-            <Button variant="ghost" render={<Link href="/login" />}>
+            <Button variant="ghost" nativeButton={false} render={<Link href="/login" />}>
               {t('reset.backToLogin')}
             </Button>
           </form>
