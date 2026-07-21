@@ -111,9 +111,15 @@ default is `now()`.
 - `npm run typecheck`, `npm run lint`, `npm run build` — pass
 - `npm run test:coverage` — **548 tests**, 98.97% statements (gate 85%)
 - Migration applied; `db:push --dry-run` reports the remote up to date
-- **The a11y e2e gate was not run locally** — a dev server was holding `:3000` and Playwright's
-  `reuseExistingServer` would have audited stale code. CI runs it clean, and `/preview` was updated in
-  step so the new form and badge are inside the gate's reach.
+- **a11y gate: 16/16 e2e green**, including a new test that audits the add-job form. Running it
+  exposed a gap in the claim this entry originally made: the gate reaches `/preview`'s *board*, so the
+  "not assessed" badge was covered, but the **form was not** — nothing clicked its trigger. The new
+  test opens the dialog, expands the optional disclosure, and audits **both** the pristine and the
+  **error** state, since `aria-describedby` / `aria-invalid` only exist after a failed submit and
+  auditing the clean form would miss exactly the wiring most likely to be wrong.
+- That test pins `NEXT_LOCALE=en`. The product is Polish-default, so the first version silently never
+  found its target — a test naming English copy against a Polish render fails as "element not found",
+  which looks like a broken selector rather than a locale assumption.
 
 ## Still open
 
