@@ -49,7 +49,7 @@ unspecced until their phase begins — a spec written months early is stale by t
 | 10 — Ghosting Detection | 🔵 Implemented (silence timer; migrations `0006_status_changed_at.sql` + `0007_status_changed_at_trigger.sql`) |
 | 11 — Manual Job Entry | 🔵 Implemented (`createJob` + `source` column; migration `0008_job_source.sql`) |
 | 12 — Account Recovery | 🔵 Implemented (callback route, enumeration-safe reset, guard exemption) |
-| 13 — Application Timeline & Notes | 🟢 Approved (Phase 17) |
+| 13 — Application Timeline & Notes | 🔵 Implemented (`job_events` + `job_notes`; migration `0009`) |
 | 14 — Time-based Analytics | 🟢 Approved (Phase 18) — depends on 13 |
 | 15 — Follow-up Reminders | 🟡 Draft — blocked on a vendor/domain decision |
 

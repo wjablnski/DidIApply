@@ -28,6 +28,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { GhostReasonText } from '@/features/ghostbuster/components/ghost-reason-text';
 import { GhostBadge } from './ghost-badge';
 import { SilencePanel } from './silence-panel';
+import { TimelinePanel } from './timeline-panel';
 import { useBoard, useSelectedJob } from './board-context';
 
 interface FormState {
@@ -192,6 +193,9 @@ function JobDetailForm({ job }: { job: Job }) {
         {/* The application's silence, above the posting's ghost score: two
             different ghosts (Spec 10 §3), and this one is actionable. */}
         <SilencePanel job={job} />
+
+        {/* What actually happened, and the user's own words about it (Spec 13). */}
+        <TimelinePanel job={job} />
 
         <div className="rounded-lg border p-3">
           <div className="mb-2 flex items-center justify-between">
