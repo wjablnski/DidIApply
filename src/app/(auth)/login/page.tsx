@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { Columns3Icon, GhostIcon, PuzzleIcon } from 'lucide-react';
 
@@ -28,10 +29,12 @@ export default async function LoginPage() {
   return (
     <main className="flex flex-1 flex-col">
       <div className="flex items-center justify-between gap-4 p-4">
-        <span className="flex items-center gap-2 text-sm font-semibold">
+        {/* The brand is the way back to the landing page — same affordance as
+            every other surface, so it must be a link, not decorative text. */}
+        <Link href="/" className="flex items-center gap-2 text-sm font-semibold">
           <Logomark />
           DidIApply
-        </span>
+        </Link>
         <div className="flex items-center gap-2">
           <LocaleToggle />
           <ModeToggle />

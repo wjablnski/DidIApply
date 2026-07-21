@@ -11,6 +11,26 @@ test.describe('auth', () => {
     await expect(page.getByRole('button', { name: 'Załóż konto' })).toBeVisible();
   });
 
+  test('the brand mark links back to the landing page', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByRole('link', { name: 'DidIApply' }).click();
+    await expect(page).toHaveURL('/');
+  });
+
+  test('validation is custom and localized, not the browser bubble', async ({ page }) => {
+    // Native constraint validation is worded and localized by the *browser*, so
+    // a Polish UI would pop an English "Please fill out this field". Submitting
+    // an invalid form must reach our Server Action and render Polish messages.
+    await page.goto('/login');
+    await page.getByLabel('E-mail').fill('nope');
+    await page.getByLabel('Hasło').fill('123');
+    await page.getByRole('button', { name: 'Zaloguj się' }).click();
+
+    await expect(page.getByText('Podaj prawidłowy adres e-mail.')).toBeVisible();
+    await expect(page.getByText('Hasło musi mieć co najmniej 6 znaków.')).toBeVisible();
+    await expect(page.getByLabel('E-mail')).toHaveAttribute('aria-invalid', 'true');
+  });
+
   test('unauthenticated visit to the app redirects to login', async ({ page }) => {
     await page.goto('/dashboard');
     await expect(page).toHaveURL(/\/login/);

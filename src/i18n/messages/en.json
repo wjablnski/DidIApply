@@ -19,7 +19,15 @@
     "createAccount": "Create account",
     "pleaseWait": "Please wait…",
     "invalidCredentials": "Enter a valid email and a password of at least 6 characters.",
-    "signupCheckEmail": "Account created. Check your email to confirm, then sign in."
+    "signupCheckEmail": "Account created. Check your email to confirm, then sign in.",
+    "emailInvalid": "Enter a valid email address.",
+    "passwordTooShort": "Password must be at least 6 characters.",
+    "errorInvalidCredentials": "Incorrect email or password.",
+    "errorEmailNotConfirmed": "Confirm your email address before signing in — check your inbox.",
+    "errorUserExists": "An account with this email already exists. Sign in instead.",
+    "errorWeakPassword": "That password is too weak. Use a longer or less predictable one.",
+    "errorRateLimited": "Too many attempts. Wait a moment and try again.",
+    "errorGeneric": "The request could not be completed. Please try again shortly."
   },
   "dashboard": {
     "signedInAs": "Signed in as {email}",

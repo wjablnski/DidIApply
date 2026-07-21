@@ -4,6 +4,7 @@ import { useActionState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { authenticate, type AuthActionState } from '@/features/auth/actions';
+import { MIN_PASSWORD_LENGTH } from '@/features/auth/schema';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -17,9 +18,21 @@ import { Label } from '@/components/ui/label';
 
 const initialState: AuthActionState = {};
 
+/** Inline, localized field error wired to its input via `aria-describedby`. */
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} className="text-sm text-destructive">
+      {message}
+    </p>
+  );
+}
+
 export function LoginForm() {
   const t = useTranslations('auth');
   const [state, formAction, pending] = useActionState(authenticate, initialState);
+  const emailError = state.fieldErrors?.email;
+  const passwordError = state.fieldErrors?.password;
 
   return (
     <Card className="w-full max-w-sm">
@@ -28,10 +41,27 @@ export function LoginForm() {
         <CardDescription>{t('welcomeDescription')}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={formAction} className="flex flex-col gap-4">
+        {/*
+          `noValidate` on purpose: the browser's native bubbles are styled by the
+          browser, worded by the browser, and localized to the *browser's*
+          language — so a Polish UI would pop an English "Please fill out this
+          field". Validation is the Server Action's job (one schema, one source
+          of truth, already translated); the constraint attributes stay on the
+          inputs so assistive tech still announces them.
+        */}
+        <form action={formAction} noValidate className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <Label htmlFor="email">{t('emailLabel')}</Label>
-            <Input id="email" name="email" type="email" autoComplete="email" required />
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              aria-invalid={emailError ? true : undefined}
+              aria-describedby={emailError ? 'email-error' : undefined}
+            />
+            <FieldError id="email-error" message={emailError} />
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="password">{t('passwordLabel')}</Label>
@@ -40,9 +70,12 @@ export function LoginForm() {
               name="password"
               type="password"
               autoComplete="current-password"
-              minLength={6}
+              minLength={MIN_PASSWORD_LENGTH}
               required
+              aria-invalid={passwordError ? true : undefined}
+              aria-describedby={passwordError ? 'password-error' : undefined}
             />
+            <FieldError id="password-error" message={passwordError} />
           </div>
 
           {state.error ? (

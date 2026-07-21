@@ -19,7 +19,15 @@
     "createAccount": "Załóż konto",
     "pleaseWait": "Proszę czekać…",
     "invalidCredentials": "Podaj prawidłowy adres e-mail oraz hasło o długości co najmniej 6 znaków.",
-    "signupCheckEmail": "Konto utworzone. Sprawdź swoją skrzynkę e-mail, aby je potwierdzić, a następnie zaloguj się."
+    "signupCheckEmail": "Konto utworzone. Sprawdź swoją skrzynkę e-mail, aby je potwierdzić, a następnie zaloguj się.",
+    "emailInvalid": "Podaj prawidłowy adres e-mail.",
+    "passwordTooShort": "Hasło musi mieć co najmniej 6 znaków.",
+    "errorInvalidCredentials": "Nieprawidłowy e-mail lub hasło.",
+    "errorEmailNotConfirmed": "Potwierdź swój adres e-mail, zanim się zalogujesz. Sprawdź skrzynkę.",
+    "errorUserExists": "Konto z tym adresem e-mail już istnieje. Zaloguj się zamiast zakładać nowe.",
+    "errorWeakPassword": "To hasło jest zbyt słabe. Użyj dłuższego lub mniej oczywistego.",
+    "errorRateLimited": "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.",
+    "errorGeneric": "Nie udało się zrealizować żądania. Spróbuj ponownie za chwilę."
   },
   "dashboard": {
     "signedInAs": "Zalogowano jako {email}",
