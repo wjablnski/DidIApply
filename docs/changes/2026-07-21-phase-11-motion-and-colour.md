@@ -1,4 +1,4 @@
-# 2026-07-21 — Phase 11: motion + colour across the app, `/preview` removed
+# 2026-07-21 — Phase 11: motion + colour across the app
 
 **Specs:** [08 §5a — Motion](../specs/08-landing-page.md#5a-motion-phase-11) (new section),
 [07 §2.7 — Motion tokens](../specs/07-design-system.md), [05 §6 — a11y gate](../specs/05-testing-strategy.md)
@@ -66,10 +66,31 @@ content-visibility bug that looks like working code.
 - **A count-up on the mock's ghost score.** It animates a fabricated number, so it explains nothing —
   it failed the rule at the top of the section it was written under. Removing it also removed a
   setState-in-effect and a hydration hazard.
-- **The `/preview` route**, as requested, along with `mock-jobs.ts`, the `ENABLE_PREVIEW` flag in
-  `playwright.config.ts`, and the `preview` escape hatch inside `DashboardShell` — three `if
-  (preview)` branches that skipped the Server Actions now gone from the mutation paths.
+- **The ghost badge's tooltip.** On a Kanban card the badge sits inside a drag handle, so the tooltip
+  fired mid-drag and covered the very columns the user was aiming at. The badge keeps the band, the
+  score and its `aria-label`; the reasons and the explanation of what the number means moved into the
+  **job detail dialog**, where the reasons already were and where someone who wants the detail is
+  already headed. `job.ghostScoreLabel` was dropped with it — it restated the badge.
 - **The B2B tag** on the hero mock's first card, so lane content no longer shifts during the drag.
+
+### The board's drag now moves space, not just a highlight
+
+Picking a card up removes it from its source column, so the cards below close the gap; the column
+under the pointer opens a card-sized dashed slot. Previously a ring appeared around the target
+column — that answered *where* the drop would land, but not what the board would look like
+afterwards, which is the question being asked. The list animates with framer's `layout`.
+
+Two HTML5 drag mechanics had to be handled for this to work at all:
+
+- The `dragstart` handler defers its state update by one frame. Removing the drag source
+  synchronously inside `dragstart` aborts the drag before the browser takes its drag image.
+- `dragleave` also fires when the pointer crosses onto a child element, so events whose
+  `relatedTarget` is still inside the column are ignored — otherwise the slot flickers shut over
+  every card the pointer passes.
+
+Both are symptoms of the underlying API, which is why **Phase 12 is recorded** for a real DnD
+library: keyboard dragging (the a11y gap open since Phase 4), dropping *between* cards, and touch
+support are all things HTML5 DnD cannot give us.
 
 ### Two i18n bugs found on the way
 
@@ -94,13 +115,22 @@ without them any component wrapping content in `<Reveal>` throws on mount. The s
 already intersecting, so tests assert against revealed content rather than an animation that never
 ran.
 
-## Cost of removing `/preview` — read this
+## `/preview`: removed, then restored deliberately
 
-`/preview` was not only a playground: it was how the **a11y gate reached the board, job cards, the
-detail dialog and analytics**, since `/dashboard` needs a Supabase session CI does not have. With it
-gone, the axe gate covers landing and login only. **Contrast and labelling regressions on the board
-are no longer caught automatically.** Recorded as a known gap in Spec 05 §6; closing it means either a
-test-only route again or a seeded CI user.
+It was deleted first, on request. That turned out to cost more than it saved: `/preview` was not a
+playground but the **a11y gate's only path to the board, job cards, the detail dialog and analytics**,
+since `/dashboard` needs a Supabase session CI does not have. Without it the axe gate covered landing
+and login only, and contrast or labelling regressions on the board would have gone uncaught.
+
+It is back, with its access story unchanged and now written down: `notFound()` unless
+`ENABLE_PREVIEW=1`, a **server-only** variable set solely by `playwright.config.ts`. It is a 404 for
+every user in every other build, and being server-only the flag cannot leak into a client bundle or a
+deployed build's static output.
+
+**It is test infrastructure, not a demo, so it has to be kept in step with the UI.** A board change
+that is not mirrored in the preview page and its mock data leaves the suite passing against a page the
+product no longer resembles. Spec 05 §6 now states this as part of the board's definition of done:
+new card fields, new columns and new panels land in `src/app/preview/` in the **same PR**.
 
 ## Verified
 

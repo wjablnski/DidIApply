@@ -16,11 +16,13 @@ import { expect, test, type Page } from '@playwright/test';
  * under it therefore proves both that the page is accessible *and* that the
  * reduced-motion path leaves nothing stuck at `opacity: 0`.
  *
- * **Coverage note:** the board, job cards and analytics are no longer audited
- * here. They used to be reachable through `/preview`, a mock-data route exposed
- * to the test server only; that route has been removed, and `/dashboard` needs a
- * real Supabase session that CI does not have. Contrast regressions on the board
- * are consequently *not* caught automatically — see Spec 05 §6.
+ * The real `/dashboard` needs a Supabase session and is unreachable here, so the
+ * board, cards, dialog and analytics are audited through `/preview` — the same
+ * components over mock data, exposed to the test server by the **server-only**
+ * `ENABLE_PREVIEW=1` and a 404 everywhere else (see `src/app/preview/page.tsx`).
+ * That route is therefore **test infrastructure, not a demo**: when the board's
+ * UI changes, its mock data and layout must be updated in step, or this gate goes
+ * on passing against a page the product no longer resembles.
  */
 
 /** WCAG 2.1 A + AA — the level the project commits to (Spec 04 §8). */
@@ -47,6 +49,7 @@ function summarize(violations: Awaited<ReturnType<typeof analyze>>['violations']
 const SURFACES = [
   { name: 'landing', path: '/', ready: 'heading' },
   { name: 'login', path: '/login', ready: 'form' },
+  { name: 'board + analytics (preview)', path: '/preview', ready: 'board' },
 ] as const;
 
 const THEMES = ['light', 'dark'] as const;
@@ -61,6 +64,8 @@ for (const surface of SURFACES) {
       // Wait for real content: auditing a skeleton passes trivially.
       if (surface.ready === 'form') {
         await expect(page.getByLabel('E-mail')).toBeVisible();
+      } else if (surface.ready === 'board') {
+        await expect(page.getByText('preview · mock data')).toBeVisible();
       } else {
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       }
@@ -71,6 +76,23 @@ for (const surface of SURFACES) {
     });
   }
 }
+
+test('the job detail dialog is accessible once opened', async ({ browser }) => {
+  // Dialogs are a classic a11y gap (focus trap, labelling) and only exist after
+  // an interaction, so the static page audits above can never reach this.
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/preview');
+  await page
+    .getByRole('button', { name: /Senior|Frontend|Developer/ })
+    .first()
+    .click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+
+  const results = await analyze(page);
+  expect(summarize(results.violations)).toEqual([]);
+  await context.close();
+});
 
 /**
  * Reduced motion must leave the page fully readable, including the sections that

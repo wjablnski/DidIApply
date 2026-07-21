@@ -191,12 +191,11 @@ function JobDetailForm({ job }: { job: Job }) {
         <div className="rounded-lg border p-3">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-sm font-medium">{td('ghostbusterTitle')}</span>
-            <GhostBadge
-              score={job.ghost_score}
-              band={ghostBand(job.ghost_score)}
-              reasons={job.ghost_reasons}
-            />
+            <GhostBadge score={job.ghost_score} band={ghostBand(job.ghost_score)} />
           </div>
+          {/* The badge is a bare figure everywhere else in the app; this is the
+              one place that says what it counts and which way is bad. */}
+          <p className="mb-2 text-xs text-muted-foreground">{tJob('ghostScoreExplainer')}</p>
           {job.ghost_reasons.length === 0 ? (
             <p className="text-xs text-muted-foreground">{td('reasonsEmpty')}</p>
           ) : (

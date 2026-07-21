@@ -55,13 +55,11 @@ export interface DragStep {
 
 /** The beats of a single drag, in ms from the moment it starts. */
 const BEAT = {
-  cursorIn: 150,
-  grab: 650,
-  travel: 900,
-  release: 1800,
-  cursorOut: 2300,
-  /** When the next drag in the script begins. */
-  next: 2900,
+  grab: 550,
+  travel: 800,
+  release: 1700,
+  /** When the next drag begins. The gap before its `grab` is the reach-over. */
+  next: 2300,
 } as const;
 
 const TONE_CLASS: Record<MockCardData['tone'], string> = {
@@ -73,24 +71,25 @@ const TONE_CLASS: Record<MockCardData['tone'], string> = {
 /**
  * A pointer arrow, outlined in the surface colour so it reads on either theme.
  *
- * It renders **inside the card it is dragging**, which is the whole trick: the
- * card's FLIP transform carries the cursor with it, so the two can never drift
- * apart or arrive at different times. Positioning it over the lane instead — the
- * first attempt — left it offset from the card and made the card look
- * self-propelled rather than dragged.
+ * Two things make the sequence read as a hand rather than a slideshow:
+ *
+ * 1. It renders **inside the card it is dragging**, so the card's FLIP transform
+ *    carries it along and the two can never drift apart or arrive at different
+ *    times. Positioning it over the lane instead — the first attempt — left it
+ *    visibly offset and made the card look self-propelled.
+ * 2. It is **never unmounted**. Only one card renders it at a time, but the
+ *    shared `layoutId` means moving it to the next card is a layout transition
+ *    rather than a disappearance: the pointer glides from the card it just
+ *    dropped to the one it is about to pick up. Fading it out between drags —
+ *    the previous version — broke the illusion every 2.3 seconds.
  */
-function Cursor({ shown, grabbing }: { shown: boolean; grabbing: boolean }) {
+function Cursor({ grabbing }: { grabbing: boolean }) {
   return (
     <motion.div
+      layoutId="mock-cursor"
       className="pointer-events-none absolute top-1/2 left-[42%] z-30"
-      initial={false}
-      animate={{
-        opacity: shown ? 1 : 0,
-        // Reaches in from below-right, then presses down onto the card.
-        x: shown ? 0 : 14,
-        y: shown ? 0 : 14,
-        scale: grabbing ? 0.9 : 1,
-      }}
+      initial={{ opacity: 0, scale: 0.7 }}
+      animate={{ opacity: 1, scale: grabbing ? 0.9 : 1 }}
       transition={{ duration: DURATION.feedback * 2, ease: EASE_OUT }}
     >
       <svg viewBox="0 0 24 24" className="size-5 drop-shadow-md" aria-hidden>
@@ -157,9 +156,8 @@ export function BoardMockAnimated({
   const reduced = useReducedMotion();
   /** Lanes moved from home, per card id. Absent = still at home. */
   const [offsets, setOffsets] = useState<Record<string, number>>({});
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(script[0]?.cardId ?? null);
   const [grabbing, setGrabbing] = useState(false);
-  const [cursorShown, setCursorShown] = useState(false);
 
   useEffect(() => {
     if (reduced || script.length === 0) return;
@@ -170,10 +168,6 @@ export function BoardMockAnimated({
     const runStep = (i: number) => {
       const { cardId, direction } = script[i];
       timers = [
-        setTimeout(() => {
-          setActiveId(cardId);
-          setCursorShown(true);
-        }, BEAT.cursorIn),
         setTimeout(() => setGrabbing(true), BEAT.grab),
         setTimeout(
           () =>
@@ -184,8 +178,13 @@ export function BoardMockAnimated({
           BEAT.travel,
         ),
         setTimeout(() => setGrabbing(false), BEAT.release),
-        setTimeout(() => setCursorShown(false), BEAT.cursorOut),
-        setTimeout(() => runStep((i + 1) % script.length), BEAT.next),
+        setTimeout(() => {
+          // Hand the pointer to the next card *before* that drag's beats start;
+          // the gap up to `grab` is what you see as the reach-over.
+          const next = (i + 1) % script.length;
+          setActiveId(script[next].cardId);
+          runStep(next);
+        }, BEAT.next),
       ];
     };
 
@@ -255,7 +254,7 @@ export function BoardMockAnimated({
                     style={{ zIndex: held ? 20 : 1 }}
                   >
                     <MockCard card={card} held={held} />
-                    {active && <Cursor shown={cursorShown} grabbing={grabbing} />}
+                    {active && <Cursor grabbing={grabbing} />}
                   </motion.div>
                 );
               })}

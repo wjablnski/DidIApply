@@ -128,7 +128,6 @@
       "deleteError": "Nie udało się usunąć oferty.",
       "seniorityLabel": "Poziom"
     },
-    "ghostScoreLabel": "Ryzyko ghostingu: {score}/100",
     "ghostScoreExplainer": "0 = brak sygnałów ostrzegawczych, 100 = bardzo prawdopodobne ogłoszenie-duch."
   },
   "analytics": {

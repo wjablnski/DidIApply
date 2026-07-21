@@ -128,7 +128,6 @@
       "deleteError": "Couldn't delete the job.",
       "seniorityLabel": "Seniority"
     },
-    "ghostScoreLabel": "Ghosting risk: {score}/100",
     "ghostScoreExplainer": "0 = no warning signals, 100 = very likely a ghost posting."
   },
   "analytics": {

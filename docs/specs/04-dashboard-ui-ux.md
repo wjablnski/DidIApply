@@ -69,6 +69,21 @@ In board order: **Saved · Applied · Interviewing · Offer · Rejected · Ghost
   components. The view reads selectors; it never owns board mutation logic.
 - **Optimistic update:** move the card immediately in the store, then call the `updateJobStatus`
   **Server Action**. On failure, roll back and show an error **`toast`**.
+- **The drag moves real space (Phase 11).** Picking a card up removes it from its source column so
+  the cards below close the gap, and the column under the pointer opens a card-sized dashed slot. A
+  ring around the target only said *where* the drop would land; the gap shows what the board will
+  look like afterwards, which is the question the user is actually asking. The list animates with
+  framer-motion's `layout`, so cards slide instead of jumping.
+- Two mechanics worth knowing before touching this code:
+  - The `dragstart` handler defers its state update by a frame (`requestAnimationFrame`). Removing
+    the drag source synchronously inside `dragstart` aborts the drag before the browser takes its
+    drag image.
+  - `dragleave` fires when the pointer crosses onto a *child*, so the handler ignores events whose
+    `relatedTarget` is still inside the column. Without that check the slot flickers shut over every
+    card the pointer passes.
+- **Still HTML5 drag-and-drop, and still no keyboard path.** The ⋮ menu remains the accessible way to
+  move a card (§8). Closing that properly means a real DnD library with a keyboard sensor — scoped as
+  Phase 12 rather than smuggled in here.
 
 ---
 

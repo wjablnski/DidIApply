@@ -20,8 +20,23 @@ import {
 import { GhostBadge } from './ghost-badge';
 import { useBoard } from './board-context';
 
-/** A single job card on the board (Spec 04 §3.3). Draggable + click/Enter to open details. */
-export function JobCard({ job }: { job: Job }) {
+/**
+ * A single job card on the board (Spec 04 §3.3). Draggable + click to open
+ * details.
+ *
+ * The drag callbacks are the column's, not the card's: picking a card up changes
+ * how *both* columns lay out (see `board-column.tsx`), so the state that drives
+ * it lives on the board.
+ */
+export function JobCard({
+  job,
+  onDragStart,
+  onDragEnd,
+}: {
+  job: Job;
+  onDragStart?: () => void;
+  onDragEnd?: () => void;
+}) {
   const { openDetail, move, remove } = useBoard();
   const locale = useLocale();
   const tCard = useTranslations('board.card');
@@ -54,7 +69,15 @@ export function JobCard({ job }: { job: Job }) {
     */
     <Card
       draggable
-      onDragStart={(e) => e.dataTransfer.setData('text/plain', job.id)}
+      onDragStart={(e) => {
+        e.dataTransfer.setData('text/plain', job.id);
+        e.dataTransfer.effectAllowed = 'move';
+        // Deferred by a frame on purpose: the callback pulls this card out of its
+        // column, and removing the drag source synchronously inside `dragstart`
+        // aborts the drag before the browser has taken its drag image.
+        requestAnimationFrame(() => onDragStart?.());
+      }}
+      onDragEnd={() => onDragEnd?.()}
       onClick={() => openDetail(job.id)}
       className="cursor-grab gap-2 p-3 active:cursor-grabbing"
     >
@@ -120,7 +143,7 @@ export function JobCard({ job }: { job: Job }) {
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-wrap items-center gap-1.5 p-0">
-        <GhostBadge score={job.ghost_score} band={ghostBand(job.ghost_score)} reasons={job.ghost_reasons} />
+        <GhostBadge score={job.ghost_score} band={ghostBand(job.ghost_score)} />
         {job.seniority ? <Badge variant="outline">{tSeniority(job.seniority)}</Badge> : null}
         {job.work_mode ? <Badge variant="outline">{tWork(job.work_mode)}</Badge> : null}
         {job.contract_type ? <Badge variant="outline">{tContract(job.contract_type)}</Badge> : null}

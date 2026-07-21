@@ -33,6 +33,10 @@ export default defineConfig({
         process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://dummy.supabase.co',
       NEXT_PUBLIC_SUPABASE_ANON_KEY:
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'dummy-anon-key',
+      // Exposes /preview (mock board, no auth/backend) so the a11y suite can
+      // audit the board, cards, dialog and analytics — the real dashboard needs
+      // a session and is unreachable here. 404s in every other build.
+      ENABLE_PREVIEW: '1',
     },
   },
 });
