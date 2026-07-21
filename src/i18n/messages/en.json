@@ -62,6 +62,13 @@
       "internship": "Internship",
       "temporary": "Temporary"
     },
+    "seniority": {
+      "intern": "Intern",
+      "junior": "Junior",
+      "mid": "Mid",
+      "senior": "Senior",
+      "lead": "Lead/Expert"
+    },
     "ghostBand": {
       "clear": "Clear",
       "caution": "Caution",
@@ -99,7 +106,8 @@
       "saveError": "Couldn't save changes.",
       "delete": "Delete",
       "deleted": "Job deleted.",
-      "deleteError": "Couldn't delete the job."
+      "deleteError": "Couldn't delete the job.",
+      "seniorityLabel": "Seniority"
     }
   },
   "analytics": {

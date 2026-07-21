@@ -80,4 +80,29 @@ describe('pracujPlAdapter', () => {
     `);
     expect(pracujPlAdapter(d).contract_type).toBe('full_time');
   });
+
+  it('reads seniority and work mode from the benefit list (live labels)', () => {
+    const d = doc(`
+      <h1 data-test="text-positionName">Senior DevOps Engineer</h1>
+      <ul>
+        <li data-test="sections-benefit-contracts"><svg></svg>B2B contract</li>
+        <li data-test="sections-benefit-work-schedule"><svg></svg>full-time</li>
+        <li data-test="sections-benefit-employment-type-name"><svg></svg>senior specialist (Senior)</li>
+        <li data-test="sections-benefit-work-modes-home-office"><svg></svg>home office work</li>
+      </ul>
+    `);
+    expect(pracujPlAdapter(d)).toMatchObject({
+      contract_type: 'contract',
+      seniority: 'senior',
+      work_mode: 'remote',
+    });
+  });
+
+  it('falls back to the work schedule for contract type when no contract item exists', () => {
+    const d = doc(`
+      <h1 data-test="text-positionName">X</h1>
+      <ul><li data-test="sections-benefit-work-schedule">pełny etat</li></ul>
+    `);
+    expect(pracujPlAdapter(d).contract_type).toBe('full_time');
+  });
 });

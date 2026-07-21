@@ -4,9 +4,12 @@ import {
   blockText,
   contractTypeFromText,
   firstBlockText,
+  firstChipText,
   firstText,
   parseSalaryText,
   sectionAfterHeading,
+  seniorityFromText,
+  workModeFromText,
 } from './dom';
 
 function doc(html: string): Document {
@@ -130,6 +133,44 @@ describe('parseSalaryText', () => {
     expect(contractTypeFromText('pełny etat')).toBe('full_time');
     expect(contractTypeFromText('negotiable')).toBeNull();
     expect(contractTypeFromText(null)).toBeNull();
+  });
+
+  it('maps seniority labels in both languages, most-senior rules first', () => {
+    expect(seniorityFromText('Senior')).toBe('senior');
+    expect(seniorityFromText('starszy specjalista (Senior)')).toBe('senior');
+    expect(seniorityFromText('senior specialist (Senior)')).toBe('senior');
+    expect(seniorityFromText('młodszy specjalista')).toBe('junior');
+    expect(seniorityFromText('specjalista (Mid / Regular)')).toBe('mid');
+    expect(seniorityFromText('C-level')).toBe('lead');
+    expect(seniorityFromText('kierownik / koordynator')).toBe('lead');
+    expect(seniorityFromText('praktykant / stażysta')).toBe('intern');
+    expect(seniorityFromText('Mid-Senior level')).toBe('senior');
+    expect(seniorityFromText('Entry level')).toBe('junior');
+    expect(seniorityFromText('Data Engineer')).toBeNull();
+    expect(seniorityFromText(null)).toBeNull();
+  });
+
+  it('maps work-mode labels, mixed onsite/remote reading as hybrid', () => {
+    expect(workModeFromText('Fully remote')).toBe('remote');
+    expect(workModeFromText('praca zdalna')).toBe('remote');
+    expect(workModeFromText('home office work')).toBe('remote');
+    expect(workModeFromText('Hybrydowa')).toBe('hybrid');
+    expect(workModeFromText('3 onsite / 2 remote')).toBe('hybrid');
+    expect(workModeFromText('praca stacjonarna')).toBe('on_site');
+    expect(workModeFromText('In-office')).toBe('on_site');
+    expect(workModeFromText('elastyczne godziny')).toBeNull();
+    expect(workModeFromText(null)).toBeNull();
+  });
+
+  it('firstChipText matches only whole-text leaf elements', () => {
+    const d = doc(`
+      <a href="/x"><h2><svg></svg>B2Bnetwork</h2></a>
+      <p>We offer B2B or permanent contracts.</p>
+      <div class="mui-hashed">B2B</div>
+    `);
+    expect(firstChipText(d, /^b2b$/i)).toBe('B2B');
+    // no leaf equals exactly "permanent" — the sentence must not qualify
+    expect(firstChipText(d, /^permanent$/i)).toBeNull();
   });
 
   it('ignores digits embedded in words like B2B', () => {

@@ -25,6 +25,15 @@ export const CONTRACT_TYPES = [
 export const ContractType = z.enum(CONTRACT_TYPES);
 export type ContractType = z.infer<typeof ContractType>;
 
+/**
+ * Experience level, normalized across boards: justjoin's Intern…C-level,
+ * pracuj.pl's praktykant…dyrektor, LinkedIn's Internship…Executive.
+ * `lead` absorbs everything above senior (expert/manager/director/C-level).
+ */
+export const SENIORITIES = ['intern', 'junior', 'mid', 'senior', 'lead'] as const;
+export const Seniority = z.enum(SENIORITIES);
+export type Seniority = z.infer<typeof Seniority>;
+
 /** Kanban columns, in board order. */
 export const JOB_STATUSES = [
   'saved',
@@ -76,6 +85,8 @@ export const Job = z
     currency: z.string().length(3).nullable(),
     work_mode: WorkMode.nullable(),
     contract_type: ContractType.nullable(),
+    /** Defaulted so rows persisted before migration 0003 still parse. */
+    seniority: Seniority.nullable().default(null),
     description: z.string().nullable(),
     status: JobStatus,
     url: z.url().nullable(),

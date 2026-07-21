@@ -31,6 +31,7 @@ function draft(overrides: Partial<ExtractedJobDraft> = {}): ExtractedJobDraft {
     currency: 'USD',
     work_mode: 'remote',
     contract_type: 'full_time',
+    seniority: null,
     description: CLEAN_DESC,
     url: null,
     postedAt: null,

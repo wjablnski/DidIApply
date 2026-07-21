@@ -5,7 +5,15 @@
  */
 
 import type { ExtractedJobDraft } from '@/types/parse-job';
-import { blockText, contractTypeFromText, firstBlockText, firstText, parseSalaryText } from '../dom';
+import {
+  blockText,
+  contractTypeFromText,
+  firstBlockText,
+  firstText,
+  parseSalaryText,
+  seniorityFromText,
+  workModeFromText,
+} from '../dom';
 
 /**
  * Live pracuj.pl has no single description container — the posting body is a
@@ -57,13 +65,26 @@ export function pracujPlAdapter(doc: Document): Partial<ExtractedJobDraft> {
   if (salary.salary_max !== null) draft.salary_max = salary.salary_max;
   if (salary.currency !== null) draft.currency = salary.currency;
 
+  // Employment facts live in the benefit list ("B2B contract", "full-time",
+  // "home office work", "senior specialist (Senior)") and the salary line.
   const contractType = contractTypeFromText(
     firstText(doc, [
       '[data-test="text-contractTypeName"]',
       '[data-test="sections-benefit-contracts"]',
+      '[data-test="sections-benefit-work-schedule"]',
     ]),
   );
   if (contractType) draft.contract_type = contractType;
+
+  const seniority = seniorityFromText(
+    firstText(doc, ['[data-test="sections-benefit-employment-type-name"]']),
+  );
+  if (seniority) draft.seniority = seniority;
+
+  const workMode = workModeFromText(
+    firstText(doc, ['[data-test="sections-benefit-work-modes-home-office"]']),
+  );
+  if (workMode) draft.work_mode = workMode;
 
   return draft;
 }

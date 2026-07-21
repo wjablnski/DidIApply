@@ -77,6 +77,7 @@ function JobDetailForm({ job }: { job: Job }) {
   const tStatus = useTranslations('board.status');
   const tWork = useTranslations('job.workMode');
   const tContract = useTranslations('job.contractType');
+  const tSeniority = useTranslations('job.seniority');
   const tJob = useTranslations('job');
   const [form, setForm] = useState<FormState>(() => toForm(job));
   const [pending, startTransition] = useTransition();
@@ -135,6 +136,10 @@ function JobDetailForm({ job }: { job: Job }) {
           <ReadOnlyField
             label={td('contractTypeLabel')}
             value={job.contract_type ? tContract(job.contract_type) : td('unset')}
+          />
+          <ReadOnlyField
+            label={td('seniorityLabel')}
+            value={job.seniority ? tSeniority(job.seniority) : td('unset')}
           />
           <ReadOnlyField label={td('appliedAtLabel')} value={appliedAt} />
         </div>

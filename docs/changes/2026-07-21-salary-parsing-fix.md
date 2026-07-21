@@ -48,6 +48,32 @@ contracts on the board.
   civil-law umowa zlecenie/o dzieło map to `temporary` so that label stays truthful; umowa o pracę
   → `full_time`.
 
+## Round 3 — employment facts on every board (user-requested)
+
+justjoin.it and LinkedIn (and pracuj.pl) now also extract **contract type, seniority and work
+mode**; seniority is a **new model field** (`seniority` enum `intern|junior|mid|senior|lead`,
+migration `0003_seniority.sql`, applied to the remote DB — local=remote=0003).
+
+- **Shared mappers** (`dom.ts`): `seniorityFromText` / `workModeFromText` (pl/en; "starszy
+  specjalista" resolves before the bare "specjalista"→mid rule; "3 onsite / 2 remote" → hybrid;
+  "home office" no longer double-counts as office) + `firstChipText` — first *leaf* element whose
+  whole text matches, the only stable anchor for justjoin's hash-classed MUI chips ("B2Bnetwork"
+  the company can never satisfy the `^B2B$` chip).
+- **justjoin.it:** chips → contract (B2B/Permanent/Mandate…), seniority (Intern…C-level), work mode
+  (Fully remote/Hybrid/Office/"3 onsite / 2 remote"). Note: justjoin's JSON-LD `employmentType` is
+  unreliable (a B2B posting shipped `FULL_TIME`, another `OTHER`) — where JSON-LD yields null the
+  chip fills in.
+- **LinkedIn:** top-card scan scoped to the title's own card (min-text 60 so a results list stops
+  at the open card, not the whole list); seniority only from the posting's **own title** or the
+  explicit level-pill vocabulary (Internship/Entry/Associate/Mid-Senior/Director) — a sibling
+  card's "Junior …" title can't mislabel the open posting.
+- **pracuj.pl:** benefit-list items (`sections-benefit-employment-type-name`, `…work-modes-home-office`,
+  `…work-schedule` as contract fallback).
+- **UI:** seniority badge on the job card + read-only "Poziom/Seniority" row in the detail dialog;
+  `job.seniority.*` labels in both catalogs.
+- Zod: `seniority` defaulted to null on `Job`/draft/payload so pre-0003 rows and old extension
+  bundles still validate.
+
 ## Verification
 
 `npm run typecheck` ✅ · `npm run test:coverage` ✅ (98.84% statements) · `npm run build:ext` ✅ ·

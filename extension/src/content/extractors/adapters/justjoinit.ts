@@ -8,10 +8,27 @@
  */
 
 import type { ExtractedJobDraft } from '@/types/parse-job';
-import { firstBlockText, firstText, parseSalaryText, sectionAfterHeading } from '../dom';
+import {
+  contractTypeFromText,
+  firstBlockText,
+  firstChipText,
+  firstText,
+  parseSalaryText,
+  sectionAfterHeading,
+  seniorityFromText,
+  workModeFromText,
+} from '../dom';
 
 /** "Job description" / "Opis oferty|stanowiska|pracy" section heading. */
 const DESCRIPTION_HEADING = /^\s*(job description|opis(\s+(oferty|stanowiska|pracy))?)\s*$/i;
+
+// The top-card employment facts are leaf MUI boxes with build-hashed classes;
+// their exact text is the only stable anchor (see `firstChipText`). Full-string
+// anchoring keeps "B2Bnetwork" (a company name) from matching the B2B chip.
+const CONTRACT_CHIP = /^(b2b(\s+contract)?|kontrakt b2b|permanent|mandate(\s+contract)?|internship|umowa o prac[ęe])$/i;
+const SENIORITY_CHIP = /^(intern|junior|mid|senior|c-level|expert)$/i;
+const WORK_MODE_CHIP =
+  /^(fully remote|remote|hybrid|office|in-office|on-?site|praca zdalna|hybrydowa|stacjonarna|\d+\s*onsite\s*\/\s*\d+\s*remote)$/i;
 
 export function justJoinItAdapter(doc: Document): Partial<ExtractedJobDraft> {
   const draft: Partial<ExtractedJobDraft> = {};
@@ -38,6 +55,15 @@ export function justJoinItAdapter(doc: Document): Partial<ExtractedJobDraft> {
   if (salary.salary_min !== null) draft.salary_min = salary.salary_min;
   if (salary.salary_max !== null) draft.salary_max = salary.salary_max;
   if (salary.currency !== null) draft.currency = salary.currency;
+
+  const contractType = contractTypeFromText(firstChipText(doc, CONTRACT_CHIP));
+  if (contractType) draft.contract_type = contractType;
+
+  const seniority = seniorityFromText(firstChipText(doc, SENIORITY_CHIP));
+  if (seniority) draft.seniority = seniority;
+
+  const workMode = workModeFromText(firstChipText(doc, WORK_MODE_CHIP));
+  if (workMode) draft.work_mode = workMode;
 
   return draft;
 }

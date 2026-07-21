@@ -46,6 +46,33 @@ describe('justJoinItAdapter', () => {
     });
   });
 
+  it('reads employment chips: contract, seniority and work mode', () => {
+    // Live top card: leaf MUI boxes with hashed classes; "B2Bnetwork" (company)
+    // must not satisfy the B2B chip, and mixed onsite/remote reads as hybrid.
+    const d = doc(`
+      <h1>Data Engineer</h1>
+      <a href="/job-offers/all-locations?companies=B2Bnetwork"><h2>B2Bnetwork</h2></a>
+      <div class="mui-a">B2B</div>
+      <div class="mui-b">Mid</div>
+      <div class="mui-c">3 onsite / 2 remote</div>
+    `);
+    expect(justJoinItAdapter(d)).toMatchObject({
+      company: 'B2Bnetwork',
+      contract_type: 'contract',
+      seniority: 'mid',
+      work_mode: 'hybrid',
+    });
+  });
+
+  it('maps a Permanent chip to full_time', () => {
+    const d = doc('<h1>X</h1><div>Permanent</div><div>Senior</div><div>Remote</div>');
+    expect(justJoinItAdapter(d)).toMatchObject({
+      contract_type: 'full_time',
+      seniority: 'senior',
+      work_mode: 'remote',
+    });
+  });
+
   it('matches the Polish description heading too', () => {
     const d = doc(`
       <h1>Tytuł</h1>

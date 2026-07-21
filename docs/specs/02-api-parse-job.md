@@ -176,6 +176,13 @@ export const ParseJobResponse = z.object({
 - Each adapter is a **pure function** unit-tested against **saved HTML fixtures** (Spec 05, 85% gate).
   Adapters are the only site-coupled code; when a board changes its markup, only its adapter (and its
   fixture) changes — the pipeline and contract stay put.
+- **Adapters extract employment facts, not just identity.** Each adapter also maps **contract type**
+  (`contract` ≡ B2B), **seniority** (Spec 01, migration 0003) and **work mode** via the shared pl/en
+  text mappers in `extractors/dom.ts` — justjoin.it from its top-card chips (leaf elements matched by
+  whole text; its JSON-LD `employmentType` is unreliable — a B2B posting shipped `FULL_TIME`),
+  LinkedIn from the open card's own text + explicit level pills (never from sibling result cards;
+  seniority may also come from the posting's own title), pracuj.pl from the benefit list
+  (`sections-benefit-*`).
 
 ### 5.3 Completeness score
 - Deterministic: a weighted fraction of the core field set that got filled (`title`/`company`

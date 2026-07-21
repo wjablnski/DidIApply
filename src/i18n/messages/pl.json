@@ -62,6 +62,13 @@
       "internship": "Staż",
       "temporary": "Tymczasowa"
     },
+    "seniority": {
+      "intern": "Praktykant",
+      "junior": "Junior",
+      "mid": "Mid",
+      "senior": "Senior",
+      "lead": "Lead/Ekspert"
+    },
     "ghostBand": {
       "clear": "Bezpieczna",
       "caution": "Ostrożnie",
@@ -99,7 +106,8 @@
       "saveError": "Nie udało się zapisać zmian.",
       "delete": "Usuń",
       "deleted": "Oferta usunięta.",
-      "deleteError": "Nie udało się usunąć oferty."
+      "deleteError": "Nie udało się usunąć oferty.",
+      "seniorityLabel": "Poziom"
     }
   },
   "analytics": {
