@@ -49,13 +49,22 @@ permanently, and there is no support path to let them back in.
 
 ## Tier 2 — turn a database into an insight
 
-| # | Item | Notes |
-| --- | --- | --- |
-| 2.1 | **Time-based analytics** | [`stats.ts`](../src/features/analytics/stats.ts) is entirely point-in-time — it counts, it never measures elapsed time. Not one metric reads `applied_at`. Unlocks: response rate, median time-to-first-response, applications per week, response rate sliced by work mode / seniority / board. Depends on 1.1 landing the timestamp discipline. |
-| 2.2 | **Notes + per-job timeline** | No `notes` column exists in any migration. A recruiter calls, an interview is set for Thursday — nowhere to record it. Status changes are already events the app throws away; persisting them gives a free activity log. |
-| 2.3 | **Follow-up reminders** | Nothing in the app ever contacts the user. A tracker you must remember to open is a spreadsheet with rounded corners. Needs an email transport and a scheduled job; depends on 1.1 (what to nudge about) and 2.2 (where to record the nudge). |
+**Order corrected after Tier 1 shipped**, as the working note at the bottom of this file instructs.
+2.1 was listed first and cannot be built first: `status_changed_at` (Phase 14) records only the
+*current* lane's entry time, so "time to first response" computed from it is **wrong** for any job
+that moved on past its first reply — plausible and wrong, which is worse than absent. The event log in
+2.2 is the honest source, so it goes first and the analytics are specced against it.
 
----
+| # | Item | Spec | Status |
+| --- | --- | --- | --- |
+| 2.2 | **Application timeline + notes** (event log; `description` stops doubling as notes) | [Spec 13](specs/13-application-timeline.md) | ⬜ Phase 17 |
+| 2.1 | **Time-based analytics** (response rate, median time-to-reply, pace, slices) | [Spec 14](specs/14-time-analytics.md) | ⬜ Phase 18 |
+| 2.3 | **Follow-up reminders** | [Spec 15](specs/15-follow-up-reminders.md) | 🟡 **Blocked — needs a decision** |
+
+**2.3 is blocked on you, not on code.** It is the only item in this backlog that cannot be built from
+the repo: it needs an email vendor, an API key, a sending domain with DNS records, and a scheduler.
+[Spec 15 §3](specs/15-follow-up-reminders.md) lays out the options with a recommendation (Resend +
+Vercel Cron) and states exactly what is needed. Everything after that decision is specced and ready.
 
 ## Tier 3 — capture reach and reliability
 

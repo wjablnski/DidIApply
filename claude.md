@@ -130,6 +130,9 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 | 10 | [Ghosting Detection](docs/specs/10-ghosting-detection.md) | The silence timer — derived stage from `status_changed_at`, thresholds, never auto-moves a card |
 | 11 | [Manual Job Entry](docs/specs/11-manual-job-entry.md) | `createJob` Server Action, `source` column, wider edits for user-authored jobs |
 | 12 | [Account Recovery](docs/specs/12-account-recovery.md) | Password reset, auth callback route, enumeration safety, the recovery-session guard trap |
+| 13 | [Application Timeline & Notes](docs/specs/13-application-timeline.md) | Append-only `job_events` + `job_notes`; trigger-written history |
+| 14 | [Time-based Analytics](docs/specs/14-time-analytics.md) | Response rate, median time-to-reply, pace, slices — built on Spec 13 |
+| 15 | [Follow-up Reminders](docs/specs/15-follow-up-reminders.md) | Weekly digest, consent, idempotency. **Draft — blocked on a vendor decision** |
 
 > **What's next is tracked in [`docs/backlog.md`](docs/backlog.md)** — the prioritized tiers of work
 > beyond Phase 13. Specs 10–12 are Tier 1; later tiers stay unspecced until their phase begins.
