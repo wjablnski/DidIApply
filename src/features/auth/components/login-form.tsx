@@ -1,10 +1,10 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { authenticate, type AuthActionState } from '@/features/auth/actions';
-import { MIN_PASSWORD_LENGTH } from '@/features/auth/schema';
+import { LoginInput, MIN_PASSWORD_LENGTH } from '@/features/auth/schema';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -31,8 +31,30 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 export function LoginForm() {
   const t = useTranslations('auth');
   const [state, formAction, pending] = useActionState(authenticate, initialState);
-  const emailError = state.fieldErrors?.email;
-  const passwordError = state.fieldErrors?.password;
+  const [values, setValues] = useState({ email: '', password: '' });
+
+  /*
+    A server-reported error stays on screen only while the field is still
+    wrong: as soon as what the user typed satisfies the rule, the message
+    disappears (no need to resubmit to find out you fixed it).
+
+    Both checks run the *same* `LoginInput` schema the Server Action uses, so
+    the live feedback and the authoritative validation can never disagree —
+    a second, hand-written client rule would drift the moment one side changes.
+  */
+  const emailError = LoginInput.shape.email.safeParse(values.email).success
+    ? undefined
+    : state.fieldErrors?.email;
+  const passwordError = LoginInput.shape.password.safeParse(values.password).success
+    ? undefined
+    : state.fieldErrors?.password;
+
+  function onChange(field: 'email' | 'password') {
+    return (event: React.ChangeEvent<HTMLInputElement>) => {
+      const { value } = event.target;
+      setValues((prev) => ({ ...prev, [field]: value }));
+    };
+  }
 
   return (
     <Card className="w-full max-w-sm">
@@ -58,6 +80,8 @@ export function LoginForm() {
               type="email"
               autoComplete="email"
               required
+              value={values.email}
+              onChange={onChange('email')}
               aria-invalid={emailError ? true : undefined}
               aria-describedby={emailError ? 'email-error' : undefined}
             />
@@ -72,6 +96,8 @@ export function LoginForm() {
               autoComplete="current-password"
               minLength={MIN_PASSWORD_LENGTH}
               required
+              value={values.password}
+              onChange={onChange('password')}
               aria-invalid={passwordError ? true : undefined}
               aria-describedby={passwordError ? 'password-error' : undefined}
             />

@@ -66,10 +66,44 @@ stacking **form-first** on mobile where the pitch sits between the user and thei
 **reused** from the `landing` catalog rather than duplicated, because a second copy of the same three
 propositions would drift.
 
+## Follow-up round — auth messaging, live validation, board row, ghost labels
+
+User-reported after the first review pass.
+
+**Every auth message is localized.** Supabase's `error.message` was being returned raw, so a Polish
+UI showed English ("Invalid login credentials"). Failures now map through `authErrorMessageKey()`
+keyed on the stable `AuthError.code` — matching on message prose would mean pattern-matching English
+that Supabase is free to reword — with a generic localized fallback so a *future* code can never
+leak English either. A test asserts every mapped key exists in **both** catalogs.
+
+**Native browser bubbles are gone.** `required` / `minLength` made the browser validate first, and
+its bubbles are worded and localized by the *browser*, not the app — an English popup over a Polish
+form. The form is `noValidate`; validation belongs to the Server Action (one schema, already
+translated) and renders inline per field with `aria-invalid` + `aria-describedby`. The constraint
+attributes stay so assistive tech still announces them.
+
+**Validation clears as you type.** A field error now disappears the moment the value satisfies the
+rule, instead of persisting until the next submit. Both the live check and the authoritative one run
+the *same* `LoginInput` schema, so they cannot drift — a hand-written client-side copy of the rules
+would.
+
+**The brand mark on `/login` was a `<span>`** — there was no way back to the landing page. It is a
+`Link` now, like every other surface, with an e2e test.
+
+**The board no longer wraps.** `auto-fit` let columns reflow onto a second row, which reads as two
+unrelated groups and destroys the left-to-right pipeline progression. Columns now flex on a single
+row down to a readable `min-w-44`, past which the row scrolls horizontally using the existing custom
+scrollbar.
+
+**Ghost labels and the bare score.** The bands mixed grammatical forms ("Bezpieczna" / "Ostrożnie" /
+"Wysokie ryzyko") and the badge showed an unexplained number. They are now one consistent scale —
+**Niskie / Umiarkowane / Wysokie ryzyko** — and the score reads `N/100`, with a tooltip stating what
+it measures and which direction is bad before listing the reasons.
+
 ## Verification
 
-`npm run typecheck` ✅ · `npm run test:coverage` ✅ (98.9% statements) · `npm run build` ✅ ·
-`npx eslint src e2e` ✅ · `npx playwright test` ✅ (**12 passed** — 7 a11y + 5 pre-existing) ·
+`npm run typecheck` ✅ · `npm run test:coverage` ✅ (98.91% statements) · `npm run build` ✅ ·
+`npx eslint src e2e` ✅ · `npx playwright test` ✅ (**14 passed** — 7 a11y + 7 functional) ·
 `npm ci --dry-run` ✅ (lockfile in sync after adding the dev dependency).
 
 ## Follow-ups

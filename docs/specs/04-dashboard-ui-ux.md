@@ -46,12 +46,20 @@ In board order: **Saved · Applied · Interviewing · Offer · Rejected · Ghost
 - One column per status; each column header shows the status label + a shadcn/ui **`badge`** count.
 - Cards render with shadcn/ui **`card`**. Columns scroll independently; the board scrolls
   horizontally on narrow viewports (no page-level horizontal scroll).
+- **All six columns stay on a single row.** They flex to share the available width and stop at a
+  readable minimum (`min-w-44`), past which the row scrolls horizontally using the app's custom
+  scrollbar ([Spec 07 §2.6](07-design-system.md)). The board must **never wrap**: a wrapped pipeline
+  reads as two unrelated groups and destroys the left-to-right progression the board exists to show.
 
 ### 3.3 Job Card contents
 - Title (truncated), company, salary range (formatted with `currency`), work-mode `badge`,
   contract-type `badge`.
-- **Ghost badge:** color-coded by band — `clear` (muted), `caution` (amber), `high_risk` (red) —
-  showing `ghost_score`. Hover/focus shows a tooltip summarizing top `ghost_reasons`.
+- **Ghost badge:** color-coded by band — `clear` (green), `caution` (amber), `high_risk` (red) —
+  showing `ghost_score` as **`N/100`**, never a bare number: a lone figure tells the user neither its
+  range nor which direction is bad. Band labels are a single consistent scale
+  (**Low / Moderate / High risk**), not a mix of grammatical forms. Hover/focus shows a tooltip that
+  **states what the score measures and its direction** (`0` = no warning signals, `100` = very likely
+  a ghost posting) before listing the top `ghost_reasons`.
 - Per-card shadcn/ui **`dropdown-menu`** (⋯): Open details, Move to status ▸, Open original URL, Delete.
 
 ### 3.4 Drag & Drop
@@ -152,7 +160,9 @@ Server Component (board page)
 - [ ] The detail dialog edits **only** `status` and `description`; every other field is read-only and
       `JobUpdate` rejects it server-side.
 - [ ] No enum is ever shown as its raw stored value (`saved`, `full_time`, …) in either locale.
-- [ ] The board shows all six columns without horizontal scrolling when the viewport allows.
+- [ ] Every user-facing number carries its unit or range; no bare figure is left unexplained.
+- [ ] The board shows all six columns on one row, without horizontal scrolling when the viewport
+      allows and **without ever wrapping** when it does not.
 - [ ] Columns are visibly delimited lanes (bordered panel + recessed surface), with the surface
       hierarchy canvas → column → card holding in **both** themes.
 - [ ] Job mutations go through Server Actions, Zod-validated against the shared `Job` schema.

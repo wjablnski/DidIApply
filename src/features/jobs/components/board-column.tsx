@@ -37,7 +37,9 @@ export function BoardColumn({ column, count }: { column: BoardColumnData; count:
 
   return (
     <section
-      className="flex min-w-0 flex-col overflow-hidden rounded-lg border bg-muted/40"
+      // flex-1 shares the row when it fits; min-w-44 is the point below which a
+      // card stops being readable, and where the row starts scrolling instead.
+      className="flex min-w-44 flex-1 flex-col overflow-hidden rounded-lg border bg-muted/40"
       aria-label={tStatus(column.status)}
     >
       <div className="flex items-center justify-between gap-2 border-b px-2.5 py-2">

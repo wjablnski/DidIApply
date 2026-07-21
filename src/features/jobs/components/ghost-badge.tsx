@@ -38,15 +38,20 @@ export function GhostBadge({
             aria-label={aria}
           >
             <span className="inline-block size-1.5 rounded-full bg-current" aria-hidden />
-            {`${tBand(band)} · ${score}`}
+            {/* "/100" makes the figure legible as a score rather than a count. */}
+            {`${tBand(band)} · ${score}/100`}
           </Badge>
         }
       />
       <TooltipContent>
+        {/* The badge shows a bare number; without this the user has no way to
+            learn what it counts, what its range is, or which way is bad. */}
+        <p className="font-medium">{tJob('ghostScoreLabel', { score })}</p>
+        <p className="text-xs opacity-80">{tJob('ghostScoreExplainer')}</p>
         {reasons.length === 0 ? (
-          tJob('detail.reasonsEmpty')
+          <p className="mt-1.5">{tJob('detail.reasonsEmpty')}</p>
         ) : (
-          <ul className="space-y-0.5">
+          <ul className="mt-1.5 space-y-0.5">
             {reasons.slice(0, 4).map((reason) => (
               <li key={reason.code}>{reason.label}</li>
             ))}
