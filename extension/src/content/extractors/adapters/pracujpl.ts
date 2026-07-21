@@ -5,7 +5,7 @@
  */
 
 import type { ExtractedJobDraft } from '@/types/parse-job';
-import { firstText, parseSalaryText } from '../dom';
+import { firstBlockText, firstText, parseSalaryText } from '../dom';
 
 export function pracujPlAdapter(doc: Document): Partial<ExtractedJobDraft> {
   const draft: Partial<ExtractedJobDraft> = {};
@@ -16,8 +16,9 @@ export function pracujPlAdapter(doc: Document): Partial<ExtractedJobDraft> {
   const company = firstText(doc, ['[data-test="text-employerName"]', 'h2[class*="employer" i]']);
   if (company) draft.company = company;
 
-  const description = firstText(doc, [
+  const description = firstBlockText(doc, [
     '[data-test="section-description"]',
+    '[data-test="section-offer-description"]',
     'div[class*="description" i]',
   ]);
   if (description) draft.description = description;

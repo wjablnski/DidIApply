@@ -76,6 +76,20 @@ describe('linkedInAdapter', () => {
     expect(draft.currency).toBe('PLN');
   });
 
+  it('reads the description via its data-testid hook, keeping block structure', () => {
+    // Shape taken from live markup: hashed classes, nested <p>/<ul>/<li>.
+    const doc = docFrom(`
+      <a href="https://www.linkedin.com/jobs/view/4441912150/">Inżynier AI</a>
+      <a href="https://www.linkedin.com/company/stanmontage/">StanMontage</a>
+      <span class="_06584875 _2c8dcc4f" data-testid="expandable-text-box">Twój zakres obowiązków<ul class="ddef26de"><li>projektowanie rozwiązań AI,</li><li>automatyzacja procesów,</li></ul><p>Wymagania</p></span>
+    `);
+    const draft = linkedInAdapter(doc, SEARCH_URL);
+    // Without block awareness this would read "obowiązkówprojektowanie".
+    expect(draft.description).toContain('Twój zakres obowiązków\nprojektowanie rozwiązań AI,');
+    expect(draft.description).toContain('automatyzacja procesów,');
+    expect(draft.description).not.toMatch(/obowiązkówprojektowanie/);
+  });
+
   it('returns an empty draft when nothing matches', () => {
     expect(linkedInAdapter(docFrom('<div>nothing here</div>'), SEARCH_URL)).toEqual({});
   });

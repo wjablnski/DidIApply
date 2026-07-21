@@ -17,7 +17,7 @@
  */
 
 import type { ExtractedJobDraft } from '@/types/parse-job';
-import { firstText, parseSalaryText } from '../dom';
+import { firstBlockText, firstText, parseSalaryText } from '../dom';
 
 /** How far up from the title we look for the company link before giving up. */
 const COMPANY_SCOPE_DEPTH = 6;
@@ -72,11 +72,13 @@ export function linkedInAdapter(doc: Document, url: string): Partial<ExtractedJo
   const company = findCompany(doc, titleEl);
   if (company) draft.company = company;
 
-  const description = firstText(doc, [
+  // `data-testid` is a maintained test hook, unlike the hashed class names — it
+  // is the only stable anchor for the description block in the current UI.
+  const description = firstBlockText(doc, [
+    '[data-testid="expandable-text-box"]',
     '.jobs-description__content',
     '#job-details',
     '.description__text',
-    '[class*="jobs-description" i]',
   ]);
   if (description) draft.description = description;
 

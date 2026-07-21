@@ -5,7 +5,7 @@
  */
 
 import type { ExtractedJobDraft } from '@/types/parse-job';
-import { firstText, parseSalaryText } from '../dom';
+import { firstBlockText, firstText, parseSalaryText } from '../dom';
 
 export function justJoinItAdapter(doc: Document): Partial<ExtractedJobDraft> {
   const draft: Partial<ExtractedJobDraft> = {};
@@ -20,7 +20,7 @@ export function justJoinItAdapter(doc: Document): Partial<ExtractedJobDraft> {
   ]);
   if (company) draft.company = company;
 
-  const description = firstText(doc, [
+  const description = firstBlockText(doc, [
     '[data-testid="job-description"]',
     'div[class*="description" i]',
   ]);

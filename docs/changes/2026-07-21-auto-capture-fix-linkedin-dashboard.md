@@ -148,6 +148,16 @@ no honest source. Added a dedicated column.
   confirmed with the user.)* `assembleParsedJob` takes an injectable clock so the stamp is testable.
 - **Shown in the job detail dialog**, locale-formatted, falling back to "Jeszcze nie aplikowano".
 
+## 7. Job descriptions
+
+- **LinkedIn descriptions** now read from `[data-testid="expandable-text-box"]` — a maintained test
+  hook, and the only stable anchor in a UI whose class names are build-hashed.
+- **Descriptions are extracted block-aware** (`blockText` / `firstBlockText`, pure + tested). Raw
+  `textContent` concatenates without separators, so a description built from `<p>`/`<ul>`/`<li>`
+  saved as one run-on string ("Twój zakres obowiązków**projektowanie** i wdrażanie…"). Block elements
+  now become newlines while inline elements (`<strong>`, `<em>`, `<span>`) stay on the line. Applied
+  to all three adapters, since every board builds descriptions this way.
+
 ## Verification
 
 - `npm run typecheck` ✅ · `npm run test:coverage` ✅ (**300 tests**, 99.3% statements) ·

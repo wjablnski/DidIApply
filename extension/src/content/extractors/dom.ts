@@ -12,6 +12,57 @@ export function firstText(doc: Document, selectors: string[]): string | null {
   return null;
 }
 
+/** Elements that imply a line break; anything else is inline. */
+const BLOCK_TAGS = new Set([
+  'ADDRESS', 'ARTICLE', 'ASIDE', 'BLOCKQUOTE', 'BR', 'DD', 'DIV', 'DL', 'DT',
+  'FIGURE', 'FOOTER', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'HEADER', 'HR', 'LI',
+  'OL', 'P', 'PRE', 'SECTION', 'TABLE', 'TR', 'UL',
+]);
+
+/**
+ * Text of an element with block structure preserved as newlines.
+ *
+ * Raw `textContent` concatenates without separators, so a job description built
+ * from `<p>`/`<ul>`/`<li>` comes out as one run-on string
+ * ("Twój zakres obowiązkówprojektowanie i wdrażanie…"). Descriptions are the one
+ * field where that structure carries meaning, so they use this instead.
+ */
+export function blockText(el: Element | null | undefined): string | null {
+  if (!el) return null;
+
+  const parts: string[] = [];
+  const walk = (node: Node): void => {
+    if (node.nodeType === 3 /* TEXT_NODE */) {
+      const text = node.textContent ?? '';
+      if (text.trim()) parts.push(text);
+      return;
+    }
+    if (node.nodeType !== 1 /* ELEMENT_NODE */) return;
+    const isBlock = BLOCK_TAGS.has((node as Element).tagName);
+    if (isBlock) parts.push('\n');
+    for (const child of Array.from(node.childNodes)) walk(child);
+    if (isBlock) parts.push('\n');
+  };
+  walk(el);
+
+  const text = parts
+    .join('')
+    .replace(/[ \t ]+/g, ' ')
+    .replace(/ ?\n ?/g, '\n')
+    .replace(/\n{2,}/g, '\n')
+    .trim();
+  return text || null;
+}
+
+/** `blockText` of the first matching selector — for structured fields (descriptions). */
+export function firstBlockText(doc: Document, selectors: string[]): string | null {
+  for (const selector of selectors) {
+    const text = blockText(doc.querySelector(selector));
+    if (text) return text;
+  }
+  return null;
+}
+
 export interface SalaryParts {
   salary_min: number | null;
   salary_max: number | null;
