@@ -4,6 +4,7 @@ import {
   GhostBand,
   GhostReason,
   JobStatus,
+  Seniority,
   WorkMode,
 } from './job';
 
@@ -37,6 +38,8 @@ export const ExtractedJobDraft = z.object({
   currency: z.string().length(3).nullable(),
   work_mode: WorkMode.nullable(),
   contract_type: ContractType.nullable(),
+  /** Defaulted so drafts from pre-0003 extension bundles still validate. */
+  seniority: Seniority.nullable().default(null),
   description: z.string().nullable(),
   url: z.url().nullable(),
   postedAt: z.iso.datetime().nullable(), // JSON-LD `datePosted`
@@ -91,6 +94,7 @@ export const ParsedJobPayload = z.object({
   currency: z.string().length(3).nullable(),
   work_mode: WorkMode.nullable(),
   contract_type: ContractType.nullable(),
+  seniority: Seniority.nullable().default(null),
   description: z.string().nullable(),
   status: JobStatus,
   url: z.url().nullable(),

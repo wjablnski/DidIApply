@@ -135,6 +135,7 @@ All specs live in [`docs/specs/`](docs/specs/). **Read these before implementing
 
 | Date | Change | Document |
 | --- | --- | --- |
+| 2026-07-21 | Extraction enrichment — salary parsing fixed (decimal commas, "B2B" digit leak), pracuj.pl **description from live sections**, and **contract type / seniority (new enum + migration 0003) / work mode** extracted on justjoin.it, LinkedIn and pracuj.pl (`contract` ≡ B2B) | [2026-07-21-salary-parsing-fix.md](docs/changes/2026-07-21-salary-parsing-fix.md) |
 | 2026-07-21 | Phase 9 — **Public landing page** at `/` (was a blind redirect): hero + decorative pipeline-board mock, how-it-works, feature cards, session-aware CTAs; new `landing` i18n namespace ([Spec 08](docs/specs/08-landing-page.md)) | [2026-07-21-phase-9-landing-page.md](docs/changes/2026-07-21-phase-9-landing-page.md) |
 | 2026-07-21 | Ghostbuster — **bilingual (pl/en) signal scanning** (dates incl. "2 tyg. temu", applicants, repost marker), list-page date disambiguation, **>90-day escalation** (45/high), applicant threshold 100→50 | [2026-07-21-ghostbuster-bilingual-signals.md](docs/changes/2026-07-21-ghostbuster-bilingual-signals.md) |
 | 2026-07-21 | Fix — auto-capture never armed (wiring sat behind `await runScan()`) → **event delegation**; **LinkedIn** adapter + apply selectors + SPA re-scan; dashboard **auto-refresh** + board layout (all columns, taller, ⋮ no longer clipped) | [2026-07-21-auto-capture-fix-linkedin-dashboard.md](docs/changes/2026-07-21-auto-capture-fix-linkedin-dashboard.md) |

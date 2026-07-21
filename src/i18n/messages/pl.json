@@ -58,9 +58,16 @@
     "contractType": {
       "full_time": "Pełny etat",
       "part_time": "Część etatu",
-      "contract": "Kontrakt",
+      "contract": "Kontrakt B2B",
       "internship": "Staż",
       "temporary": "Tymczasowa"
+    },
+    "seniority": {
+      "intern": "Praktykant",
+      "junior": "Junior",
+      "mid": "Mid",
+      "senior": "Senior",
+      "lead": "Lead/Ekspert"
     },
     "ghostBand": {
       "clear": "Bezpieczna",
@@ -99,7 +106,8 @@
       "saveError": "Nie udało się zapisać zmian.",
       "delete": "Usuń",
       "deleted": "Oferta usunięta.",
-      "deleteError": "Nie udało się usunąć oferty."
+      "deleteError": "Nie udało się usunąć oferty.",
+      "seniorityLabel": "Poziom"
     }
   },
   "analytics": {

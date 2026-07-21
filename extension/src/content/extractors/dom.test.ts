@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { blockText, firstBlockText, firstText, parseSalaryText, sectionAfterHeading } from './dom';
+import {
+  blockText,
+  contractTypeFromText,
+  firstBlockText,
+  firstChipText,
+  firstText,
+  parseSalaryText,
+  sectionAfterHeading,
+  seniorityFromText,
+  workModeFromText,
+} from './dom';
 
 function doc(html: string): Document {
   return new DOMParser().parseFromString(html, 'text/html');
@@ -93,5 +103,86 @@ describe('parseSalaryText', () => {
   });
   it('keeps the currency even when no figure is present', () => {
     expect(parseSalaryText('USD, negotiable')).toEqual({ salary_min: null, salary_max: null, currency: 'USD' });
+  });
+
+  it('reads decimal commas as decimals, not thousands (hourly rates)', () => {
+    // live pracuj.pl label, contract type included in the same container
+    expect(parseSalaryText('140,00 – 180,00 zł net (+ VAT) / hr. | B2B contract')).toEqual({
+      salary_min: 140,
+      salary_max: 180,
+      currency: 'PLN',
+    });
+    // live justjoin.it label: nbsp thousands + comma decimals
+    expect(parseSalaryText('1 951,16 - 2 341,39 PLN')).toEqual({
+      salary_min: 1951.16,
+      salary_max: 2341.39,
+      currency: 'PLN',
+    });
+  });
+
+  it('maps contract-type labels in both languages', () => {
+    expect(contractTypeFromText('| B2B contract')).toBe('contract');
+    expect(contractTypeFromText('kontrakt B2B')).toBe('contract');
+    expect(contractTypeFromText('umowa o pracę')).toBe('full_time');
+    expect(contractTypeFromText('contract of employment')).toBe('full_time');
+    expect(contractTypeFromText('umowa zlecenie')).toBe('temporary');
+    expect(contractTypeFromText('umowa o dzieło')).toBe('temporary');
+    expect(contractTypeFromText('umowa na zastępstwo')).toBe('temporary');
+    expect(contractTypeFromText('staż / praktyki')).toBe('internship');
+    expect(contractTypeFromText('część etatu')).toBe('part_time');
+    expect(contractTypeFromText('pełny etat')).toBe('full_time');
+    expect(contractTypeFromText('negotiable')).toBeNull();
+    expect(contractTypeFromText(null)).toBeNull();
+  });
+
+  it('maps seniority labels in both languages, most-senior rules first', () => {
+    expect(seniorityFromText('Senior')).toBe('senior');
+    expect(seniorityFromText('starszy specjalista (Senior)')).toBe('senior');
+    expect(seniorityFromText('senior specialist (Senior)')).toBe('senior');
+    expect(seniorityFromText('młodszy specjalista')).toBe('junior');
+    expect(seniorityFromText('specjalista (Mid / Regular)')).toBe('mid');
+    expect(seniorityFromText('C-level')).toBe('lead');
+    expect(seniorityFromText('kierownik / koordynator')).toBe('lead');
+    expect(seniorityFromText('praktykant / stażysta')).toBe('intern');
+    expect(seniorityFromText('Mid-Senior level')).toBe('senior');
+    expect(seniorityFromText('Entry level')).toBe('junior');
+    expect(seniorityFromText('Data Engineer')).toBeNull();
+    expect(seniorityFromText(null)).toBeNull();
+  });
+
+  it('maps work-mode labels, mixed onsite/remote reading as hybrid', () => {
+    expect(workModeFromText('Fully remote')).toBe('remote');
+    expect(workModeFromText('praca zdalna')).toBe('remote');
+    expect(workModeFromText('home office work')).toBe('remote');
+    expect(workModeFromText('Hybrydowa')).toBe('hybrid');
+    expect(workModeFromText('3 onsite / 2 remote')).toBe('hybrid');
+    expect(workModeFromText('praca stacjonarna')).toBe('on_site');
+    expect(workModeFromText('In-office')).toBe('on_site');
+    expect(workModeFromText('elastyczne godziny')).toBeNull();
+    expect(workModeFromText(null)).toBeNull();
+  });
+
+  it('firstChipText matches only whole-text leaf elements', () => {
+    const d = doc(`
+      <a href="/x"><h2><svg></svg>B2Bnetwork</h2></a>
+      <p>We offer B2B or permanent contracts.</p>
+      <div class="mui-hashed">B2B</div>
+    `);
+    expect(firstChipText(d, /^b2b$/i)).toBe('B2B');
+    // no leaf equals exactly "permanent" — the sentence must not qualify
+    expect(firstChipText(d, /^permanent$/i)).toBeNull();
+  });
+
+  it('ignores digits embedded in words like B2B', () => {
+    expect(parseSalaryText('Kontrakt B2B')).toEqual({
+      salary_min: null,
+      salary_max: null,
+      currency: null,
+    });
+    expect(parseSalaryText('B2B: 12 000 - 16 000 zł')).toEqual({
+      salary_min: 12000,
+      salary_max: 16000,
+      currency: 'PLN',
+    });
   });
 });

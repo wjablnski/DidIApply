@@ -37,6 +37,7 @@ function toDraft(partial: Partial<ExtractedJobDraft>, fallbackUrl: string): Extr
     currency: partial.currency ?? null,
     work_mode: partial.work_mode ?? null,
     contract_type: partial.contract_type ?? null,
+    seniority: partial.seniority ?? null,
     description: partial.description ?? null,
     url: partial.url ?? fallbackUrl,
     postedAt: partial.postedAt ?? null,

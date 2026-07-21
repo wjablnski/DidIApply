@@ -45,6 +45,40 @@ describe('linkedInAdapter', () => {
     expect(draft.company).toBe('Alignerr');
   });
 
+  it('reads work mode, contract and level from the open card only', () => {
+    // The open card carries its own "(Zdalna)"-style metadata and pills; the
+    // sibling "Junior …" card must not answer for it.
+    const doc = docFrom(`
+      <ul>
+        <li>
+          <a href="https://www.linkedin.com/jobs/view/1111111111/">Junior Fullstack Developer</a>
+          <a href="https://www.linkedin.com/company/othercorp/">OtherCorp</a>
+          <span>Kraków (Stacjonarna) · 2 dni temu</span>
+        </li>
+        <li>
+          <a href="https://www.linkedin.com/jobs/view/4441912150/">Software Engineer (AI Training)</a>
+          <a href="https://www.linkedin.com/company/alignerr/">Alignerr</a>
+          <span>Warszawa (Zdalna) · Pełny etat · Mid-Senior level · 4 miesiące temu</span>
+        </li>
+      </ul>
+    `);
+    const draft = linkedInAdapter(doc, SEARCH_URL);
+    expect(draft).toMatchObject({
+      title: 'Software Engineer (AI Training)',
+      work_mode: 'remote',
+      contract_type: 'full_time',
+      seniority: 'senior',
+    });
+  });
+
+  it('derives seniority from the posting title itself when no pill exists', () => {
+    const doc = docFrom(`
+      <a href="https://www.linkedin.com/jobs/view/4441912150/">Senior DevOps Engineer</a>
+      <a href="https://www.linkedin.com/company/acme/">Acme</a>
+    `);
+    expect(linkedInAdapter(doc, SEARCH_URL).seniority).toBe('senior');
+  });
+
   it('falls back to the first job link when no currentJobId is present', () => {
     const draft = linkedInAdapter(docFrom(SEARCH_RESULTS), 'https://www.linkedin.com/jobs/');
     expect(draft.title).toBe('Junior Fullstack Developer');

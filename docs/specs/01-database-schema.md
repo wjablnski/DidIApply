@@ -48,7 +48,8 @@ requires a migration **and** a change-log entry.
 | Enum | Values | Notes |
 | --- | --- | --- |
 | `work_mode` | `remote`, `hybrid`, `on_site` | Nullable when the posting is ambiguous. |
-| `contract_type` | `full_time`, `part_time`, `contract`, `internship`, `temporary` | Nullable when unknown. |
+| `contract_type` | `full_time`, `part_time`, `contract`, `internship`, `temporary` | Nullable when unknown. `contract` is reserved for B2B (see the catalog labels). |
+| `seniority` | `intern`, `junior`, `mid`, `senior`, `lead` | *(Migration 0003.)* Normalized across boards; `lead` absorbs expert/manager/director/C-level. Nullable when the posting states none. |
 | `job_status` | `saved`, `applied`, `interviewing`, `offer`, `rejected`, `ghosted` | Kanban columns, in board order. Default `saved`. |
 | `currency` | ISO-4217 stored as `text` with a `CHECK (char_length = 3)` | Not a hard enum to avoid churn; validated in Zod against a curated list. |
 
@@ -84,6 +85,7 @@ Populated automatically by a trigger on `auth.users` insert (see §6).
 | `currency` | `text` | NULL, `CHECK (char_length(currency) = 3)` | ISO-4217. |
 | `work_mode` | `work_mode` | NULL | Enum. |
 | `contract_type` | `contract_type` | NULL | Enum. |
+| `seniority` | `seniority` | NULL | Enum (migration `0003_seniority.sql`). |
 | `description` | `text` | NULL | Cleaned posting body. |
 | `status` | `job_status` | NOT NULL DEFAULT `saved` | Kanban column. |
 | `url` | `text` | NULL, `CHECK (url ~ '^https?://')` | Canonical posting URL. |
@@ -161,6 +163,7 @@ RLS is **enabled** on both tables. Policies use `auth.uid()`.
 -- Enums
 create type work_mode      as enum ('remote', 'hybrid', 'on_site');
 create type contract_type  as enum ('full_time', 'part_time', 'contract', 'internship', 'temporary');
+create type seniority      as enum ('intern', 'junior', 'mid', 'senior', 'lead'); -- 0003
 create type job_status     as enum ('saved', 'applied', 'interviewing', 'offer', 'rejected', 'ghosted');
 
 -- Profiles
@@ -182,6 +185,7 @@ create table public.jobs (
   currency      text check (char_length(currency) = 3),
   work_mode     work_mode,
   contract_type contract_type,
+  seniority     seniority,      -- 0003
   description   text,
   status        job_status not null default 'saved',
   url           text check (url ~ '^https?://'),
@@ -256,6 +260,7 @@ export const Job = z.object({
   currency: z.string().length(3).nullable(),
   work_mode: WorkMode.nullable(),
   contract_type: ContractType.nullable(),
+  seniority: Seniority.nullable().default(null),
   description: z.string().nullable(),
   status: JobStatus.default('saved'),
   url: z.string().url().nullable(),

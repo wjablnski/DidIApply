@@ -28,6 +28,7 @@ export function JobCard({ job }: { job: Job }) {
   const tStatus = useTranslations('board.status');
   const tWork = useTranslations('job.workMode');
   const tContract = useTranslations('job.contractType');
+  const tSeniority = useTranslations('job.seniority');
   const tJob = useTranslations('job');
 
   const { salary_min, salary_max, currency } = job;
@@ -116,6 +117,7 @@ export function JobCard({ job }: { job: Job }) {
       </CardHeader>
       <CardContent className="flex flex-wrap items-center gap-1.5 p-0">
         <GhostBadge score={job.ghost_score} band={ghostBand(job.ghost_score)} reasons={job.ghost_reasons} />
+        {job.seniority ? <Badge variant="outline">{tSeniority(job.seniority)}</Badge> : null}
         {job.work_mode ? <Badge variant="outline">{tWork(job.work_mode)}</Badge> : null}
         {job.contract_type ? <Badge variant="outline">{tContract(job.contract_type)}</Badge> : null}
         {salary ? <span className="text-xs text-muted-foreground">{salary}</span> : null}

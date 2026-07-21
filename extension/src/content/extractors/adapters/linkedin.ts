@@ -16,11 +16,52 @@
  * Legacy class selectors are kept as low-priority fallbacks for the older markup.
  */
 
+import type { Seniority } from '@/types/job';
 import type { ExtractedJobDraft } from '@/types/parse-job';
-import { firstBlockText, firstText, parseSalaryText } from '../dom';
+import {
+  contractTypeFromText,
+  firstBlockText,
+  firstText,
+  parseSalaryText,
+  seniorityFromText,
+  workModeFromText,
+} from '../dom';
 
 /** How far up from the title we look for the company link before giving up. */
 const COMPANY_SCOPE_DEPTH = 6;
+
+/** How far up from the title the top card (employment pills) can sit. */
+const TOP_CARD_SCOPE_DEPTH = 8;
+/**
+ * A container this long holds the open card's own facts. Kept low so that in a
+ * results list we stop at the posting's own card instead of climbing to the
+ * whole list, where sibling cards' text would answer for the open job.
+ */
+const TOP_CARD_MIN_TEXT = 60;
+/** Only the leading slice is scanned — the description must not contribute. */
+const TOP_CARD_TEXT_CAP = 400;
+
+/**
+ * LinkedIn's experience-level pill vocabulary. Seniority is mapped only from
+ * the posting's own title or from these explicit pill phrases — running the
+ * generic seniority matcher over surrounding text would let a sibling card's
+ * "Junior …" title mislabel the open posting.
+ */
+const LEVEL_PILLS: Array<[RegExp, Seniority]> = [
+  [/\binternship\b|\bpraktyk/i, 'intern'],
+  [/\bentry level\b/i, 'junior'],
+  [/\bmid-senior level\b/i, 'senior'],
+  [/\bassociate\b/i, 'mid'],
+  [/\bdirector\b|\bexecutive\b|\bdyrektor\b/i, 'lead'],
+];
+
+function levelPillSeniority(text: string | null): Seniority | null {
+  if (!text) return null;
+  for (const [pattern, level] of LEVEL_PILLS) {
+    if (pattern.test(text)) return level;
+  }
+  return null;
+}
 
 function textOf(el: Element | null): string | null {
   const text = el?.textContent?.replace(/\s+/g, ' ').trim();
@@ -62,6 +103,22 @@ function findCompany(doc: Document, titleEl: Element | null): string | null {
   return textOf(doc.querySelector('a[href*="/company/"]'));
 }
 
+/**
+ * Text of the opened job's top card: the nearest ancestor of the title that has
+ * accumulated enough text to hold the employment pills ("Zdalna", "Pełny etat",
+ * "Mid-Senior level"), capped so the description never contributes. Scoping to
+ * the title's ancestors keeps result-list cards from answering for the open job.
+ */
+function topCardText(titleEl: Element | null): string | null {
+  let node = titleEl?.parentElement ?? null;
+  for (let depth = 0; node && depth < TOP_CARD_SCOPE_DEPTH; depth += 1) {
+    const text = node.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    if (text.length >= TOP_CARD_MIN_TEXT) return text.slice(0, TOP_CARD_TEXT_CAP);
+    node = node.parentElement;
+  }
+  return null;
+}
+
 export function linkedInAdapter(doc: Document, url: string): Partial<ExtractedJobDraft> {
   const draft: Partial<ExtractedJobDraft> = {};
 
@@ -91,6 +148,14 @@ export function linkedInAdapter(doc: Document, url: string): Partial<ExtractedJo
   if (salary.salary_min !== null) draft.salary_min = salary.salary_min;
   if (salary.salary_max !== null) draft.salary_max = salary.salary_max;
   if (salary.currency !== null) draft.currency = salary.currency;
+
+  const topCard = topCardText(titleEl);
+  const workMode = workModeFromText(topCard);
+  if (workMode) draft.work_mode = workMode;
+  const contractType = contractTypeFromText(topCard);
+  if (contractType) draft.contract_type = contractType;
+  const seniority = seniorityFromText(title) ?? levelPillSeniority(topCard);
+  if (seniority) draft.seniority = seniority;
 
   return draft;
 }

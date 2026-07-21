@@ -12,6 +12,7 @@ function draft(overrides: Partial<ExtractedJobDraft> = {}): ExtractedJobDraft {
     currency: null,
     work_mode: null,
     contract_type: null,
+    seniority: null,
     description: null,
     url: null,
     postedAt: null,
