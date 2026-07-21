@@ -58,7 +58,7 @@
     "contractType": {
       "full_time": "Full-time",
       "part_time": "Part-time",
-      "contract": "Contract",
+      "contract": "B2B contract",
       "internship": "Internship",
       "temporary": "Temporary"
     },

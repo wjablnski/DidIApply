@@ -3,6 +3,8 @@
  * `Document`, unit-tested in jsdom.
  */
 
+import type { ContractType } from '@/types/job';
+
 /** First non-empty trimmed textContent among the selectors, or null. */
 export function firstText(doc: Document, selectors: string[]): string | null {
   for (const selector of selectors) {
@@ -77,6 +79,25 @@ export function sectionAfterHeading(doc: Document, pattern: RegExp): string | nu
     const text = blockText(heading.nextElementSibling);
     if (text) return text;
   }
+  return null;
+}
+
+/**
+ * Map a Polish/English contract-type label ("| B2B contract", "umowa o pracę",
+ * "umowa zlecenie") onto our `ContractType` enum. `contract` is reserved for
+ * B2B — civil-law umowa zlecenie/o dzieło read as `temporary` so the "Kontrakt
+ * B2B" label stays truthful. Unknown → null (an extraction gap, not a guess).
+ */
+export function contractTypeFromText(text: string | null | undefined): ContractType | null {
+  if (!text) return null;
+  const t = text.toLowerCase();
+  if (/b2b/.test(t)) return 'contract';
+  if (/(umowa o prac|employment contract|contract of employment)/.test(t)) return 'full_time';
+  if (/(zleceni|o dzie[łl]o|mandate)/.test(t)) return 'temporary';
+  if (/(zast[ęe]pstw|tymczasow|temporary)/.test(t)) return 'temporary';
+  if (/(sta[żz]|praktyk|intern)/.test(t)) return 'internship';
+  if (/(cz[ęe][śs][ćc] etatu|part[\s-]?time|niepe[łl]ny etat)/.test(t)) return 'part_time';
+  if (/(pe[łl]ny etat|full[\s-]?time)/.test(t)) return 'full_time';
   return null;
 }
 

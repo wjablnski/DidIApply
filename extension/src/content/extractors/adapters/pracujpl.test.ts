@@ -43,6 +43,41 @@ describe('pracujPlAdapter', () => {
       salary_min: 140,
       salary_max: 180,
       currency: 'PLN',
+      contract_type: 'contract',
     });
+  });
+
+  it('composes the description from the live section list, headings included', () => {
+    // Live pracuj.pl has no single description container — the posting body is
+    // section-responsibilities / -requirements / -offered / -benefits /
+    // -recruitment-stages (plus about-project and technologies).
+    const d = doc(`
+      <h1 data-test="text-positionName">DevOps</h1>
+      <div data-test="text-employerName">Acme</div>
+      <div data-test="section-responsibilities">
+        <h2 data-test="section-responsibilities-header">Twoja odpowiedzialność</h2>
+        <ul><li>utrzymanie klastrów,</li><li>automatyzacja CI/CD</li></ul>
+      </div>
+      <div data-test="section-requirements">
+        <h2>Nasze wymagania</h2><ul><li>Kubernetes</li></ul>
+      </div>
+      <div data-test="section-offered"><h2>To oferujemy</h2><p>Prywatna opieka.</p></div>
+      <div data-test="section-recruitment-stages"><h2>Proces rekrutacji</h2><p>2 etapy.</p></div>
+    `);
+    const description = pracujPlAdapter(d).description;
+    expect(description).toContain('Twoja odpowiedzialność\nutrzymanie klastrów,');
+    expect(description).toContain('Nasze wymagania\nKubernetes');
+    expect(description).toContain('To oferujemy\nPrywatna opieka.');
+    expect(description).toContain('Proces rekrutacji\n2 etapy.');
+    // sections are separated so the panel keeps the structure readable
+    expect(description).toContain('\n\nNasze wymagania');
+  });
+
+  it('maps Polish contract labels onto the enum', () => {
+    const d = doc(`
+      <h1 data-test="text-positionName">X</h1>
+      <ul><li data-test="sections-benefit-contracts">umowa o pracę</li></ul>
+    `);
+    expect(pracujPlAdapter(d).contract_type).toBe('full_time');
   });
 });

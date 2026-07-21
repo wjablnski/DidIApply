@@ -1,4 +1,4 @@
-# 2026-07-21 — Fix: salary parsing (decimal commas, "B2B" digit leak, pracuj.pl selector)
+# 2026-07-21 — Fix: pracuj.pl extraction (salary parsing, description sections, contract type)
 
 **Spec:** [02 — Parse-Job API §5.2](../specs/02-api-parse-job.md#5-extraction--scoring)
 **Branch:** `fix/salary-parsing`
@@ -30,6 +30,23 @@ Tests: the live pracuj.pl label verbatim, nbsp-thousands + comma-decimals (justj
 
 Jobs saved while the bug was live keep their wrong figures — delete and re-save (or ignore; salary
 is not editable by design, Spec 04 §4).
+
+## Round 2 — description sections + contract type (user-reported)
+
+Descriptions never saved from pracuj.pl, and B2B offers were indistinguishable from employment
+contracts on the board.
+
+- **Description:** live pracuj.pl has **no** `section-description` at all — the posting body is a
+  series of sections (`section-about-project`, `-responsibilities`, `-requirements`,
+  `-technologies`, `-offered`, `-benefits`, `-recruitment-stages`). The adapter now concatenates
+  them in page order with their own headings ("Twoja odpowiedzialność", "Nasze wymagania", "Proces
+  rekrutacji", …) preserved via `blockText`, so the panel shows the full structured posting. Old
+  selectors kept as fallback.
+- **Contract type:** new `contractTypeFromText()` in `dom.ts` maps pl/en labels from
+  `[data-test="text-contractTypeName"]` / `sections-benefit-contracts` onto the enum. **`contract`
+  is reserved for B2B** (labels renamed to "Kontrakt B2B" / "B2B contract" in the catalogs);
+  civil-law umowa zlecenie/o dzieło map to `temporary` so that label stays truthful; umowa o pracę
+  → `full_time`.
 
 ## Verification
 

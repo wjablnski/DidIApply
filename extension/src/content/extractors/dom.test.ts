@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { blockText, firstBlockText, firstText, parseSalaryText, sectionAfterHeading } from './dom';
+import {
+  blockText,
+  contractTypeFromText,
+  firstBlockText,
+  firstText,
+  parseSalaryText,
+  sectionAfterHeading,
+} from './dom';
 
 function doc(html: string): Document {
   return new DOMParser().parseFromString(html, 'text/html');
@@ -108,6 +115,21 @@ describe('parseSalaryText', () => {
       salary_max: 2341.39,
       currency: 'PLN',
     });
+  });
+
+  it('maps contract-type labels in both languages', () => {
+    expect(contractTypeFromText('| B2B contract')).toBe('contract');
+    expect(contractTypeFromText('kontrakt B2B')).toBe('contract');
+    expect(contractTypeFromText('umowa o pracę')).toBe('full_time');
+    expect(contractTypeFromText('contract of employment')).toBe('full_time');
+    expect(contractTypeFromText('umowa zlecenie')).toBe('temporary');
+    expect(contractTypeFromText('umowa o dzieło')).toBe('temporary');
+    expect(contractTypeFromText('umowa na zastępstwo')).toBe('temporary');
+    expect(contractTypeFromText('staż / praktyki')).toBe('internship');
+    expect(contractTypeFromText('część etatu')).toBe('part_time');
+    expect(contractTypeFromText('pełny etat')).toBe('full_time');
+    expect(contractTypeFromText('negotiable')).toBeNull();
+    expect(contractTypeFromText(null)).toBeNull();
   });
 
   it('ignores digits embedded in words like B2B', () => {
