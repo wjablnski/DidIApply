@@ -3,7 +3,7 @@
 import { createContext, useContext } from 'react';
 import { useStore } from 'zustand';
 
-import type { Job, JobStatus, JobUpdate } from '@/types/job';
+import type { Job, JobCreate, JobStatus, JobUpdate } from '@/types/job';
 import type { BoardStore } from '@/features/jobs/store/board-store';
 
 /**
@@ -30,6 +30,11 @@ export interface BoardContextValue {
   move: (id: string, status: JobStatus) => void;
   remove: (id: string) => void;
   save: (id: string, patch: JobUpdate) => Promise<boolean>;
+  /**
+   * Add a job the user typed in (Spec 11). Resolves to `null` on success, or an
+   * error **code** the dialog translates — Server Actions have no locale.
+   */
+  create: (input: JobCreate) => Promise<string | null>;
 }
 
 const BoardContext = createContext<BoardContextValue | null>(null);

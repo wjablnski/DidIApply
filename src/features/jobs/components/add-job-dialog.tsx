@@ -1,0 +1,344 @@
+'use client';
+
+import { type ReactNode, useState, useTransition } from 'react';
+import { PlusIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
+
+import { CONTRACT_TYPES, JOB_STATUSES, SENIORITIES, WORK_MODES, type JobStatus } from '@/types/job';
+import { DUPLICATE_URL } from '@/features/jobs/lib/create';
+import {
+  EMPTY_CREATE_FORM,
+  buildCreatePayload,
+  type CreateFieldErrors,
+  type CreateFormState,
+} from '@/features/jobs/lib/create-form';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { useBoard } from './board-context';
+
+/**
+ * Add a job by hand (Spec 11).
+ *
+ * Until this existed the only `INSERT` in the codebase was the extension's
+ * ingress, so a referral, an email application, or a site with no adapter was
+ * untrackable — and the dashboard was inert until a Chrome extension was
+ * installed.
+ *
+ * **Only title and company are required.** The point is capturing something in
+ * five seconds before it is forgotten, so everything else sits behind a
+ * disclosure. All the parsing judgement lives in `lib/create-form.ts`, which is
+ * where it is tested; this file renders and reports.
+ */
+
+/**
+ * A labelled field.
+ *
+ * The label is bound with `htmlFor`, and any error is bound with
+ * `aria-describedby` + `aria-invalid` — announced, not merely painted nearby.
+ * The axe gate has already caught one unlabelled field in this codebase, and a
+ * form with eleven inputs is exactly where that recurs.
+ */
+function Field({
+  id,
+  label,
+  error,
+  children,
+}: {
+  id: string;
+  label: string;
+  error?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+      {error ? (
+        <p id={`${id}-error`} className="text-xs text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Props every input needs to be described by its error, when it has one. */
+function describedBy(id: string, error?: string) {
+  return error ? { 'aria-invalid': true, 'aria-describedby': `${id}-error` } : {};
+}
+
+export function AddJobDialog() {
+  const t = useTranslations('job.create');
+  const tStatus = useTranslations('board.status');
+  const tWork = useTranslations('job.workMode');
+  const tContract = useTranslations('job.contractType');
+  const tSeniority = useTranslations('job.seniority');
+  const { create } = useBoard();
+
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState<CreateFormState>(EMPTY_CREATE_FORM);
+  const [errors, setErrors] = useState<CreateFieldErrors>({});
+  const [pending, startTransition] = useTransition();
+
+  function set<K extends keyof CreateFormState>(key: K, value: CreateFormState[K]) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    // Clear the field's error as soon as the user works on it — leaving it up
+    // while they type reads as the app not noticing they fixed it.
+    setErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
+  }
+
+  function reset() {
+    setForm(EMPTY_CREATE_FORM);
+    setErrors({});
+  }
+
+  function onSubmit() {
+    const result = buildCreatePayload(form);
+    if (!result.ok) {
+      setErrors(result.errors);
+      return;
+    }
+
+    startTransition(async () => {
+      const error = await create(result.value);
+      if (error) {
+        // The duplicate is the one failure the user can act on, so it is named
+        // and pinned to the field that caused it. Everything else says plainly
+        // that it did not work rather than inventing a reason.
+        const duplicate = error === DUPLICATE_URL;
+        if (duplicate) setErrors({ url: 'errorUrl' });
+        toast.error(duplicate ? t('errorDuplicate') : t('errorGeneric'));
+        return;
+      }
+      toast.success(t('created'));
+      setOpen(false);
+      reset();
+    });
+  }
+
+  const err = (key: keyof CreateFormState) => {
+    const code = errors[key];
+    return code ? t(code) : undefined;
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) reset();
+      }}
+    >
+      <DialogTrigger
+        render={
+          <Button variant="outline">
+            <PlusIcon />
+            {t('trigger')}
+          </Button>
+        }
+      />
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('description')}</DialogDescription>
+        </DialogHeader>
+
+        <div className="grid gap-3">
+          <Field id="create-title" label={t('titleLabel')} error={err('title')}>
+            <Input
+              id="create-title"
+              value={form.title}
+              placeholder={t('titlePlaceholder')}
+              onChange={(e) => set('title', e.target.value)}
+              {...describedBy('create-title', err('title'))}
+            />
+          </Field>
+
+          <Field id="create-company" label={t('companyLabel')} error={err('company')}>
+            <Input
+              id="create-company"
+              value={form.company}
+              placeholder={t('companyPlaceholder')}
+              onChange={(e) => set('company', e.target.value)}
+              {...describedBy('create-company', err('company'))}
+            />
+          </Field>
+
+          <Field id="create-status" label={t('statusLabel')}>
+            <Select value={form.status} onValueChange={(v) => set('status', v as JobStatus)}>
+              <SelectTrigger id="create-status" className="w-full">
+                <SelectValue>{(value: JobStatus) => tStatus(value)}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {JOB_STATUSES.map((status) => (
+                  <SelectItem key={status} value={status}>
+                    {tStatus(status)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+
+          {/* Everything below is optional — a long required form defeats the
+              five-second capture this exists for. */}
+          <details className="rounded-lg border p-3">
+            <summary className="cursor-pointer text-sm font-medium">{t('moreDetails')}</summary>
+            <div className="mt-3 grid gap-3">
+              <Field id="create-url" label={t('urlLabel')} error={err('url')}>
+                <Input
+                  id="create-url"
+                  type="url"
+                  inputMode="url"
+                  placeholder="https://"
+                  value={form.url}
+                  onChange={(e) => set('url', e.target.value)}
+                  {...describedBy('create-url', err('url'))}
+                />
+              </Field>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Field id="create-salary-min" label={t('salaryMinLabel')} error={err('salary_min')}>
+                  <Input
+                    id="create-salary-min"
+                    inputMode="decimal"
+                    value={form.salary_min}
+                    onChange={(e) => set('salary_min', e.target.value)}
+                    {...describedBy('create-salary-min', err('salary_min'))}
+                  />
+                </Field>
+                <Field id="create-salary-max" label={t('salaryMaxLabel')} error={err('salary_max')}>
+                  <Input
+                    id="create-salary-max"
+                    inputMode="decimal"
+                    value={form.salary_max}
+                    onChange={(e) => set('salary_max', e.target.value)}
+                    {...describedBy('create-salary-max', err('salary_max'))}
+                  />
+                </Field>
+                <Field id="create-currency" label={t('currencyLabel')} error={err('currency')}>
+                  <Input
+                    id="create-currency"
+                    maxLength={3}
+                    placeholder="PLN"
+                    value={form.currency}
+                    onChange={(e) => set('currency', e.target.value)}
+                    {...describedBy('create-currency', err('currency'))}
+                  />
+                </Field>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <EnumField
+                  id="create-work-mode"
+                  label={t('workModeLabel')}
+                  unset={t('unset')}
+                  value={form.work_mode}
+                  options={WORK_MODES}
+                  render={(v) => tWork(v)}
+                  onChange={(v) => set('work_mode', v)}
+                />
+                <EnumField
+                  id="create-contract-type"
+                  label={t('contractTypeLabel')}
+                  unset={t('unset')}
+                  value={form.contract_type}
+                  options={CONTRACT_TYPES}
+                  render={(v) => tContract(v)}
+                  onChange={(v) => set('contract_type', v)}
+                />
+                <EnumField
+                  id="create-seniority"
+                  label={t('seniorityLabel')}
+                  unset={t('unset')}
+                  value={form.seniority}
+                  options={SENIORITIES}
+                  render={(v) => tSeniority(v)}
+                  onChange={(v) => set('seniority', v)}
+                />
+              </div>
+
+              <Field id="create-description" label={t('descriptionLabel')}>
+                <Textarea
+                  id="create-description"
+                  rows={4}
+                  value={form.description}
+                  onChange={(e) => set('description', e.target.value)}
+                />
+              </Field>
+            </div>
+          </details>
+        </div>
+
+        <DialogFooter>
+          <DialogClose render={<Button variant="outline">{t('cancel')}</Button>} />
+          <Button onClick={onSubmit} disabled={pending}>
+            {pending ? t('submitting') : t('submit')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** An optional enum select, with an explicit "not set" choice. */
+function EnumField<T extends string>({
+  id,
+  label,
+  unset,
+  value,
+  options,
+  render,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  unset: string;
+  value: string;
+  options: readonly T[];
+  render: (value: T) => string;
+  onChange: (value: string) => void;
+}) {
+  const UNSET = '__unset__';
+  return (
+    <Field id={id} label={label}>
+      <Select
+        value={value === '' ? UNSET : value}
+        onValueChange={(v) => onChange(v == null || v === UNSET ? '' : v)}
+      >
+        <SelectTrigger id={id} className="w-full">
+          <SelectValue>
+            {(v: string | null) => (v == null || v === UNSET ? unset : render(v as T))}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={UNSET}>{unset}</SelectItem>
+          {options.map((option) => (
+            <SelectItem key={option} value={option}>
+              {render(option)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
+  );
+}

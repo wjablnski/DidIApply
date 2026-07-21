@@ -172,7 +172,11 @@ export function JobCard({
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-wrap items-center gap-1.5 p-0">
-        <GhostBadge score={job.ghost_score} band={ghostBand(job.ghost_score)} />
+        <GhostBadge
+          score={job.ghost_score}
+          band={ghostBand(job.ghost_score)}
+          assessed={job.source !== 'manual'}
+        />
         {/*
           Two different ghosts, side by side (Spec 10 §3): the badge above scores
           whether the POSTING is fake, this one whether the APPLICATION has gone

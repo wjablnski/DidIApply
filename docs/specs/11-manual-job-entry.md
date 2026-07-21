@@ -1,6 +1,6 @@
 # Spec 11 — Manual Job Entry
 
-**Status:** 🟢 Approved — implementation may begin
+**Status:** 🔵 Implemented (Phase 15 — migration `0008` applied)
 **Phase:** 15
 **Backlog item:** [1.2](../backlog.md#tier-1--the-products-own-promise-is-half-delivered)
 **Related:** [Spec 02](02-api-parse-job.md) (the extension's ingress), [Spec 04 §7](04-dashboard-ui-ux.md) (job mutations), [Spec 01](01-database-schema.md) (schema)
@@ -119,6 +119,17 @@ constraint string.
 
 `createJob` catches `23505` and returns a friendly, localized *"You have already saved this job"* —
 ideally pointing at the existing card rather than only refusing.
+
+### 4.3 The URL's scheme is part of validation
+
+**Found while implementing.** `z.url()` validates URL *syntax*, not scheme, so it accepts
+`javascript:alert(1)`. That string would be stored and later handed to `window.open()` by the card's
+"Open original" action — a stored script-execution sink, not merely a malformed link.
+
+The scheme is pinned to `http(s)` at the schema boundary, matching the column's
+`check (url ~ '^https?://')`. The DB check would reject it too, but only as a raw constraint error
+after a round trip; the rule belongs where the user types. A blank URL normalizes to `NULL`, since
+`''` fails that same check.
 
 ---
 

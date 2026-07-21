@@ -34,6 +34,14 @@ export const SENIORITIES = ['intern', 'junior', 'mid', 'senior', 'lead'] as cons
 export const Seniority = z.enum(SENIORITIES);
 export type Seniority = z.infer<typeof Seniority>;
 
+/**
+ * Who authored a job row (migration 0008). Decides whether `ghost_score` means
+ * anything and which fields the user may edit — see `JobUpdate` below.
+ */
+export const JOB_SOURCES = ['extension', 'manual'] as const;
+export const JobSource = z.enum(JOB_SOURCES);
+export type JobSource = z.infer<typeof JobSource>;
+
 /** Kanban columns, in board order. */
 export const JOB_STATUSES = [
   'saved',
@@ -93,6 +101,8 @@ export const Job = z
     ghost_score: z.number().int().min(0).max(100),
     ghost_reasons: z.array(GhostReason),
     source_url: z.url().nullable(),
+    /** Where the row came from. Defaulted so rows read before 0008 still parse. */
+    source: JobSource.default('extension'),
     /** When the user applied; null until the job first enters `applied`. */
     applied_at: z.string().nullable().default(null),
     /**
@@ -114,22 +124,21 @@ export const Job = z
     created_at: z.string(),
     updated_at: z.string(),
   })
-  .refine(
-    (j) =>
-      j.salary_max == null || j.salary_min == null || j.salary_max >= j.salary_min,
-    { message: 'salary_max must be ≥ salary_min', path: ['salary_max'] },
-  );
+  .refine((j) => j.salary_max == null || j.salary_min == null || j.salary_max >= j.salary_min, {
+    message: 'salary_max must be ≥ salary_min',
+    path: ['salary_max'],
+  });
 export type Job = z.infer<typeof Job>;
 
 /**
- * Fields a user may edit from the dashboard detail dialog.
+ * Fields a user may edit on an **extracted** job (`source = 'extension'`).
  *
- * Deliberately narrow: everything else on a job is **extracted from the posting**
- * and is a record of what was published, so letting the user rewrite it would
- * corrupt the data the ghost heuristics and analytics reason about. Only the two
- * fields the user genuinely owns are editable — where the job sits in their
- * pipeline, and their own notes. Enforced here (not just in the UI) so the Server
- * Action rejects anything else. `.strict()` surfaces stray keys instead of
+ * Deliberately narrow: everything else on such a job is **extracted from the
+ * posting** and is a record of what was published, so letting the user rewrite it
+ * would corrupt the data the ghost heuristics and analytics reason about. Only
+ * the two fields the user genuinely owns are editable — where the job sits in
+ * their pipeline, and their own notes. Enforced here (not just in the UI) so the
+ * Server Action rejects anything else. `.strict()` surfaces stray keys instead of
  * silently dropping them.
  */
 export const JobUpdate = z
@@ -140,3 +149,91 @@ export const JobUpdate = z
   .partial()
   .strict();
 export type JobUpdate = z.infer<typeof JobUpdate>;
+
+/**
+ * An `http(s)` URL.
+ *
+ * `z.url()` alone is **not enough**: it validates URL *syntax*, so it happily
+ * accepts `javascript:alert(1)`. That string would then be stored and later fed
+ * to `window.open()` by the card's "Open original" action — a script-execution
+ * sink. The DB's `check (url ~ '^https?://')` would reject it, but only as a raw
+ * constraint error after the round trip. The scheme is pinned here so the rule is
+ * enforced at the boundary the user actually types into, and matches the column.
+ */
+const httpUrl = z.url().refine(
+  (value) => {
+    try {
+      const { protocol } = new URL(value);
+      return protocol === 'http:' || protocol === 'https:';
+    } catch {
+      return false;
+    }
+  },
+  { message: 'URL must start with http:// or https://' },
+);
+
+/** The fields a manually-entered job accepts, shared by create and edit. */
+const authoredFields = {
+  title: z.string().trim().min(1).max(200),
+  company: z.string().trim().min(1).max(200),
+  status: JobStatus,
+  // Nullable, not empty-string-able: '' is not a link, and the column's
+  // `check (url ~ '^https?://')` would reject it as a raw constraint error.
+  // Callers normalize a blank field to null before parsing.
+  url: httpUrl.nullable().default(null),
+  salary_min: z.number().nonnegative().nullable().default(null),
+  salary_max: z.number().nonnegative().nullable().default(null),
+  currency: z.string().trim().toUpperCase().length(3).nullable().default(null),
+  work_mode: WorkMode.nullable().default(null),
+  contract_type: ContractType.nullable().default(null),
+  seniority: Seniority.nullable().default(null),
+  description: z.string().nullable().default(null),
+};
+
+/** `salary_max >= salary_min`, mirroring the DB CHECK and the `Job` refinement. */
+const salaryOrdered = <T extends { salary_min: number | null; salary_max: number | null }>(
+  value: T,
+) => value.salary_max == null || value.salary_min == null || value.salary_max >= value.salary_min;
+const SALARY_ISSUE = {
+  message: 'salary_max must be ≥ salary_min',
+  path: ['salary_max'],
+};
+
+/**
+ * A job the user typed in themselves (Spec 11 §4).
+ *
+ * Only `title` and `company` are required — they are the `NOT NULL` columns, and
+ * the point of manual entry is capturing something in five seconds before it is
+ * forgotten. A long required form defeats its own purpose.
+ */
+export const JobCreate = z.object(authoredFields).strict().refine(salaryOrdered, SALARY_ISSUE);
+export type JobCreate = z.infer<typeof JobCreate>;
+
+/**
+ * Fields a user may edit on a job they authored (`source = 'manual'`).
+ *
+ * The narrowness of `JobUpdate` exists to protect *extracted* data — a record of
+ * what was published. That reasoning simply does not apply when the user is the
+ * source, and without this a typo in a manually-entered company name would be
+ * permanent, fixable only by deleting and retyping.
+ */
+export const ManualJobUpdate = z
+  .object(authoredFields)
+  .partial()
+  .strict()
+  .refine(
+    (v) => salaryOrdered({ salary_min: v.salary_min ?? null, salary_max: v.salary_max ?? null }),
+    SALARY_ISSUE,
+  );
+export type ManualJobUpdate = z.infer<typeof ManualJobUpdate>;
+
+/**
+ * The schema that governs edits to a row, chosen by **where the row came from**.
+ *
+ * The discriminator must come from the **database**, never from the request
+ * payload — otherwise a crafted call could declare itself `manual` and widen its
+ * own permissions. `updateJob` loads the row's `source` first and passes it here.
+ */
+export function updateSchemaForSource(source: JobSource) {
+  return source === 'manual' ? ManualJobUpdate : JobUpdate;
+}
