@@ -94,23 +94,27 @@ moment the next component lands.
 
 - **Tool:** `@axe-core/playwright`, filtered to `wcag2a · wcag2aa · wcag21a · wcag21aa` (the level
   [Spec 04 §8](04-dashboard-ui-ux.md) commits to). Any violation fails the build.
-- **Surfaces:** landing (`/`), login (`/login`), and the board + analytics (`/preview`) — each in
-  **both themes**, driven by Playwright's `colorScheme` (which is what next-themes resolves in its
-  default `system` mode). Half of our colour decisions are theme-scoped, so a single-theme audit
-  misses half the regressions; the light palette's four failing semantic pairs were found exactly
-  this way.
-- **Interactive state:** the job detail dialog is audited *after* opening it — focus trapping and
-  labelling defects only exist post-interaction and are invisible to a static page scan.
-- **Why `/preview`:** the real `/dashboard` requires a Supabase session that e2e does not have. The
-  preview route renders the same board/card/analytics components with mock data, and is exposed to
-  the test server by the **server-only** `ENABLE_PREVIEW=1` (set in `playwright.config.ts`). It
-  stays a 404 in any normal production build, and being server-only the flag can never leak into a
-  client bundle.
+- **Surfaces:** landing (`/`) and login (`/login`) — each in **both themes**, driven by Playwright's
+  `colorScheme` (which is what next-themes resolves in its default `system` mode). Half of our colour
+  decisions are theme-scoped, so a single-theme audit misses half the regressions; the light
+  palette's four failing semantic pairs were found exactly this way.
+- **Reduced motion:** every context runs with `reducedMotion: 'reduce'`. That is the contract from
+  [Spec 08 §5a](08-landing-page.md) — under reduced motion each animated element must already sit in
+  its final state — so the audit doubles as proof that nothing is left stuck at `opacity: 0`. A
+  dedicated test walks every `[data-motion]` element and asserts exactly that.
 - **Failure output:** violations are asserted as one readable line each (rule, impact, selector,
   element HTML, fix hint) rather than raw axe objects, so a red build says what to change.
 
-> **Known gap.** Drag-and-drop has no keyboard equivalent under audit; the per-card ⋮ menu provides
-> the accessible path for moving a job between columns (Spec 04 §8).
+> **Known gaps.**
+>
+> 1. Drag-and-drop has no keyboard equivalent under audit; the per-card ⋮ menu provides the accessible
+>    path for moving a job between columns (Spec 04 §8).
+> 2. **The board, job cards, the detail dialog and analytics are not audited.** They were reachable
+>    through `/preview`, a mock-data route exposed only to the test server; that route was removed in
+>    Phase 11, and `/dashboard` needs a real Supabase session CI does not have. Contrast and labelling
+>    regressions on the board therefore have to be caught by review, not by the gate. Restoring this
+>    coverage means either bringing back a test-only route or seeding a CI test user — a deliberate
+>    open item, not an oversight.
 
 ---
 

@@ -8,6 +8,7 @@ import type { Job } from '@/types/job';
 import { createBoardStore } from '@/features/jobs/store/board-store';
 import { deleteJob, updateJob, updateJobStatus } from '@/features/jobs/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Reveal } from '@/components/shared/motion';
 import { AnalyticsPanel } from '@/features/analytics/components/analytics-panel';
 import { Board } from './board';
 import { BoardContextProvider, type BoardContextValue } from './board-context';
@@ -23,12 +24,9 @@ import { JobDetailDialog } from './job-detail-dialog';
 export function DashboardShell({
   initialJobs,
   initialSelectedId = null,
-  preview = false,
 }: {
   initialJobs: Job[];
   initialSelectedId?: string | null;
-  /** Mock mode: mutate the store optimistically and skip the Server Actions. */
-  preview?: boolean;
 }) {
   const tTabs = useTranslations('dashboard.tabs');
   const tBoard = useTranslations('board');
@@ -48,7 +46,6 @@ export function DashboardShell({
       const prev = store.getState().jobs.find((job) => job.id === id)?.status;
       if (!prev || prev === status) return;
       store.getState().setStatus(id, status);
-      if (preview) return;
       void updateJobStatus(id, status).then((res) => {
         if (res.error) {
           store.getState().setStatus(id, prev);
@@ -56,7 +53,7 @@ export function DashboardShell({
         }
       });
     },
-    [store, tBoard, preview],
+    [store, tBoard],
   );
 
   const remove = useCallback<BoardContextValue['remove']>(
@@ -65,10 +62,6 @@ export function DashboardShell({
       if (!job) return;
       store.getState().removeJob(id);
       setSelectedId((current) => (current === id ? null : current));
-      if (preview) {
-        toast.success(tDetail('deleted'));
-        return;
-      }
       void deleteJob(id).then((res) => {
         if (res.error) {
           store.getState().addJob(job);
@@ -78,7 +71,7 @@ export function DashboardShell({
         }
       });
     },
-    [store, tDetail, preview],
+    [store, tDetail],
   );
 
   const save = useCallback<BoardContextValue['save']>(
@@ -92,10 +85,6 @@ export function DashboardShell({
       ) as Partial<Job>;
 
       store.getState().applyUpdate(id, patch as Partial<Job>);
-      if (preview) {
-        toast.success(tDetail('saved'));
-        return true;
-      }
       const res = await updateJob(id, patch);
       if (res.error) {
         store.getState().applyUpdate(id, previous);
@@ -105,7 +94,7 @@ export function DashboardShell({
       toast.success(tDetail('saved'));
       return true;
     },
-    [store, tDetail, preview],
+    [store, tDetail],
   );
 
   const value: BoardContextValue = {
@@ -120,29 +109,38 @@ export function DashboardShell({
 
   return (
     <BoardContextProvider value={value}>
-      <BoardSummary />
-      <Tabs defaultValue="board">
-        {/*
+      {/*
+        The entrance is scoped to these two blocks rather than to each job card:
+        the board re-renders on every optimistic mutation, so per-card reveals
+        would replay the animation every time a job moved (Spec 08 §5a).
+      */}
+      <Reveal trigger="mount">
+        <BoardSummary />
+      </Reveal>
+      <Reveal trigger="mount" index={1}>
+        <Tabs defaultValue="board">
+          {/*
           shadcn's inactive trigger is `text-foreground/60`, which lands at
           4.38:1 on the light `--muted` list background — just under WCAG AA.
           `src/components/ui/**` stays pristine, so the override is composed
           here at the call site instead (Spec 07).
         */}
-        <TabsList>
-          <TabsTrigger value="board" className="text-foreground/70">
-            {tTabs('board')}
-          </TabsTrigger>
-          <TabsTrigger value="analytics" className="text-foreground/70">
-            {tTabs('analytics')}
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="board">
-          <Board />
-        </TabsContent>
-        <TabsContent value="analytics">
-          <AnalyticsPanel />
-        </TabsContent>
-      </Tabs>
+          <TabsList>
+            <TabsTrigger value="board" className="text-foreground/70">
+              {tTabs('board')}
+            </TabsTrigger>
+            <TabsTrigger value="analytics" className="text-foreground/70">
+              {tTabs('analytics')}
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="board">
+            <Board />
+          </TabsContent>
+          <TabsContent value="analytics">
+            <AnalyticsPanel />
+          </TabsContent>
+        </Tabs>
+      </Reveal>
       <JobDetailDialog />
     </BoardContextProvider>
   );

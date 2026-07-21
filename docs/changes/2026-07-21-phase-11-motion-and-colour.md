@@ -1,0 +1,109 @@
+# 2026-07-21 — Phase 11: motion + colour across the app, `/preview` removed
+
+**Specs:** [08 §5a — Motion](../specs/08-landing-page.md#5a-motion-phase-11) (new section),
+[07 §2.7 — Motion tokens](../specs/07-design-system.md), [05 §6 — a11y gate](../specs/05-testing-strategy.md)
+**New dependency:** `framer-motion` ^12.42.2
+
+---
+
+## Why
+
+The landing page was correct and grey — it stated what the product does and left the visitor to
+imagine it. Nothing on it moved, nothing carried colour, and the hero's board mock was a still life of
+the one thing the product is actually about: cards moving through a pipeline.
+
+## What shipped
+
+### Motion, as a system rather than per-component flourishes
+
+Timing lives in `src/lib/motion.ts` (one easing, three durations, a capped stagger helper) and the
+primitives in `src/components/shared/motion.tsx`, shared by landing, login and the dashboard. The
+governing rule, written into Spec 08 §5a: **animate to explain or to acknowledge an action — never to
+decorate.**
+
+- **Landing hero** — staggered entrance, then the board mock runs the product demo as a scripted
+  sequence: a card is dragged Saved → Applied, the card already in Applied is dragged on to
+  Interviewing, and both are then dragged back so the loop returns to its start without anything
+  snapping. The script lives next to the mock data it names.
+- **Sections** — fade + 12 px rise on scroll, once each.
+- **Cards** — 2 px lift on hover, so a tile reads as a surface rather than a picture.
+- **Login / dashboard** — staggered entrance on mount.
+- **Analytics** — its cards reveal on `whileInView`, not on mount. The tab panel is hidden until
+  selected, so a mount-triggered entrance played unseen behind the board and the tab appeared with no
+  animation at all — which is exactly what it did.
+
+The cursor renders **inside the card it drags**. That is the detail that makes it read as a drag: the
+card's FLIP transform carries the cursor along, so they cannot drift or arrive at different times.
+The first attempt positioned it over the lane and it looked exactly as wrong as that sounds.
+
+**Everything animates `transform` and `opacity` only**, so the compositor owns every frame and the
+sequences hold 60 fps and reach the panel's refresh rate where it offers 120 Hz. The mock's lanes are
+a **fixed height** for the same reason plus an aesthetic one: a lane that grows and shrinks as the
+card leaves and arrives is a main-thread layout animation *and* makes the whole panel resize mid-drag.
+The height also has to clear the lifted card, or the drag clips it.
+
+**Reduced motion is handled in CSS**, not by branching on `useReducedMotion()`. That hook resolves to
+`false` during SSR and to the real preference on the client, so branching on it renders two different
+trees and hands React a hydration mismatch — for precisely the users who asked for less motion.
+Animated elements carry `data-motion`; `globals.css` pins them to their resting state under the media
+query, which also applies before hydration. A new e2e test walks every `[data-motion]` element and
+asserts it is opaque under reduced motion, because a reveal stuck at `opacity: 0` is a
+content-visibility bug that looks like working code.
+
+### Colour, only where it means something
+
+- **How-it-works steps carry pipeline hues** — capture → `pipeline-saved`, apply →
+  `pipeline-applied`, track → `pipeline-interviewing`. Those three steps *are* the first three
+  pipeline stages, so the hue is a fact about the content.
+- **Feature icons take the hue of what they describe** — Kanban → `pipeline-applied`, Ghostbuster →
+  `risk` (semantic, already correct), analytics → `chart-2`, extension → `primary`.
+- Hues sit on **markers and icon tiles, never on body text**, so the AA contrast the a11y gate
+  enforces is never in question. The ghost trio stays ghost-risk only (Spec 07 rule 4).
+- Still no gradients. Movement is the new depth cue; it does not license a mesh background.
+
+### Cut
+
+- **A count-up on the mock's ghost score.** It animates a fabricated number, so it explains nothing —
+  it failed the rule at the top of the section it was written under. Removing it also removed a
+  setState-in-effect and a hydration hazard.
+- **The `/preview` route**, as requested, along with `mock-jobs.ts`, the `ENABLE_PREVIEW` flag in
+  `playwright.config.ts`, and the `preview` escape hatch inside `DashboardShell` — three `if
+  (preview)` branches that skipped the Server Actions now gone from the mutation paths.
+- **The B2B tag** on the hero mock's first card, so lane content no longer shifts during the drag.
+
+### Two i18n bugs found on the way
+
+- **Ghost reasons were never translated.** They are scored server-side and persisted with an English
+  `label`; every call site rendered that raw, so a Polish user read "No salary disclosed" on an
+  otherwise Polish page. The code is the stable identity, so `GhostReasonText` now translates by code
+  (new `job.ghostReason.*` catalogs, all nine rules, pl + en) and falls back to the stored label for a
+  code this build does not know — a row written by an older or newer deployment gets stale English
+  rather than a raw key.
+- **The hero mock's fact tags were hardcoded**, so "Hybryda" and "Zdalna" stayed put when the locale
+  changed. They now come from the same `job.seniority.*` / `job.workMode.*` catalogs the real board
+  uses.
+
+### Housekeeping
+
+`.prettierrc.json` now pins the repo's actual style (single quotes, 100 columns, trailing commas).
+There was no config, so any `npx prettier` run reformatted whole files to its own defaults — one
+almost landed in this branch as several hundred lines of unrelated churn.
+
+`vitest.setup.ts` stubs `IntersectionObserver` and `ResizeObserver`, which jsdom does not implement:
+without them any component wrapping content in `<Reveal>` throws on mount. The stub reports targets as
+already intersecting, so tests assert against revealed content rather than an animation that never
+ran.
+
+## Cost of removing `/preview` — read this
+
+`/preview` was not only a playground: it was how the **a11y gate reached the board, job cards, the
+detail dialog and analytics**, since `/dashboard` needs a Supabase session CI does not have. With it
+gone, the axe gate covers landing and login only. **Contrast and labelling regressions on the board
+are no longer caught automatically.** Recorded as a known gap in Spec 05 §6; closing it means either a
+test-only route again or a seeded CI user.
+
+## Verified
+
+- `npm run typecheck`, `npm run lint`, `npm run build` — clean; `/preview` gone from the route list.
+- `npm run test:coverage` — 98.95% statements / 94.67% branches, above the 85% gate.
+- e2e runs in CI (a local run reuses whatever dev server is on :3000, which is not the built app).

@@ -6,6 +6,7 @@ import type { GhostBand, GhostReason } from '@/types/job';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { GhostReasonText } from '@/features/ghostbuster/components/ghost-reason-text';
 
 // Semantic ghost-risk colours (Spec 07): green / amber / red, as soft badges.
 const BAND_CLASS: Record<GhostBand, string> = {
@@ -53,7 +54,9 @@ export function GhostBadge({
         ) : (
           <ul className="mt-1.5 space-y-0.5">
             {reasons.slice(0, 4).map((reason) => (
-              <li key={reason.code}>{reason.label}</li>
+              <li key={reason.code}>
+                <GhostReasonText reason={reason} />
+              </li>
             ))}
           </ul>
         )}

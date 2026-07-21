@@ -21,6 +21,18 @@ export const GHOST_RULE_CODES = [
 
 export type GhostRuleCode = (typeof GHOST_RULE_CODES)[number];
 
+/**
+ * Is this a code the UI has a translation for?
+ *
+ * Reasons are persisted with their English `label`, so a row saved before a rule
+ * existed — or by a newer deployment — can carry a code this build has never
+ * heard of. Callers fall back to the stored label in that case rather than
+ * rendering a raw key.
+ */
+export function isGhostRuleCode(code: string): code is GhostRuleCode {
+  return (GHOST_RULE_CODES as readonly string[]).includes(code);
+}
+
 type Severity = z.infer<typeof GhostSeverity>;
 
 /** All signals are now deterministic: `date` (real JSON-LD dates), `text` (keyword/length checks on the description), or other `heuristic`. */

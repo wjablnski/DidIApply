@@ -3,13 +3,7 @@
 import { type ReactNode, useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import {
-  ghostBand,
-  JOB_STATUSES,
-  type Job,
-  type JobStatus,
-  type JobUpdate,
-} from '@/types/job';
+import { ghostBand, JOB_STATUSES, type Job, type JobStatus, type JobUpdate } from '@/types/job';
 import { formatMoney } from '@/features/jobs/lib/board';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -31,6 +25,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { GhostReasonText } from '@/features/ghostbuster/components/ghost-reason-text';
 import { GhostBadge } from './ghost-badge';
 import { useBoard, useSelectedJob } from './board-context';
 
@@ -106,13 +101,20 @@ function JobDetailForm({ job }: { job: Job }) {
       max: formatMoney(salary_max, currency, locale),
     });
   } else if (salary_min != null) {
-    salary = tJob('salary.from', { value: formatMoney(salary_min, currency, locale) });
+    salary = tJob('salary.from', {
+      value: formatMoney(salary_min, currency, locale),
+    });
   } else if (salary_max != null) {
-    salary = tJob('salary.upTo', { value: formatMoney(salary_max, currency, locale) });
+    salary = tJob('salary.upTo', {
+      value: formatMoney(salary_max, currency, locale),
+    });
   }
 
   const appliedAt = job.applied_at
-    ? new Date(job.applied_at).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
+    ? new Date(job.applied_at).toLocaleString(locale, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      })
     : td('notAppliedYet');
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -201,7 +203,9 @@ function JobDetailForm({ job }: { job: Job }) {
             <ul className="flex flex-wrap gap-1.5">
               {job.ghost_reasons.map((reason) => (
                 <li key={reason.code}>
-                  <Badge variant="outline">{reason.label}</Badge>
+                  <Badge variant="outline">
+                    <GhostReasonText reason={reason} />
+                  </Badge>
                 </li>
               ))}
             </ul>

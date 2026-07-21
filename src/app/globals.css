@@ -230,4 +230,26 @@
   ::-webkit-scrollbar-thumb:hover {
     background-color: var(--muted-foreground);
   }
+
+  /*
+   * Reduced motion (Spec 08 §5a). The landing page's animated elements are tagged
+   * `data-motion`; here they are pinned to their resting state.
+   *
+   * This lives in CSS rather than a `useReducedMotion()` branch on purpose:
+   * that hook resolves to `false` during SSR and to the real preference on the
+   * client, so branching on it renders two different trees and hands React a
+   * hydration mismatch — for exactly the users who asked for less motion. A media
+   * query has neither problem, and it applies before hydration.
+   *
+   * `!important` is warranted: it has to beat the inline styles framer-motion
+   * writes onto the element.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    [data-motion] {
+      opacity: 1 !important;
+      transform: none !important;
+      transition: none !important;
+      animation: none !important;
+    }
+  }
 }

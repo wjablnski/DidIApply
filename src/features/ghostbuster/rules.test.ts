@@ -5,6 +5,7 @@ import {
   GHOST_RULE_CODES,
   clampScore,
   computeGhostScore,
+  isGhostRuleCode,
   reasonFromCode,
   summarizeGhost,
 } from './rules';
@@ -81,5 +82,20 @@ describe('summarizeGhost', () => {
     expect(summary.score).toBe(67);
     expect(summary.band).toBe('high_risk');
     expect(summary.reasons).toHaveLength(3);
+  });
+});
+
+describe('isGhostRuleCode', () => {
+  it('accepts every registered code', () => {
+    for (const code of GHOST_RULE_CODES) {
+      expect(isGhostRuleCode(code)).toBe(true);
+    }
+  });
+
+  it('rejects a code this build does not know', () => {
+    // Rows persist their English label, so an older or newer deployment can hand
+    // us a code we have no translation for; the UI falls back to that label.
+    expect(isGhostRuleCode('invented_by_a_future_release')).toBe(false);
+    expect(isGhostRuleCode('')).toBe(false);
   });
 });

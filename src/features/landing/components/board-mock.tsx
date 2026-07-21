@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
-import { cn } from '@/lib/utils';
+import { BoardMockAnimated, type DragStep, type MockColumn } from './board-mock-animated';
 
 /**
  * Decorative mini pipeline board for the landing hero (Spec 08 §3). Pure
@@ -12,135 +12,88 @@ import { cn } from '@/lib/utils';
  * trio plus the extracted employment facts. A hero that promises a different
  * product than the one behind the login is worse than no hero, so this uses the
  * same tokens and the same shared `board.status.*` catalog the dashboard does.
+ *
+ * This half stays a Server Component: it resolves the catalogs and hands plain
+ * strings to the client half, so `next-intl` never ships to the browser for the
+ * sake of an animation (Spec 08 §5a constraint 3).
  */
-
-function MockCard({
-  title,
-  company,
-  score,
-  tone,
-  tags,
-}: {
-  title: string;
-  company: string;
-  score: number;
-  tone: 'good' | 'caution' | 'risk';
-  tags: string[];
-}) {
-  const scoreTone =
-    tone === 'good'
-      ? 'bg-good-soft text-good'
-      : tone === 'caution'
-        ? 'bg-caution-soft text-caution'
-        : 'bg-risk-soft text-risk';
-
-  return (
-    <div className="flex flex-col gap-1.5 rounded-md border bg-card p-2 shadow-sm">
-      <div className="min-w-0">
-        <p className="truncate text-xs font-medium">{title}</p>
-        <p className="truncate text-[10px] text-muted-foreground">{company}</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-1">
-        <span
-          className={cn(
-            'inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium',
-            scoreTone,
-          )}
-        >
-          <span className="size-1.5 rounded-full bg-current" />
-          <span className="font-mono tabular-nums">{score}/100</span>
-        </span>
-        {tags.map((tag) => (
-          <span
-            key={tag}
-            className="rounded-full border px-1.5 py-0.5 text-[10px] text-muted-foreground"
-          >
-            {tag}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export async function BoardMock() {
   const t = await getTranslations('landing.hero');
   const tStatus = await getTranslations('board.status');
+  // The fact tags use the same vocabulary as the real board, so they come from
+  // the shared catalogs — hardcoding them left "Hybryda"/"Zdalna" in the English
+  // build and froze them when the locale changed.
+  const tSeniority = await getTranslations('job.seniority');
+  const tWorkMode = await getTranslations('job.workMode');
 
-  const columns = [
+  const columns: MockColumn[] = [
     {
-      status: 'saved' as const,
+      status: 'saved',
+      label: tStatus('saved'),
       marker: 'bg-pipeline-saved',
       cards: [
         {
+          id: 'hero',
           title: t('mockJobTitle'),
           company: t('mockJobCompany'),
           score: 12,
-          tone: 'good' as const,
-          tags: ['Senior', 'B2B'],
+          tone: 'good',
+          tags: [tSeniority('senior')],
         },
         {
+          id: 'travelling',
           title: 'Data Engineer',
           company: 'Nordic Cloud',
           score: 74,
-          tone: 'risk' as const,
-          tags: ['Mid'],
+          tone: 'risk',
+          tags: [tSeniority('mid')],
         },
       ],
     },
     {
-      status: 'applied' as const,
+      status: 'applied',
+      label: tStatus('applied'),
       marker: 'bg-pipeline-applied',
       cards: [
         {
+          id: 'qa',
           title: 'QA Specialist',
           company: 'Softhouse',
           score: 41,
-          tone: 'caution' as const,
-          tags: ['Hybryda'],
+          tone: 'caution',
+          tags: [tWorkMode('hybrid')],
         },
       ],
     },
     {
-      status: 'interviewing' as const,
+      status: 'interviewing',
+      label: tStatus('interviewing'),
       marker: 'bg-pipeline-interviewing',
       cards: [
         {
+          id: 'ux',
           title: 'UX Designer',
           company: 'Brightlane',
           score: 9,
-          tone: 'good' as const,
-          tags: ['Zdalna'],
+          tone: 'good',
+          tags: [tWorkMode('remote')],
         },
       ],
     },
   ];
 
-  return (
-    <div aria-hidden className="rounded-xl border bg-background p-3 shadow-lg select-none">
-      <div className="flex gap-2">
-        {columns.map((column) => (
-          <div
-            key={column.status}
-            className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border bg-muted/40"
-          >
-            <div className="flex items-center justify-between gap-2 border-b px-2 py-1.5">
-              <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium">
-                <span className={cn('size-1.5 shrink-0 rounded-sm', column.marker)} />
-                <span className="truncate">{tStatus(column.status)}</span>
-              </span>
-              <span className="shrink-0 rounded-md bg-secondary px-1.5 font-mono text-[10px] tabular-nums">
-                {column.cards.length}
-              </span>
-            </div>
-            <div className="flex min-h-32 flex-col gap-1.5 p-1.5">
-              {column.cards.map((card) => (
-                <MockCard key={card.title} {...card} />
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  /**
+   * The demo, in order: a card is dragged Saved → Applied, then the one already
+   * in Applied is dragged on to Interviewing — that is the pipeline the whole
+   * pitch is about. Both are then dragged back, in reverse, so the loop returns
+   * to its starting state without anything snapping.
+   */
+  const script: DragStep[] = [
+    { cardId: 'travelling', direction: 1 },
+    { cardId: 'qa', direction: 1 },
+    { cardId: 'qa', direction: -1 },
+    { cardId: 'travelling', direction: -1 },
+  ];
+
+  return <BoardMockAnimated columns={columns} script={script} />;
 }

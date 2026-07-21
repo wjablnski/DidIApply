@@ -104,6 +104,27 @@ part of the system, styled in `@layer base` in `globals.css`:
   `::-webkit-scrollbar*` block (Chromium/Safari).
 - The popup `@import`s this file, so **web and extension share one scrollbar treatment**.
 
+### 2.7 Motion (Phase 11)
+
+Timing is a token like colour is. The values live in `src/lib/motion.ts`, the shared primitives in
+`src/components/shared/motion.tsx`, and the full rationale in
+[Spec 08 §5a](08-landing-page.md#5a-motion-phase-11).
+
+- **One easing** for the whole app — a gentle decelerate (`EASE_OUT`). Arriving content should look
+  like it is settling, not like it is being thrown.
+- **Three durations:** `feedback` (0.18 s, hover/press — must feel instant), `enter` (0.5 s), `demo`
+  (0.9 s, the landing hero's drag loop). Nothing exceeds one second.
+- **`transform` and `opacity` only.** Both are composited, so animations hold 60 fps and reach the
+  panel's refresh rate without touching layout or paint. Animating width, height, `top` or
+  `box-shadow` moves the work back onto the main thread.
+- **`prefers-reduced-motion` is handled in CSS**, via `data-motion` + a media query in `globals.css`
+  — not by branching on `useReducedMotion()`, which desynchronises SSR from the client and produces
+  a hydration mismatch for the users who opted out. The e2e a11y suite asserts every `[data-motion]`
+  element is opaque under reduced motion.
+- **Animate to explain or to acknowledge, never to decorate.** The one looping animation in the
+  product is the landing hero's drag demo, and it loops because it *is* the pitch.
+- **The extension popup stays static** — no animation library in the MV3 bundle.
+
 ---
 
 ## 3. Component patterns
@@ -122,7 +143,7 @@ part of the system, styled in `@layer base` in `globals.css`:
 ## 4. Do / Don't
 
 - ✅ Accent for the primary action; ✅ green/amber/red **only** for ghost risk; ✅ pipeline hues for
-  stage; ✅ mono for figures; ✅ both themes legible.
+  stage; ✅ mono for figures; ✅ both themes legible; ✅ motion on `transform`/`opacity` only.
 - ❌ No gradient/mesh/"AI" backgrounds. ❌ Don't spend the semantic trio on decoration. ❌ Don't
   hand-edit `src/components/ui/**` (compose in `features/**`). ❌ Don't reintroduce greyscale charts.
 

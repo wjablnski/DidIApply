@@ -11,14 +11,10 @@ import {
   topGhostReasons,
 } from '@/features/analytics/stats';
 import { useJobs } from '@/features/jobs/components/board-context';
+import { GhostReasonText } from '@/features/ghostbuster/components/ghost-reason-text';
+import { Reveal } from '@/components/shared/motion';
 import { Badge } from '@/components/ui/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 function Metric({ label, value, warn }: { label: string; value: number | string; warn?: boolean }) {
   return (
@@ -74,7 +70,15 @@ function CountRow({
   );
 }
 
-/** Analytics tab (Spec 04 §5): pipeline funnel, ghost distribution, avg score, top reasons. */
+/**
+ * Analytics tab (Spec 04 §5): pipeline funnel, ghost distribution, avg score, top
+ * reasons.
+ *
+ * The cards reveal on `whileInView` rather than on mount: the tab panel is hidden
+ * until selected, so a mount-triggered entrance would play unseen behind the
+ * board and the tab would appear with no animation at all — which is exactly what
+ * it did. An intersection observer fires when the panel is actually shown.
+ */
 export function AnalyticsPanel() {
   const jobs = useJobs();
   const ta = useTranslations('analytics');
@@ -100,92 +104,108 @@ export function AnalyticsPanel() {
 
   return (
     <div className="mt-2 grid gap-4 md:grid-cols-2">
-      <Card className="md:col-span-2">
-        <CardHeader>
-          <CardTitle>{ta('insightsTitle')}</CardTitle>
-          <CardDescription>{ta('insightsDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid grid-cols-3 gap-4">
-          <Metric
-            label={ta('atRiskPursued')}
-            value={insights.atRiskPursued}
-            warn={insights.atRiskPursued > 0}
-          />
-          <Metric label={ta('expiredPostings')} value={insights.expired} warn={insights.expired > 0} />
-          <Metric label={ta('salaryDisclosed')} value={`${insights.salaryDisclosed}/${total}`} />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardDescription>{ta('totalJobs')}</CardDescription>
-          <CardTitle className="font-mono text-3xl tabular-nums">{total}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            {ta('avgScore')}:{' '}
-            <span className="font-mono font-medium text-foreground tabular-nums">{average}</span>
-          </p>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{ta('ghostTitle')}</CardTitle>
-          <CardDescription>{ta('ghostDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-2">
-          {GHOST_BANDS.map((band) => (
-            <CountRow
-              key={band}
-              label={tBand(band)}
-              count={distribution[band]}
-              total={total}
-              barClass={BAND_BAR[band]}
+      <Reveal className="md:col-span-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>{ta('insightsTitle')}</CardTitle>
+            <CardDescription>{ta('insightsDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent className="grid grid-cols-3 gap-4">
+            <Metric
+              label={ta('atRiskPursued')}
+              value={insights.atRiskPursued}
+              warn={insights.atRiskPursued > 0}
             />
-          ))}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{ta('pipelineTitle')}</CardTitle>
-          <CardDescription>{ta('pipelineDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-2">
-          {JOB_STATUSES.map((status) => (
-            <CountRow
-              key={status}
-              label={tStatus(status)}
-              count={funnel[status]}
-              total={total}
-              barClass={STATUS_BAR[status]}
+            <Metric
+              label={ta('expiredPostings')}
+              value={insights.expired}
+              warn={insights.expired > 0}
             />
-          ))}
-        </CardContent>
-      </Card>
+            <Metric label={ta('salaryDisclosed')} value={`${insights.salaryDisclosed}/${total}`} />
+          </CardContent>
+        </Card>
+      </Reveal>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{ta('topReasons')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {reasons.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{ta('noReasons')}</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {reasons.map((reason) => (
-                <li key={reason.code} className="flex items-center justify-between gap-2">
-                  <span className="truncate text-sm">{reason.label}</span>
-                  <Badge variant="secondary" className="font-mono tabular-nums">
-                    {reason.count}
-                  </Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+      <Reveal index={1}>
+        <Card className="h-full">
+          <CardHeader>
+            <CardDescription>{ta('totalJobs')}</CardDescription>
+            <CardTitle className="font-mono text-3xl tabular-nums">{total}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">
+              {ta('avgScore')}:{' '}
+              <span className="font-mono font-medium text-foreground tabular-nums">{average}</span>
+            </p>
+          </CardContent>
+        </Card>
+      </Reveal>
+
+      <Reveal index={2}>
+        <Card className="h-full">
+          <CardHeader>
+            <CardTitle>{ta('ghostTitle')}</CardTitle>
+            <CardDescription>{ta('ghostDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            {GHOST_BANDS.map((band) => (
+              <CountRow
+                key={band}
+                label={tBand(band)}
+                count={distribution[band]}
+                total={total}
+                barClass={BAND_BAR[band]}
+              />
+            ))}
+          </CardContent>
+        </Card>
+      </Reveal>
+
+      <Reveal index={3}>
+        <Card className="h-full">
+          <CardHeader>
+            <CardTitle>{ta('pipelineTitle')}</CardTitle>
+            <CardDescription>{ta('pipelineDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            {JOB_STATUSES.map((status) => (
+              <CountRow
+                key={status}
+                label={tStatus(status)}
+                count={funnel[status]}
+                total={total}
+                barClass={STATUS_BAR[status]}
+              />
+            ))}
+          </CardContent>
+        </Card>
+      </Reveal>
+
+      <Reveal index={4}>
+        <Card className="h-full">
+          <CardHeader>
+            <CardTitle>{ta('topReasons')}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {reasons.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{ta('noReasons')}</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {reasons.map((reason) => (
+                  <li key={reason.code} className="flex items-center justify-between gap-2">
+                    <span className="truncate text-sm">
+                      <GhostReasonText reason={reason} />
+                    </span>
+                    <Badge variant="secondary" className="font-mono tabular-nums">
+                      {reason.count}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </Reveal>
     </div>
   );
 }

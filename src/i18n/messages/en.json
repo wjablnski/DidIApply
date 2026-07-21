@@ -82,6 +82,17 @@
       "caution": "Moderate risk",
       "high_risk": "High risk"
     },
+    "ghostReason": {
+      "stale_posting": "Posted over 30 days ago",
+      "expired_posting": "Posting has expired",
+      "reposted_frequently": "Reposted repeatedly",
+      "high_applicant_count": "Unusually high applicant count",
+      "no_salary_disclosed": "No salary disclosed",
+      "vague_description": "Vague, boilerplate description",
+      "evergreen_language": "Evergreen “always hiring” language",
+      "data_harvest_signals": "Possible data-harvesting signals",
+      "mismatched_company": "Title/company/domain mismatch"
+    },
     "salary": {
       "range": "{min} – {max}",
       "from": "From {value}",

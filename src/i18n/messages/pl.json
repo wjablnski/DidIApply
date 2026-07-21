@@ -82,6 +82,17 @@
       "caution": "Umiarkowane ryzyko",
       "high_risk": "Wysokie ryzyko"
     },
+    "ghostReason": {
+      "stale_posting": "Opublikowano ponad 30 dni temu",
+      "expired_posting": "Ogłoszenie wygasło",
+      "reposted_frequently": "Wielokrotnie publikowane ponownie",
+      "high_applicant_count": "Nietypowo dużo kandydatów",
+      "no_salary_disclosed": "Brak informacji o wynagrodzeniu",
+      "vague_description": "Ogólnikowy, szablonowy opis",
+      "evergreen_language": "Język stałej rekrutacji („zawsze zatrudniamy”)",
+      "data_harvest_signals": "Możliwe zbieranie danych kandydatów",
+      "mismatched_company": "Niezgodność tytułu, firmy i domeny"
+    },
     "salary": {
       "range": "{min} – {max}",
       "from": "Od {value}",

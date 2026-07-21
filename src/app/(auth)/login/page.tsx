@@ -3,6 +3,7 @@ import { Columns3Icon, GhostIcon, PuzzleIcon } from 'lucide-react';
 
 import { LoginForm } from '@/features/auth/components/login-form';
 import { AppHeader } from '@/components/shared/app-header';
+import { Reveal } from '@/components/shared/motion';
 import { LocaleToggle } from '@/components/shared/locale-toggle';
 import { ModeToggle } from '@/components/shared/mode-toggle';
 
@@ -15,6 +16,9 @@ import { ModeToggle } from '@/components/shared/mode-toggle';
  *
  * Copy is reused from the `landing` catalog rather than duplicated: these are
  * the same three propositions, and a second copy would drift.
+ *
+ * Everything here is above the fold, so the reveals fire on mount: a sign-in
+ * form that waits for a scroll observer would never appear (Spec 08 §5a).
  */
 export default async function LoginPage() {
   const t = await getTranslations('landing');
@@ -36,7 +40,7 @@ export default async function LoginPage() {
 
       <div className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-6 py-10 lg:grid-cols-2 lg:gap-16">
         {/* Pitch second in the DOM order on mobile so the form comes first. */}
-        <div className="order-2 flex flex-col items-start gap-5 lg:order-1">
+        <Reveal trigger="mount" className="order-2 flex flex-col items-start gap-5 lg:order-1">
           <p className="text-xs font-medium tracking-wide text-primary uppercase">
             {t('hero.eyebrow')}
           </p>
@@ -60,11 +64,15 @@ export default async function LoginPage() {
               </li>
             ))}
           </ul>
-        </div>
+        </Reveal>
 
-        <div className="order-1 flex justify-center lg:order-2 lg:justify-end">
+        <Reveal
+          trigger="mount"
+          index={1}
+          className="order-1 flex justify-center lg:order-2 lg:justify-end"
+        >
           <LoginForm />
-        </div>
+        </Reveal>
       </div>
     </main>
   );
