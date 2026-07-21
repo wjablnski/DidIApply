@@ -62,12 +62,7 @@ export async function LandingPage({ authed }: { authed: boolean }) {
           <div className="flex items-center gap-2">
             <LocaleToggle />
             <ModeToggle />
-            <Button
-              variant="outline"
-              size="sm"
-              nativeButton={false}
-              render={<Link href={ctaHref} />}
-            >
+            <Button variant="outline" nativeButton={false} render={<Link href={ctaHref} />}>
               {authed ? t('header.goToDashboard') : t('header.signIn')}
             </Button>
           </div>
