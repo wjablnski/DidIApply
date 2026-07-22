@@ -92,7 +92,9 @@ export function contractTypeFromText(text: string | null | undefined): ContractT
   if (!text) return null;
   const t = text.toLowerCase();
   if (/b2b/.test(t)) return 'contract';
-  if (/(umowa o prac|employment contract|contract of employment|permanent)/.test(t)) return 'full_time';
+  // `uop` is the abbreviation NoFluffJobs prints in its salary block ("… PLN
+  // brutto miesięcznie (UoP)"); bounded so it cannot fire inside another word.
+  if (/(umowa o prac|\buop\b|employment contract|contract of employment|permanent)/.test(t)) return 'full_time';
   if (/(zleceni|o dzie[łl]o|mandate)/.test(t)) return 'temporary';
   if (/(zast[ęe]pstw|tymczasow|temporary)/.test(t)) return 'temporary';
   if (/(sta[żz]|praktyk|intern)/.test(t)) return 'internship';

@@ -30,6 +30,12 @@ export default defineManifest({
         'https://*.glassdoor.com/*',
         'https://*.pracuj.pl/*',
         'https://*.justjoin.it/*',
+        // NoFluffJobs serves postings at /job/<slug> and, once a locale is
+        // chosen, /<locale>/job/<slug>. Scoped to those rather than the whole
+        // origin (Spec 16 §5) so the install prompt does not claim the board's
+        // browsing and profile pages too.
+        'https://*.nofluffjobs.com/job/*',
+        'https://*.nofluffjobs.com/*/job/*',
       ],
       js: ['src/content/content-script.ts'],
       run_at: 'document_idle',

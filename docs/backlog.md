@@ -76,12 +76,13 @@ the first two multiply.
 
 | # | Item | Spec | Status |
 | --- | --- | --- | --- |
-| 3.1 | **More site adapters** | [Spec 16](specs/16-site-adapters.md) | ⬜ Phase 19 (one PR per board) |
+| 3.1 | **More site adapters** | [Spec 16](specs/16-site-adapters.md) | 🟡 Phase 19 (one PR per board) — NoFluffJobs ✅; theprotocol.it, Bulldogjob, RocketJobs, Indeed, Glassdoor ⬜ |
 | 3.2 | **Failed-capture retry queue** | [Spec 17](specs/17-capture-retry-queue.md) | ⬜ Phase 20 |
 | 3.3 | **Duplicate / repost detection** | [Spec 18](specs/18-duplicate-detection.md) | ⬜ Phase 21 |
 
-**3.1 — the gap.** Three adapters exist: justjoin.it, pracuj.pl, LinkedIn. That misses most of the
-Polish market — **NoFluffJobs, theprotocol.it, Bulldogjob, RocketJobs** — plus Indeed and Glassdoor,
+**3.1 — the gap.** Three adapters existed: justjoin.it, pracuj.pl, LinkedIn — **NoFluffJobs landed
+2026-07-22** ([change log](changes/2026-07-22-phase-19-nofluffjobs-adapter.md)). What remains misses
+most of the Polish market — **theprotocol.it, Bulldogjob, RocketJobs** — plus Indeed and Glassdoor,
 which already have match patterns in the manifest and **no adapter behind them**. JSON-LD covers some
 boards for free, but [Spec 16 §3.1](specs/16-site-adapters.md) records why every board still needs a
 minimal DOM adapter: `renderedTitle` is the veto that rejects a stale JSON-LD block after an SPA
@@ -107,7 +108,7 @@ score ([Spec 18](specs/18-duplicate-detection.md)).
 | 4.1 | **GDPR: export, deletion, privacy policy** | Polish-default product, EU users, personal data, and **no door for the right to erasure**. `on delete cascade` is already wired in [`0001_init.sql`](../supabase/migrations/0001_init.sql), so deletion is mostly UI + confirmation. Export is a JSON/CSV dump. |
 | 4.2 | **Observability** | The limiter **fails open with `console.warn`** ([`rate-limit.ts`](../src/features/security/rate-limit.ts)) — correct behaviour, invisible failure. Same for parse failures, which are the best early signal that *a site redesigned and an adapter just broke*. Sentry, or a `parse_failures` table plus a dashboard. |
 | 4.3 | **Edge WAF configuration** | Already specified in [Spec 09 §8](specs/09-abuse-protection.md); still not applied. **Not a code task** — it is Vercel/Cloudflare configuration in the hosting platform. |
-| 4.4 | **Chrome Web Store listing** | The extension is the entire capture funnel and is not distributed. Needs store assets, a privacy disclosure, and a review cycle — lead time, so start it before it blocks. |
+| 4.4 | **Chrome Web Store listing + landing page "Add to Chrome" CTA** | The extension is the entire capture funnel and is not distributed. Needs store assets, a privacy disclosure, and a review cycle — lead time, so start it before it blocks. **The landing page CTA is the last step of this item, not separate work**: today [Spec 08 §2 row 2](specs/08-landing-page.md) sends the hero's primary CTA to `/login`, and "① install the extension" in how-it-works is prose with no link — there is no `chrome.google.com/webstore/...` URL anywhere in the repo to point a button at. Wiring an "Add to Chrome" button before the listing exists means linking to a placeholder or a pending-review page, which is the same trust cost Spec 16 refuses to pay with a stale adapter. **Order:** submit for review → get the listing URL → then land the CTA (hero secondary action, alongside step ① in how-it-works) as a small Spec 08 amendment, not a new spec. |
 
 ---
 
