@@ -68,6 +68,32 @@ export function mergeDrafts(
   return merged;
 }
 
+/**
+ * The one field where Tier 1 does **not** get the last word.
+ *
+ * A `baseSalary` that collapses to a single figure (`salary_min === salary_max`)
+ * is a summary, and boards summarise on whatever period they like: NoFluffJobs
+ * publishes `150 / Hour` or `340000 / Year` for postings whose own page reads
+ * "20 160 – 25 200 PLN monthly" and "20 000 – 28 333 PLN monthly". Merged
+ * field-by-field that lands a number on the card which appears **nowhere on the
+ * posting** — the same defect Spec 16 §6.1 forbids when it forbids blending two
+ * contract blocks, and Spec 11 presents extracted fields as a record of what was
+ * published.
+ *
+ * So when the adapter read a genuine range off the rendered page, that range
+ * wins — taken whole (min, max and currency together) so the two sources are
+ * never interleaved. A JSON-LD block that carries a real range is untouched.
+ */
+export function preferRenderedRange(
+  merged: Partial<ExtractedJobDraft>,
+  fromAdapter: Partial<ExtractedJobDraft> | null,
+): Partial<ExtractedJobDraft> {
+  const { salary_min: min, salary_max: max, currency } = fromAdapter ?? {};
+  if (min == null || max == null || min === max) return merged;
+  if (merged.salary_min == null || merged.salary_min !== merged.salary_max) return merged;
+  return { ...merged, salary_min: min, salary_max: max, currency: currency ?? null };
+}
+
 export function extract(doc: Document, sourceUrl: string): ExtractionResult | null {
   const adapter: SiteAdapter | null = adapterForHost(hostOf(sourceUrl));
   const fromAdapter = adapter ? adapter(doc, sourceUrl) : null;
@@ -86,7 +112,10 @@ export function extract(doc: Document, sourceUrl: string): ExtractionResult | nu
   // title the DOM contradicts) were already skipped inside extractFromJsonLd —
   // every field in those belongs to another posting, so they are never merged.
   if (fromJsonLd) {
-    const merged = fromAdapter ? mergeDrafts(fromJsonLd, fromAdapter) : fromJsonLd;
+    const merged = preferRenderedRange(
+      fromAdapter ? mergeDrafts(fromJsonLd, fromAdapter) : fromJsonLd,
+      fromAdapter,
+    );
     const draft = toDraft(merged, sourceUrl);
     if (draft) return result(draft, 'json-ld');
   }

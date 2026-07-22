@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { extract, mergeDrafts } from './extract';
+import nfjFixture from './adapters/__fixtures__/nofluffjobs.html?raw';
+import { extract, mergeDrafts, preferRenderedRange } from './extract';
 
 function doc(html: string): Document {
   return new DOMParser().parseFromString(html, 'text/html');
@@ -33,6 +34,74 @@ describe('mergeDrafts', () => {
 
   it('never writes a null fallback over an existing gap marker', () => {
     expect(mergeDrafts({ description: null }, { description: null }).description).toBeNull();
+  });
+});
+
+describe('preferRenderedRange', () => {
+  const pointValue = { salary_min: 150, salary_max: 150, currency: 'PLN' };
+  const renderedRange = { salary_min: 20160, salary_max: 25200, currency: 'PLN' };
+
+  it('lets a rendered range replace a JSON-LD figure that collapsed to one number', () => {
+    expect(preferRenderedRange(pointValue, renderedRange)).toMatchObject(renderedRange);
+  });
+
+  it('carries min, max and currency together so the two sources are never interleaved', () => {
+    const merged = preferRenderedRange(
+      { salary_min: 340000, salary_max: 340000, currency: 'PLN' },
+      { salary_min: 4700, salary_max: 6600, currency: 'EUR' },
+    );
+    expect(merged).toMatchObject({ salary_min: 4700, salary_max: 6600, currency: 'EUR' });
+  });
+
+  it('leaves a JSON-LD block that already carries a real range alone', () => {
+    const jsonLdRange = { salary_min: 18000, salary_max: 24000, currency: 'PLN' };
+    expect(preferRenderedRange(jsonLdRange, renderedRange)).toEqual(jsonLdRange);
+  });
+
+  it('does not fire when the adapter itself read a single figure', () => {
+    expect(preferRenderedRange(pointValue, { salary_min: 999, salary_max: 999 })).toEqual(pointValue);
+  });
+
+  it('does nothing without an adapter, or when the adapter read no salary at all', () => {
+    expect(preferRenderedRange(pointValue, null)).toEqual(pointValue);
+    expect(preferRenderedRange(pointValue, { title: 'x' })).toEqual(pointValue);
+  });
+
+  it('leaves a draft with no salary to mergeDrafts, which fills it as an ordinary gap', () => {
+    expect(preferRenderedRange({ title: 'x' }, renderedRange)).toEqual({ title: 'x' });
+  });
+});
+
+describe('extract — nofluffjobs.com', () => {
+  const url = 'https://nofluffjobs.com/job/xslt-net-developer';
+
+  it('keeps the salary the page renders over the JSON-LD hourly figure', () => {
+    // The block says 150 PLN / Hour for a posting headlined 20 160 – 25 200 PLN
+    // monthly. Merged field-by-field, "150" would reach the card.
+    const result = extract(doc(nfjFixture), url);
+    expect(result?.extractor).toBe('json-ld');
+    expect(result?.draft.salary_min).toBe(20160);
+    expect(result?.draft.salary_max).toBe(25200);
+  });
+
+  it('still lets Tier 1 own identity and dates, with the adapter filling its gaps', () => {
+    const result = extract(doc(nfjFixture), url);
+    expect(result?.draft.title).toBe('XSLT/.NET Developer (he/she)');
+    expect(result?.draft.company).toBe('ASTEK Polska');
+    expect(result?.draft.postedAt).toBe('2026-07-10T00:00:00.000Z');
+    // extractFromJsonLd does not read experienceRequirements — the DOM supplies it.
+    expect(result?.draft.seniority).toBe('senior');
+  });
+
+  it('vetoes a JSON-LD block left behind by an SPA navigation, which has no url to check', () => {
+    const stale = `<script type="application/ld+json">${JSON.stringify({
+      '@type': 'JobPosting',
+      title: 'A Previously Opened Posting',
+      hiringOrganization: { name: 'StaleCorp' },
+    })}</script>`;
+    const result = extract(doc(stale + nfjFixture), url);
+    expect(result?.draft.title).toBe('XSLT/.NET Developer (he/she)');
+    expect(result?.draft.company).toBe('ASTEK Polska');
   });
 });
 
