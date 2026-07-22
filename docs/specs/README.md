@@ -19,7 +19,11 @@ written before the relevant spec here exists and is approved.**
 11. **[11 — Manual Job Entry](11-manual-job-entry.md)** — adding and correcting a job without the extension.
 12. **[12 — Account Recovery](12-account-recovery.md)** — password reset, without leaking which emails have accounts.
 
-Specs 10–12 are [Tier 1 of the improvement backlog](../backlog.md). Later tiers are deliberately
+13. **[13 — Application Timeline & Notes](13-application-timeline.md)** — an append-only event log per application, plus real notes.
+14. **[14 — Time-based Analytics](14-time-analytics.md)** — response rate, median time-to-reply, pace, slices.
+15. **[15 — Follow-up Reminders](15-follow-up-reminders.md)** — the weekly digest. **Draft: blocked on a vendor/domain decision.**
+
+Specs 10–12 are [Tier 1](../backlog.md) (shipped); 13–15 are Tier 2. Later tiers stay deliberately
 unspecced until their phase begins — a spec written months early is stale by the time it is read.
 
 ## Spec status legend
@@ -45,6 +49,9 @@ unspecced until their phase begins — a spec written months early is stale by t
 | 10 — Ghosting Detection | 🔵 Implemented (silence timer; migrations `0006_status_changed_at.sql` + `0007_status_changed_at_trigger.sql`) |
 | 11 — Manual Job Entry | 🔵 Implemented (`createJob` + `source` column; migration `0008_job_source.sql`) |
 | 12 — Account Recovery | 🔵 Implemented (callback route, enumeration-safe reset, guard exemption) |
+| 13 — Application Timeline & Notes | 🟢 Approved (Phase 17) |
+| 14 — Time-based Analytics | 🟢 Approved (Phase 18) — depends on 13 |
+| 15 — Follow-up Reminders | 🟡 Draft — blocked on a vendor/domain decision |
 
 ## How to change a spec
 
