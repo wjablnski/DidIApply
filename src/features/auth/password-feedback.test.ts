@@ -123,6 +123,35 @@ describe('a server response describes the values that were submitted', () => {
     expect(result.form).toBe(SAME_PASSWORD);
   });
 
+  it('does not flash a corrected rejection back on the next submit', () => {
+    // The reported bug. The password was rejected as the current one, the user
+    // typed a new one (which cleared it), then hit submit. The snapshot advances
+    // to the new value at once, but `state.error` still holds the old rejection
+    // until the round trip lands — so without the pending gate the old message
+    // "matches" the new snapshot and flashes back before the server has answered.
+    const next = { password: 'a-brand-new-one', confirm: 'a-brand-new-one' };
+    const result = passwordFormMessages({
+      values: next,
+      submitted: next,
+      formError: SAME_PASSWORD,
+      pending: true,
+    });
+    expect(result.form).toBeUndefined();
+  });
+
+  it('holds a still-relevant field error while the next submit is in flight', () => {
+    // Even an error the value still matches waits for its own submission to
+    // settle — the one on screen belongs to a submission already superseded.
+    const submitted = { password: 'short', confirm: 'short' };
+    const result = passwordFormMessages({
+      values: submitted,
+      submitted,
+      serverErrors: { confirm: 'Nie zgadzają się.' },
+      pending: true,
+    });
+    expect(result.confirm).toBeUndefined();
+  });
+
   it('speaks for a form that has not been submitted from this page', () => {
     // The no-JS path: the form posts, comes back with empty inputs, and the
     // server response is the only feedback there is.

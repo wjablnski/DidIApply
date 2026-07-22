@@ -41,6 +41,7 @@ export function NewPasswordForm() {
     submitted,
     serverErrors: state.fieldErrors,
     formError: state.error,
+    pending,
   });
 
   const text = (message: FieldMessage | undefined) =>

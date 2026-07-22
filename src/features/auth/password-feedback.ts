@@ -16,6 +16,14 @@
  * error would never appear. And a snapshot correctly brings the message **back**
  * if the user retypes the rejected password — "that is your current password" is
  * true again the moment the value is that password again.
+ *
+ * One extra beat: a response describes a submission that has **finished**. The
+ * snapshot advances the instant the form is submitted, but the response it should
+ * be paired with does not arrive until the round trip completes. In that window
+ * `state` still holds the *previous* answer while the snapshot already points at
+ * the in-flight values — so a rejection the user has since corrected would suddenly
+ * "match" again and flash back. `pending` holds every server-derived message until
+ * the submission it belongs to settles.
  */
 
 import { MIN_PASSWORD_LENGTH } from './schema';
@@ -51,6 +59,7 @@ export function passwordFormMessages({
   submitted,
   serverErrors,
   formError,
+  pending = false,
   minLength = MIN_PASSWORD_LENGTH,
 }: {
   values: PasswordValues;
@@ -63,11 +72,19 @@ export function passwordFormMessages({
   submitted: PasswordValues | null;
   serverErrors?: { password?: string; confirm?: string };
   formError?: string;
+  /**
+   * A newer submit is in flight. `state` still holds the *previous* response, so
+   * every server-derived message is stale until this settles — hold them all.
+   */
+  pending?: boolean;
   minLength?: number;
 }): PasswordFormMessages {
-  /** Does the server's answer still describe what is in this field? */
+  /**
+   * Does the server's answer still describe what is in this field? While a newer
+   * submit is pending it describes a submission that has been superseded, so no.
+   */
   const current = (field: keyof PasswordValues) =>
-    submitted === null || values[field] === submitted[field];
+    !pending && (submitted === null || values[field] === submitted[field]);
 
   const serverFor = (field: keyof PasswordValues): FieldMessage | undefined => {
     const text = serverErrors?.[field];
