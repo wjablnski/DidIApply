@@ -1,0 +1,135 @@
+<!--
+  Trimmed from a live theprotocol.it posting, captured 2026-07-22:
+  https://theprotocol.it/szczegoly/praca/kotlin-developer-regular-ai-forecast-warszawa,oferta,01000000-7356-139f-6ce2-08dee7fa7a60
+
+  Faithful trim: build-hashed CSS-module classes, inline styles, SVG icons, the
+  company banner image and the page chrome around the offer are removed; every
+  `data-test` hook, the element nesting and the text are the board's own. The
+  posting genuinely renders **two** `section-contract` blocks under one
+  `offer-salary-item` (`data-is-single="false"`), so Spec 16 §6.1's
+  multi-contract case is transcribed here rather than synthesised.
+
+  `#__NEXT_DATA__` is reduced to `props.pageProps.offer.{id,publicationDetails}`
+  — the only part the adapter reads — with the real values kept.
+-->
+<main>
+  <div data-test="section-offerHeader">
+    <h1 data-test="text-offerTitle">Kotlin Developer (Regular) — AI Forecast</h1>
+    <h2 data-test="text-offerEmployer">
+      <a aria-label="Link do firmy" data-test="anchor-company-link" href="/praca?kw=aiforecast" rel="noreferrer" target="_blank"><span>Firma<!-- -->: </span>AIFORECAST SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ</a>
+    </h2>
+
+    <div data-is-single="false" data-test="offer-salary-item">
+      <div data-test="section-contract">
+        <span data-is-secondary="false" data-test="text-salary-value">
+          <span data-test="text-contractSalary">13&nbsp;000 - 15&nbsp;000<span> zł</span></span>
+          <span data-test="text-contractUnits">brutto</span>
+          <span data-test="text-contractTimeUnits">/ mies.</span>
+        </span>
+        <span data-test="text-contractName">umowa o pracę (pełny etat)</span>
+      </div>
+      <div data-test="section-contract">
+        <span data-is-secondary="false" data-test="text-salary-value">
+          <span data-test="text-contractSalary">13&nbsp;000 - 15&nbsp;000<span> zł</span></span>
+          <span data-test="text-contractUnits">brutto</span>
+          <span data-test="text-contractTimeUnits">/ mies.</span>
+        </span>
+        <span data-test="text-contractName">umowa zlecenie </span>
+      </div>
+    </div>
+
+    <ul data-test="sections-benefit">
+      <li><span data-test="text-benefit-title">Poziom stanowiska</span><span data-compact="false" data-test="content-positionLevels">mid</span></li>
+      <li><span data-test="text-benefit-title">Tryb pracy</span><span data-compact="false" data-test="content-workModes"> zdalna</span></li>
+      <li><span data-test="text-benefit-title">Ważna do</span><span data-test="text-expirationDate">22 sierpnia 2026</span></li>
+    </ul>
+  </div>
+
+  <section data-test="section-summaryAi">
+    <h2>Podsumowanie wygenerowane przez AI</h2>
+    <p data-test="text-summaryAiContent">Projekt <b>AI Forecast</b> to platforma do analizy finansowej polskich spółek, łącząca dane z KRS i dokumentów korporacyjnych.</p>
+  </section>
+
+  <div data-test="REQUIREMENTS" id="REQUIREMENTS">
+    <h2>Wymagania</h2>
+    <div data-test="section-technologies">
+      <div>
+        <h3>Technologie wymagane</h3>
+        <div>
+          <div data-icon="true" data-test="chip-technology" title="Kotlin"><span>Kotlin</span></div>
+          <div data-icon="true" data-test="chip-technology" title="PostgreSQL"><span>PostgreSQL</span></div>
+          <div data-icon="false" data-test="chip-technology" title="Playwright"><span>Playwright</span></div>
+        </div>
+      </div>
+    </div>
+    <div data-test="section-requirements">
+      <h2>Nasze wymagania</h2>
+      <ul data-compact="false" data-test="section-requirements-expected">
+        <li>Dobra znajomość Kotlina.</li>
+        <li>Praktyczna znajomość Ktor.</li>
+        <li>Pisanie testów (Kotest, Playwright).</li>
+      </ul>
+      <p>Mile widziane</p>
+      <ul data-compact="false" data-test="section-requirements-optional">
+        <li>REST/OpenAPI, NATS, Prometheus, Fly.io, feature toggles, Chart.js oraz znajomość zagadnień finansowych.</li>
+      </ul>
+    </div>
+    <div data-test="section-responsibilities">
+      <h2>Twój zakres obowiązków</h2>
+      <ul data-compact="false">
+        <li>Rozwój aplikacji w technologiach Kotlin, Ktor, PostgreSQL, HTMX i Tailwind.</li>
+        <li>Integracja z publicznym API KRS, usługą AI oraz scraperami komunikującymi się przez REST i NATS.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div data-test="PROJECT" id="PROJECT">
+    <div data-test="section-about-project">
+      <h2>O projekcie</h2>
+      <div data-isexpanded="false">
+        <div data-test="text-sectionItem">AI Forecast to platforma do analizy finansowej polskich spółek. Łączymy dane z rejestru KRS, dokumentów korporacyjnych i rejestru beneficjentów rzeczywistych, a użytkownik otrzymuje je w postaci wskaźników, trendów, wycen oraz czatu AI.</div>
+        <div data-test="text-sectionItem">Aplikacja jest renderowana po stronie serwera. UI budujemy w Kotlinie, a za interaktywność odpowiada HTMX – bez osobnego SPA i bez warstwy API dla własnego frontendu.</div>
+      </div>
+    </div>
+  </div>
+
+  <div data-test="WORKSTYLE" id="WORKSTYLE">
+    <div data-test="section-additional-module">
+      <h2>Wynagrodzenie i warunki</h2>
+      <ul data-compact="false">
+        <li>Full-time (1/1 etatu): 13 000–15 000 PLN brutto / miesiąc</li>
+        <li>Forma współpracy: Umowa o pracę (UoP) oraz umowa zlecenie (UZ)</li>
+      </ul>
+    </div>
+    <div data-test="section-additional-module">
+      <div data-test="text-sectionItem">Każdy commit ląduje na produkcji</div>
+      <div data-test="text-sectionItem">Zieleń na testach jest jedyną bramką przed produkcją — dlatego tak serio traktujemy testy i małe przyrosty.</div>
+    </div>
+  </div>
+
+  <div data-test="PROGRESS_AND_BENEFITS" id="PROGRESS_AND_BENEFITS">
+    <div data-test="section-offered">
+      <h2>To oferujemy</h2>
+      <ul data-compact="false">
+        <li>realny wpływ na rozwój firmy</li>
+        <li>elastyczność i otwartość na innowacje</li>
+      </ul>
+    </div>
+  </div>
+
+  <div data-test="ABOUT_US" id="ABOUT_US">
+    <div data-test="section-about-us-description">
+      <h2>AIFORECAST SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ</h2>
+      <div data-test="text-sectionItem">AI Forecast to startup tworzący nowoczesne rozwiązania do prognozowania i zarządzania finansami.</div>
+    </div>
+  </div>
+
+  <aside data-test="section-applySection">
+    <div data-test="text-employer-applySection">AIFORECAST SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ</div>
+    <button data-test="anchor-apply">Aplikuj</button>
+  </aside>
+</main>
+
+<script id="__NEXT_DATA__" type="application/json">
+  {"props":{"pageProps":{"offer":{"id":"01000000-7356-139f-6ce2-08dee7fa7a60","publicationDetails":{"dateOfInitialPublicationUtc":"2026-07-22T14:06:48.163Z","lastPublishedUtc":"2026-07-22T14:06:48.163Z","archivizationDateUtc":"2026-08-21T21:59:59Z","new":true,"active":true}}}},"page":"/szczegoly/praca/[[...slug]]"}
+</script>

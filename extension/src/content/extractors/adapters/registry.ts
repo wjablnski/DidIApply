@@ -8,6 +8,7 @@ import { justJoinItAdapter } from './justjoinit';
 import { linkedInAdapter } from './linkedin';
 import { noFluffJobsAdapter } from './nofluffjobs';
 import { pracujPlAdapter } from './pracujpl';
+import { theProtocolAdapter } from './theprotocol';
 
 /**
  * An adapter also receives the page URL: some boards (LinkedIn) identify the
@@ -20,6 +21,7 @@ const ADAPTERS: Array<{ matches: (host: string) => boolean; adapter: SiteAdapter
   { matches: (host) => host === 'pracuj.pl' || host.endsWith('.pracuj.pl'), adapter: pracujPlAdapter },
   { matches: (host) => host === 'linkedin.com' || host.endsWith('.linkedin.com'), adapter: linkedInAdapter },
   { matches: (host) => host === 'nofluffjobs.com' || host.endsWith('.nofluffjobs.com'), adapter: noFluffJobsAdapter },
+  { matches: (host) => host === 'theprotocol.it' || host.endsWith('.theprotocol.it'), adapter: theProtocolAdapter },
 ];
 
 /** The adapter registered for a hostname, or null. */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import nfjFixture from './adapters/__fixtures__/nofluffjobs.html?raw';
+import tpFixture from './adapters/__fixtures__/theprotocol.html?raw';
 import { extract, mergeDrafts, preferRenderedDescription, preferRenderedRange } from './extract';
 
 function doc(html: string): Document {
@@ -156,6 +157,47 @@ describe('extract — nofluffjobs.com', () => {
     const result = extract(doc(stale + nfjFixture), url);
     expect(result?.draft.title).toBe('XSLT/.NET Developer (he/she)');
     expect(result?.draft.company).toBe('ASTEK Polska');
+  });
+});
+
+describe('extract — theprotocol.it', () => {
+  const url =
+    'https://theprotocol.it/szczegoly/praca/kotlin-developer-regular-ai-forecast-warszawa,oferta,01000000-7356-139f-6ce2-08dee7fa7a60';
+
+  it('builds the whole draft from the adapter on a board that ships no JobPosting JSON-LD', () => {
+    // Every other board in the registry publishes a JobPosting block and the
+    // adapter patches its gaps. Here the only ld+json is a BreadcrumbList, so
+    // Tier 1 yields nothing and Tier 2 is the entire draft — including the two
+    // fields the schema will not accept a draft without.
+    const result = extract(doc(tpFixture), url);
+
+    expect(result?.extractor).toBe('adapter');
+    expect(result?.draft).toMatchObject({
+      title: 'Kotlin Developer (Regular) — AI Forecast',
+      company: 'AIFORECAST SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ',
+      salary_min: 13000,
+      salary_max: 15000,
+      currency: 'PLN',
+      url,
+    });
+    expect(result?.draft.description).toContain('Praktyczna znajomość Ktor.');
+  });
+
+  it('supplies postedAt from Tier 2, which no other adapter does', () => {
+    // The page prints "22 lipca 2026" as prose; the SSR payload states the
+    // instant. Without it the Ghostbuster age heuristic has nothing to score.
+    expect(extract(doc(tpFixture), url)?.draft.postedAt).toBe('2026-07-22T14:06:48.163Z');
+  });
+
+  it('ignores a BreadcrumbList, which is the only structured data on the page', () => {
+    const breadcrumbs = ldScript({
+      '@type': 'BreadcrumbList',
+      itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Praca' }],
+    });
+    const result = extract(doc(breadcrumbs + tpFixture), url);
+
+    expect(result?.extractor).toBe('adapter');
+    expect(result?.draft.title).toBe('Kotlin Developer (Regular) — AI Forecast');
   });
 });
 
