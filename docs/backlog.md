@@ -11,8 +11,9 @@
 > **Relationship to specs.** Per [SDD](../CLAUDE.md#3-architectural-principles), no production code
 > exists before its spec. But a spec written months before its phase is fiction — it will be stale by
 > the time anyone reads it. So: **the tier we are starting gets full specs; later tiers stay as backlog
-> entries** and are specced when their phase begins. Tier 1's specs are written ([10](specs/10-ghosting-detection.md),
-> [11](specs/11-manual-job-entry.md), [12](specs/12-account-recovery.md)); Tiers 2–5 are not, by design.
+> entries** and are specced when their phase begins. Tiers 1–3 are specced ([10](specs/10-ghosting-detection.md)–[12](specs/12-account-recovery.md),
+> [13](specs/13-application-timeline.md)–[15](specs/15-follow-up-reminders.md), [16](specs/16-site-adapters.md)–[18](specs/18-duplicate-detection.md));
+> Tiers 4–5 are not, by design.
 
 **Status legend:** ⬜ not started · 🟡 in progress · ✅ done
 
@@ -68,11 +69,34 @@ Vercel Cron) and states exactly what is needed. Everything after that decision i
 
 ## Tier 3 — capture reach and reliability
 
-| # | Item | Notes |
-| --- | --- | --- |
-| 3.1 | **More site adapters** | Three exist: justjoin.it, pracuj.pl, LinkedIn. Missing most of the Polish market — **NoFluffJobs, Bulldogjob, RocketJobs, theprotocol.it** — plus Indeed and Glassdoor. JSON-LD covers some for free. Each adapter is a small, well-bounded, fully testable PR. |
-| 3.2 | **Failed-capture retry queue** | [`api.ts`](../extension/src/background/api.ts) returns `network_error` and the capture is **gone**. The auto-capture save fires *during a navigation*, possibly offline or with an expired session: the moment capture matters most is the moment it is least reliable. Queue in `chrome.storage`, drain on the next service-worker wake. |
-| 3.3 | **Duplicate / repost detection** | `uniq_jobs_user_url` catches the same URL twice and nothing else. The same role captured from LinkedIn *and* pracuj.pl is two cards. Fuzzy title+company matching at capture time ("you already saved this"), and repost detection feeds the ghost score. |
+**Specced 2026-07-22** — this is the tier we are starting, so it gets full specs (16, 17, 18) per the
+rule at the top of this file. The three items are ordered by dependency, not by size: adapters widen
+capture, the retry queue makes capture survive the network, and duplicate detection cleans up what
+the first two multiply.
+
+| # | Item | Spec | Status |
+| --- | --- | --- | --- |
+| 3.1 | **More site adapters** | [Spec 16](specs/16-site-adapters.md) | ⬜ Phase 19 (one PR per board) |
+| 3.2 | **Failed-capture retry queue** | [Spec 17](specs/17-capture-retry-queue.md) | ⬜ Phase 20 |
+| 3.3 | **Duplicate / repost detection** | [Spec 18](specs/18-duplicate-detection.md) | ⬜ Phase 21 |
+
+**3.1 — the gap.** Three adapters exist: justjoin.it, pracuj.pl, LinkedIn. That misses most of the
+Polish market — **NoFluffJobs, theprotocol.it, Bulldogjob, RocketJobs** — plus Indeed and Glassdoor,
+which already have match patterns in the manifest and **no adapter behind them**. JSON-LD covers some
+boards for free, but [Spec 16 §3.1](specs/16-site-adapters.md) records why every board still needs a
+minimal DOM adapter: `renderedTitle` is the veto that rejects a stale JSON-LD block after an SPA
+navigation, and without it the second job opened on a client-routed board is captured as the first.
+
+**3.2 — the gap.** [`api.ts`](../extension/src/background/api.ts) returns `network_error` and the
+capture is **gone**. The auto-capture save fires *during a navigation*, possibly offline or with an
+expired session: the moment capture matters most is the moment it is least reliable, and the failure
+is silent. Queue in `chrome.storage.local`, drain on the next service-worker wake
+([Spec 17](specs/17-capture-retry-queue.md)).
+
+**3.3 — the gap.** `uniq_jobs_user_url` catches the same URL twice and nothing else. The same role
+captured from LinkedIn *and* pracuj.pl is two cards — and 3.1 makes that worse in direct proportion to
+how well it works. Fuzzy title+company matching at write time, plus repost detection feeding the ghost
+score ([Spec 18](specs/18-duplicate-detection.md)).
 
 ---
 
@@ -100,7 +124,15 @@ Vercel Cron) and states exactly what is needed. Everything after that decision i
 
 ## Working order
 
-1. **Tier 1** — three phases (14, 15, 16), one PR each, in the listed order.
-2. Re-read this file before starting Tier 2 — shipping Tier 1 will change what Tier 2 should be.
-3. **4.3** and **4.4** have external lead time (platform config, store review). Start them whenever
+1. ~~**Tier 1** — three phases (14, 15, 16), one PR each, in the listed order.~~ ✅
+2. ~~Re-read this file before starting Tier 2 — shipping Tier 1 will change what Tier 2 should be.~~ ✅
+   (it did: 2.2 was reordered ahead of 2.1.)
+3. **Tier 2** is closed as far as code can close it — 2.2 and 2.1 shipped as Phases 17 and 18; **2.3
+   is blocked on a decision, not on work**, so it does not hold the queue.
+4. **Tier 3** — Phases 19 → 20 → 21 in that order. Phase 19 is **one PR per board**, so it is the
+   easiest work here to pick up and put down.
+5. Re-read this file before starting Tier 4 — as above, shipping Tier 3 will change what it should be.
+   [Spec 16 §7](specs/16-site-adapters.md) already flags one such change: every adapter added raises
+   the value of **4.2 observability**, because adapters rot invisibly and nothing reads `completeness`.
+6. **4.3** and **4.4** have external lead time (platform config, store review). Start them whenever
    there is idle time; they do not need to wait their turn.
