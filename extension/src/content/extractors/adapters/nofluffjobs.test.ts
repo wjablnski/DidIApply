@@ -24,6 +24,79 @@ describe('noFluffJobsAdapter', () => {
     expect(draft.description).toContain('Projektowanie i wdrażanie transformacji XSLT.');
   });
 
+  it('captures every posting section, not just the offer description', () => {
+    const description = noFluffJobsAdapter(doc(fixture)).description ?? '';
+
+    // The bug this pins: JSON-LD ships only "Offer description", so a draft built
+    // from it alone loses the requirements and the responsibilities — most of
+    // what the posting actually says.
+    expect(description).toContain('masz silne, praktyczne doświadczenie w pracy z XSLT');
+    expect(description).toContain('realizacja migracji z XSLT do .NET');
+    expect(description).toContain('Recruitment language: Polish');
+
+    // Headings are kept, so each block says what it is.
+    expect(description).toContain('Requirements description');
+    expect(description).toContain('Your responsibilities');
+  });
+
+  it('reads a section whose body is not wrapped in the read-more expander', () => {
+    // "Your responsibilities" renders a bare <ol> straight into the section,
+    // unlike the two sections above it — anchoring on `nfj-read-more` dropped it.
+    const draft = noFluffJobsAdapter(
+      doc(`
+        <section id="posting-tasks" data-cy-section="JobOffer_DailyTasks">
+          <h2>Zakres obowiązków</h2>
+          <ol><li>Define and implement security hardening standards.</li></ol>
+        </section>
+      `),
+    );
+    expect(draft.description).toBe(
+      'Zakres obowiązków\nDefine and implement security hardening standards.',
+    );
+  });
+
+  it('drops the translate toggle and the off-screen popovers as the chrome they are', () => {
+    const description = noFluffJobsAdapter(doc(fixture)).description ?? '';
+    expect(description).not.toContain('Show translation');
+    expect(description).not.toContain('Original text.');
+    expect(description).not.toContain('Interviews are held remotely.');
+  });
+
+  it('emits a nested section once, through its outermost match', () => {
+    // Observed on other postings: JobOffer_Requirements wraps sub-sections of its
+    // own. Taking every match would print that text twice.
+    const description = noFluffJobsAdapter(
+      doc(`
+        <section data-cy-section="JobOffer_Requirements">
+          <h2>Opis wymagań</h2>
+          <section id="posting-must-have"><ul><li>Kubernetes</li></ul></section>
+        </section>
+      `),
+    ).description;
+
+    expect(description).toBe('Opis wymagań\nKubernetes');
+  });
+
+  it('skips a matching section that is nothing but chrome', () => {
+    // Once the translate toggle is removed the section holds no text at all —
+    // it must not contribute an empty block to the joined description.
+    const draft = noFluffJobsAdapter(
+      doc(`
+        <section data-cy-section="JobOffer_Requirements">
+          <common-posting-translate-section><button> Show translation </button></common-posting-translate-section>
+        </section>
+        <section id="posting-tasks"><h2>Zakres obowiązków</h2><ol><li>Migracja.</li></ol></section>
+      `),
+    );
+
+    expect(draft.description).toBe('Zakres obowiązków\nMigracja.');
+  });
+
+  it('reads no description from a page that renders no posting section', () => {
+    const draft = noFluffJobsAdapter(doc('<section id="other-thing">Similar postings</section>'));
+    expect(draft.description).toBeUndefined();
+  });
+
   it('ignores the "Salary details" popover restating the same job in another unit', () => {
     // The fixture's popover says 120 – 150 PLN per hour for the same posting.
     const draft = noFluffJobsAdapter(doc(fixture));

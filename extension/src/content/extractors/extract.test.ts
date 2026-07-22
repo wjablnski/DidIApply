@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import nfjFixture from './adapters/__fixtures__/nofluffjobs.html?raw';
-import { extract, mergeDrafts, preferRenderedRange } from './extract';
+import { extract, mergeDrafts, preferRenderedDescription, preferRenderedRange } from './extract';
 
 function doc(html: string): Document {
   return new DOMParser().parseFromString(html, 'text/html');
@@ -72,6 +72,49 @@ describe('preferRenderedRange', () => {
   });
 });
 
+describe('preferRenderedDescription', () => {
+  const fragment = 'We build payment rails.';
+  const whole = 'About us\nWe build payment rails.\n\nRequirements\nGo, Postgres.';
+
+  it('replaces a Tier-1 description the rendered page merely repeats a part of', () => {
+    const merged = preferRenderedDescription({ description: fragment }, { description: whole });
+    expect(merged.description).toBe(whole);
+  });
+
+  it('ignores whitespace, the only thing the two serialisations disagree about', () => {
+    // stripHtml turns every tag into a space; blockText breaks on block tags only,
+    // so `<b>Tech stack:</b>Kubernetes` reads differently from each source.
+    const merged = preferRenderedDescription(
+      { description: 'Tech stack: Kubernetes, Java' },
+      { description: 'Requirements\nTech stack:Kubernetes, Java\nApply now' },
+    );
+    expect(merged.description).toBe('Requirements\nTech stack:Kubernetes, Java\nApply now');
+  });
+
+  it('replaces a description that is nothing but the posting title', () => {
+    const merged = preferRenderedDescription(
+      { title: 'C# Engineer / DevOps', description: 'C# Engineer / DevOps' },
+      { description: 'Your responsibilities\nKeep the cluster alive.' },
+    );
+    expect(merged.description).toBe('Your responsibilities\nKeep the cluster alive.');
+  });
+
+  it('keeps Tier 1 when the two texts genuinely differ, since neither is provably fuller', () => {
+    const tier1 = { description: 'The employer says one thing.' };
+    const merged = preferRenderedDescription(tier1, { description: 'The page says another.' });
+    expect(merged.description).toBe('The employer says one thing.');
+  });
+
+  it('does nothing without an adapter, or when either side read no description', () => {
+    const tier1 = { description: fragment };
+    expect(preferRenderedDescription(tier1, null)).toEqual(tier1);
+    expect(preferRenderedDescription(tier1, { title: 'x' })).toEqual(tier1);
+    expect(preferRenderedDescription(tier1, { description: '   ' })).toEqual(tier1);
+    // No Tier-1 description at all is an ordinary gap, already filled by mergeDrafts.
+    expect(preferRenderedDescription({ title: 'x' }, { description: whole })).toEqual({ title: 'x' });
+  });
+});
+
 describe('extract — nofluffjobs.com', () => {
   const url = 'https://nofluffjobs.com/job/xslt-net-developer';
 
@@ -91,6 +134,17 @@ describe('extract — nofluffjobs.com', () => {
     expect(result?.draft.postedAt).toBe('2026-07-10T00:00:00.000Z');
     // extractFromJsonLd does not read experienceRequirements — the DOM supplies it.
     expect(result?.draft.seniority).toBe('senior');
+  });
+
+  it('saves the whole posting, not the one section JSON-LD calls the description', () => {
+    const description = extract(doc(nfjFixture), url)?.draft.description ?? '';
+
+    // The JSON-LD block carries the "Offer description" section verbatim and
+    // nothing else, so field-by-field merging saved a job missing everything a
+    // reader needs. All three sections must survive.
+    expect(description).toContain('W Inżynieryjnym Centrum Kompetencji');
+    expect(description).toContain('masz silne, praktyczne doświadczenie w pracy z XSLT');
+    expect(description).toContain('realizacja migracji z XSLT do .NET');
   });
 
   it('vetoes a JSON-LD block left behind by an SPA navigation, which has no url to check', () => {

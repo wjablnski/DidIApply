@@ -13,6 +13,12 @@
  *    the board felt like — `150 / Hour`, `340000 / Year`, `30000 / Month` — while
  *    the page renders a real monthly range. The rendered range is the honest
  *    value; `preferRenderedRange` in `extract.ts` is what lets it win.
+ * 3. **Description.** The JSON-LD `description` holds the "Opis oferty" section
+ *    **and nothing else** — the requirements and the daily tasks, which are most
+ *    of what the posting actually says, are rendered only in the DOM. Same shape
+ *    as the salary gap: Tier 1 publishes a fragment and merging field-by-field
+ *    keeps the fragment, so `preferRenderedDescription` in `extract.ts` is what
+ *    lets the fuller rendered text win.
  *
  * Anchors used are custom element names, ids and QA hooks — never build output
  * (the utility classes are Tailwind JIT and every `_ngcontent-*` attribute
@@ -27,7 +33,8 @@
  * - contract   — the same `.salary` block's caption ("+ VAT (B2B)", "(UoP)")
  * - seniority  — `#posting-seniority`
  * - work mode  — `[common-posting-locations-provinces]` / `common-posting-locations`
- * - description— `#posting-description nfj-read-more`
+ * - description— every `section[data-cy-section^="JobOffer_"]` and
+ *                `section[id^="posting-"]` (see `postingDescription`)
  *
  * Signals (Spec 16 §4): NoFluffJobs publishes **no applicant count** anywhere,
  * and the posting page shows only "Oferta ważna do / Offer valid until", which
@@ -75,6 +82,52 @@ function primarySalaryBlock(doc: Document): Element | null {
   return null;
 }
 
+/**
+ * Everything the posting renders as its own content, in document order, with the
+ * `<h2>` headings kept so each block says what it is.
+ *
+ * A posting is not one description block. NoFluffJobs splits it across
+ * "Opis wymagań" (`JobOffer_Requirements`), "Opis oferty" (`#posting-description`),
+ * "Zakres obowiązków" (`#posting-tasks`), "Szczegóły oferty" (`#posting-specs`)
+ * and several more, and the set varies per posting — of ten sampled postings, one
+ * had no "Opis oferty" section at all. So the rule is the board's own markup
+ * contract rather than a list of the sections we find interesting: every
+ * `section` the board marks as posting content goes in. Choosing which sections
+ * deserve to be captured would be us editing what the employer published, and
+ * Spec 11 presents extracted fields as a record of what *was* published.
+ *
+ * Two shapes this has to survive, both observed live:
+ * - **Nesting.** On some postings `JobOffer_Requirements` wraps sub-`section`s of
+ *   its own. Taking every match would then emit that text twice, so a section
+ *   contained by another match is skipped — the outermost one already covers it.
+ * - **Content outside `nfj-read-more`.** "Opis oferty" and "Opis wymagań" wrap
+ *   their body in that expander; "Zakres obowiązków" renders a bare `<ol>`
+ *   directly in the section. Anchoring on the expander would silently drop it.
+ *
+ * `common-posting-translate-section` ("Original text. / Show translation") and
+ * the off-screen `popover-content` tooltips are UI chrome, not the posting, and
+ * are removed — from a **clone**, since `doc` here is the live page.
+ */
+const POSTING_SECTIONS = 'section[data-cy-section^="JobOffer_"], section[id^="posting-"]';
+const DESCRIPTION_CHROME = 'common-posting-translate-section, popover-content';
+
+function postingDescription(doc: Document): string | null {
+  const sections = Array.from(doc.querySelectorAll(POSTING_SECTIONS));
+  const blocks: string[] = [];
+
+  for (const section of sections) {
+    if (sections.some((other) => other !== section && other.contains(section))) continue;
+
+    const clone = section.cloneNode(true) as Element;
+    for (const chrome of Array.from(clone.querySelectorAll(DESCRIPTION_CHROME))) chrome.remove();
+
+    const text = blockText(clone);
+    if (text) blocks.push(text);
+  }
+
+  return blocks.length ? blocks.join('\n\n') : null;
+}
+
 export function noFluffJobsAdapter(doc: Document): Partial<ExtractedJobDraft> {
   const draft: Partial<ExtractedJobDraft> = {};
 
@@ -105,7 +158,7 @@ export function noFluffJobsAdapter(doc: Document): Partial<ExtractedJobDraft> {
   );
   if (workMode) draft.work_mode = workMode;
 
-  const description = blockText(doc.querySelector('#posting-description nfj-read-more'));
+  const description = postingDescription(doc);
   if (description) draft.description = description;
 
   return draft;

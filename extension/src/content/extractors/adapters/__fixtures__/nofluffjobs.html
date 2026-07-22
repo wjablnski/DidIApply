@@ -4,12 +4,18 @@
   hashes, icons, benefit lists, requirement tags and the page shell are removed.
   Salary figures use the board's own non-breaking-space thousands separator.
 
-  Two details are load-bearing and must survive any re-trim:
+  Four details are load-bearing and must survive any re-trim:
   - the JSON-LD block carries NO `url` (which is why the rendered title is the
     only stale-block guard on this board) and a single-figure `baseSalary` on a
     different period than the page shows;
   - `common-posting-original-salaries` restates the SAME range in the employer's
-    original unit, so the adapter must not read it.
+    original unit, so the adapter must not read it;
+  - the JSON-LD `description` is the "Offer description" section VERBATIM AND
+    NOTHING ELSE — requirements and daily tasks are rendered only in the DOM.
+    That subset relation is what `preferRenderedDescription` tests for, so do not
+    "fix" the duplication by paraphrasing one of the two copies;
+  - "Your responsibilities" renders its list DIRECTLY in the section, with no
+    `nfj-read-more` around it, unlike the two sections above it.
 -->
 <script type="application/ld+json">
   {
@@ -19,7 +25,7 @@
       {
         "@type": "JobPosting",
         "title": "XSLT/.NET Developer (he/she)",
-        "description": "<p>W Inżynieryjnym Centrum Kompetencji realizujemy usługi dla sektora motoryzacyjnego.</p>",
+        "description": "<p><span style=\"font-weight: 400;\">W Inżynieryjnym Centrum Kompetencji realizujemy usługi i projekty dla sektora motoryzacyjnego, kolejowego oraz Oil &amp; Gas.</span></p>",
         "datePosted": "2026-07-10",
         "validThrough": null,
         "employmentType": "CONTRACTOR",
@@ -86,6 +92,24 @@
   </div>
 </common-apply-box>
 
+<section data-cy-section="JobOffer_Requirements" commonpostingdescription="">
+  <h2> Requirements description </h2>
+  <common-posting-translate-section class="translate-section">
+    <div><span> Original text.&nbsp; </span><button data-cy="translate"> Show translation </button></div>
+  </common-posting-translate-section>
+  <nfj-read-more>
+    <div style="line-height: 28px; height: auto;">
+      <ul>
+        <li>masz silne, praktyczne doświadczenie w pracy z XSLT oraz .NET,</li>
+        <li>masz doświadczenie w integracji kodu z pipeline'ami CI/CD,</li>
+      </ul>
+      <ul>
+        <li>znajomość narzędzi programistycznych wspieranych przez AI.</li>
+      </ul>
+    </div>
+  </nfj-read-more>
+</section>
+
 <section id="posting-description" data-cy-section="JobOffer_Project">
   <h2> Offer description </h2>
   <common-posting-translate-section class="translate-section">
@@ -100,4 +124,28 @@
       </ul>
     </div>
   </nfj-read-more>
+</section>
+
+<section id="posting-tasks" data-cy-section="JobOffer_DailyTasks" commonpostingtasks="">
+  <h2>Your responsibilities</h2>
+  <common-posting-translate-section class="translate-section">
+    <div><span> Original text.&nbsp; </span><button data-cy="translate"> Show translation </button></div>
+  </common-posting-translate-section>
+  <ol>
+    <li class="tw-flex"> rozwiązywanie zgłoszeń związanych z XSLT, </li>
+    <li class="tw-flex"> realizacja migracji z XSLT do .NET, </li>
+  </ol>
+</section>
+
+<section id="posting-specs" commonpostingspecs="">
+  <h2> Job details </h2>
+  <ul>
+    <li> Online recruitment </li>
+    <popover-content>
+      <div role="popover" style="top: -10000px; left: -10000px; opacity: 0;" aria-hidden="true">
+        <div> Interviews are held remotely. </div>
+      </div>
+    </popover-content>
+    <li> Recruitment language: Polish </li>
+  </ul>
 </section>

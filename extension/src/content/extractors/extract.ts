@@ -94,6 +94,47 @@ export function preferRenderedRange(
   return { ...merged, salary_min: min, salary_max: max, currency: currency ?? null };
 }
 
+/**
+ * The second field where Tier 1 does not get the last word — and, like the first,
+ * only when the rendered page can be *proved* to lose nothing.
+ *
+ * A board's JSON-LD `description` is routinely a **fragment** of the posting.
+ * NoFluffJobs publishes only the "Opis oferty" section in it, while the page also
+ * renders the requirements and the daily tasks — most of what a job seeker needs.
+ * Merged field by field the fragment wins, so the saved job silently omits them.
+ *
+ * The rendered text replaces it only when Tier 1's version **adds nothing**:
+ * - it appears verbatim inside the rendered text (a strict subset — the rendered
+ *   version says everything it said and more), or
+ * - it is nothing but the posting's own title, which is a description in name only.
+ *
+ * Comparison ignores whitespace entirely. The two serialisations disagree about
+ * exactly that and nothing else: `stripHtml` turns every tag into a space, while
+ * `blockText` breaks on block tags only — so `<b>Tech stack:</b>Kubernetes` reads
+ * "Tech stack: Kubernetes" from JSON-LD and "Tech stack:Kubernetes" from the DOM.
+ * On ten sampled postings that difference, and only that difference, is what a
+ * whitespace-sensitive comparison would have tripped over.
+ *
+ * When neither test passes the two texts genuinely differ, we cannot show the
+ * rendered one is a superset, and Tier 1 keeps the field.
+ */
+export function preferRenderedDescription(
+  merged: Partial<ExtractedJobDraft>,
+  fromAdapter: Partial<ExtractedJobDraft> | null,
+): Partial<ExtractedJobDraft> {
+  const rendered = fromAdapter?.description?.trim();
+  const current = merged.description?.trim();
+  if (!rendered || !current) return merged;
+
+  const signature = (text: string): string => text.replace(/\s+/g, '').toLowerCase();
+  const tier1 = signature(current);
+  const addsNothing =
+    signature(rendered).includes(tier1) ||
+    (merged.title != null && signature(merged.title) === tier1);
+
+  return addsNothing ? { ...merged, description: rendered } : merged;
+}
+
 export function extract(doc: Document, sourceUrl: string): ExtractionResult | null {
   const adapter: SiteAdapter | null = adapterForHost(hostOf(sourceUrl));
   const fromAdapter = adapter ? adapter(doc, sourceUrl) : null;
@@ -112,10 +153,14 @@ export function extract(doc: Document, sourceUrl: string): ExtractionResult | nu
   // title the DOM contradicts) were already skipped inside extractFromJsonLd —
   // every field in those belongs to another posting, so they are never merged.
   if (fromJsonLd) {
-    const merged = preferRenderedRange(
-      fromAdapter ? mergeDrafts(fromJsonLd, fromAdapter) : fromJsonLd,
-      fromAdapter,
-    );
+    // The two documented exceptions to Tier-1 primacy, applied after the merge so
+    // they act on the field as it would otherwise have been saved. Each one is
+    // narrow and each one refuses to fire unless the rendered page is provably
+    // the fuller source — see their comments and Spec 16 §6.1.
+    let merged = fromAdapter ? mergeDrafts(fromJsonLd, fromAdapter) : fromJsonLd;
+    merged = preferRenderedRange(merged, fromAdapter);
+    merged = preferRenderedDescription(merged, fromAdapter);
+
     const draft = toDraft(merged, sourceUrl);
     if (draft) return result(draft, 'json-ld');
   }
