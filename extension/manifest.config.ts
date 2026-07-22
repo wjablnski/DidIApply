@@ -36,10 +36,16 @@ export default defineManifest({
         // browsing and profile pages too.
         'https://*.nofluffjobs.com/job/*',
         'https://*.nofluffjobs.com/*/job/*',
-        // theprotocol.it serves every posting under /szczegoly/praca/<slug>,
-        // so the same §5 scoping applies: the board's search, company and
-        // salary-report pages are not part of the install prompt.
+        // theprotocol.it serves the SAME posting under two path shapes: the
+        // one its own listings link to (/szczegoly/praca/<slug>) and a shorter
+        // /praca/<slug> that shared and externally-referred links use. Both are
+        // real routes — neither redirects to the other — so a pattern for only
+        // the first silently ignores every link a user was sent.
+        // The second is scoped by the board's posting-URL grammar (`,oferta,<id>`)
+        // rather than by /praca/*, which would also claim its city listings
+        // (Spec 16 §5).
         'https://*.theprotocol.it/szczegoly/praca/*',
+        'https://*.theprotocol.it/praca/*,oferta,*',
       ],
       js: ['src/content/content-script.ts'],
       run_at: 'document_idle',

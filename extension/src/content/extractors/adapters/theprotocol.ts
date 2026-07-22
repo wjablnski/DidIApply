@@ -40,6 +40,12 @@
  * when its `offer.id` appears in the page URL, which on this board contains the
  * id verbatim (`…,oferta,01000000-51e5-…`). An exact identity check, not a
  * heuristic — and the reason this adapter needs the `url` argument.
+ *
+ * That grammar holds across **both** of the board's posting URL shapes — the
+ * `/szczegoly/praca/<slug>,oferta,<id>` its own listings link to, and the shorter
+ * `/praca/<slug>,oferta,<id>` that shared links use (a distinct route, served by
+ * the Next root entry rather than `/szczegoly/praca/[[...slug]]`, with identical
+ * markup and payload). Both are matched in `manifest.config.ts`.
  */
 
 import type { ExtractedJobDraft } from '@/types/parse-job';

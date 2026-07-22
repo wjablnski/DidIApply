@@ -187,6 +187,21 @@ describe('theProtocolAdapter', () => {
     expect(draft.company).toBe('Sii Sp. z o.o.');
   });
 
+  it('accepts the board’s shorter shared-link URL shape', () => {
+    // The same posting is served at /szczegoly/praca/<slug>,oferta,<id> (what
+    // the board's own listings link to) and at /praca/<slug>,oferta,<id> (what
+    // shared and externally-referred links use). Different routes, same markup,
+    // and — what the payload guard depends on — the same `,oferta,<id>` grammar,
+    // query string included.
+    const draft = theProtocolAdapter(
+      doc(fixture),
+      'https://theprotocol.it/praca/kotlin-developer-regular-ai-forecast-warszawa,oferta,01000000-7356-139f-6ce2-08dee7fa7a60?s=-106043&searchId=4227ede9',
+    );
+
+    expect(draft.title).toBe('Kotlin Developer (Regular) — AI Forecast');
+    expect(draft.postedAt).toBe('2026-07-22T14:06:48.163Z');
+  });
+
   it('ignores a __NEXT_DATA__ payload describing a different posting', () => {
     // Next.js does not refresh the SSR payload on a client-side route change,
     // so on the second offer the user opens it still describes the first. Same

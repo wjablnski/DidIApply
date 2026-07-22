@@ -138,6 +138,27 @@ Adding a board means adding a `content_scripts[].matches` pattern. Two constrain
 Indeed and Glassdoor already have match patterns, so for them this step is a no-op and the adapter is
 the whole change.
 
+> **Amendment 2026-07-22 (theprotocol.it): one posting can have more than one URL shape, and the
+> shape you sampled is the one you will miss.**
+>
+> Selector work is done by opening postings from the board's own listing, so every sampled URL comes
+> out of the same template. theprotocol.it links its listings to
+> `/szczegoly/praca/<slug>,oferta,<id>` — but the *same* posting is also served at
+> `/praca/<slug>,oferta,<id>`, a distinct route (no redirect between them, and served by the Next root
+> entry rather than `/szczegoly/praca/[[...slug]]`) with identical markup. That second shape is what
+> shared and externally-referred links carry, so a pattern for only the first ignores exactly the
+> links a user is *sent* — and the failure is total and silent: no content script, no badge, no
+> capture, nothing in the popup, and no error anywhere to notice.
+>
+> So the triage in §3 gains a step that costs a minute: **before writing the match pattern, open a
+> posting the way a user arrives at one** — a shared link, a search-engine result, an email — and
+> compare the path to the one the board's own listing produces. Cover every shape found.
+>
+> Where a second shape sits on a path prefix the board also uses for listings (`/praca/*` is both a
+> posting and a city-listing prefix here), scope the pattern to the board's **posting-URL grammar**
+> instead of the prefix: `/praca/*,oferta,*` claims postings and not the listings above them, which is
+> the same permission-minimising intent as the first bullet, expressed in the board's own vocabulary.
+
 ---
 
 ## 6. The boards, in order

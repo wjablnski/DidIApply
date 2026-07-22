@@ -113,6 +113,28 @@ accident of layout" is one board redesign away from "included".
 
 ---
 
+### Follow-up — the adapter was right and the board was still uncovered
+
+Reported against this branch: a posting the user opened showed nothing at all — no badge, no capture,
+nothing in the popup. The adapter was not at fault, and neither were its selectors. The URL was
+`theprotocol.it/praca/<slug>,oferta,<id>`, and the match pattern read `/szczegoly/praca/*`, so the
+content script was never injected.
+
+The board serves the same posting under **two** path shapes. `/szczegoly/praca/<slug>` is what its own
+listings link to — which is every URL that selector work produces, because selector work starts from a
+listing. `/praca/<slug>` is a separate route (no redirect either way; `__NEXT_DATA__` reports
+`"page":"/"` rather than `/szczegoly/praca/[[...slug]]`) with identical markup and an identical
+payload, and it is the shape shared links carry. The pattern covered the postings we opened and missed
+the ones a user is *sent*.
+
+The second pattern is scoped to `,oferta,*` rather than to `/praca/*`, because that prefix is also the
+board's city-listing prefix — Spec 16 §5's permission-minimising rule, written in the board's own URL
+grammar. §5 now carries the general amendment: **open a posting the way a user arrives at one before
+writing the match pattern**, since this failure mode is total and silent, and no test in the repo can
+see it.
+
+---
+
 ## Selector stability
 
 `data-test` hooks and the section wrappers' UPPER_SNAKE ids, verified against live markup **2026-07-22**
