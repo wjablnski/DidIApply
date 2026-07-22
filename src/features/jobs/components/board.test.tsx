@@ -14,6 +14,7 @@ function renderBoard(jobs: Job[]) {
     store,
     selectedId: null,
     now: Date.now(),
+    events: [],
     openDetail: () => {},
     closeDetail: () => {},
     move: () => {},

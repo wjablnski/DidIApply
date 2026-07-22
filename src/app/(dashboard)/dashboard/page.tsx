@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
+import { JobEvent } from '@/types/timeline';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { requestNow } from '@/lib/now';
 import { signOut } from '@/features/auth/actions';
@@ -29,12 +30,29 @@ export default async function DashboardPage({
   const { job: selectedId } = await searchParams;
 
   // Reads happen in the Server Component (RLS-scoped); rows validated at the boundary.
-  const { data: rows } = await supabase
-    .from('jobs')
-    .select('*')
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: false });
+  //
+  // The event log comes along for the ride because the time-based metrics
+  // (Spec 14) measure durations, and `status_changed_at` holds only the current
+  // lane — a "time to first response" derived from it is wrong for exactly the
+  // applications that went well. It rides the `job_events_user_created_idx`
+  // built for this query. Newest-first on purpose: if the row cap ever truncates
+  // a very long history, the oldest jobs lose their `applied` event and are
+  // *excluded* from the metrics rather than misread as never-answered — missing
+  // beats wrong-and-plausible (Spec 14 §2).
+  const [{ data: rows }, { data: eventRows }] = await Promise.all([
+    supabase
+      .from('jobs')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('job_events')
+      .select('id, job_id, type, from_status, to_status, created_at')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false }),
+  ]);
   const jobs = jobsFromRows(rows ?? []);
+  const events = JobEvent.array().parse(eventRows ?? []);
 
   return (
     <div className="flex flex-1 flex-col">
@@ -55,6 +73,7 @@ export default async function DashboardPage({
         <AutoRefresh />
         <DashboardShell
           initialJobs={jobs}
+          events={events}
           initialSelectedId={selectedId ?? null}
           now={requestNow()}
         />

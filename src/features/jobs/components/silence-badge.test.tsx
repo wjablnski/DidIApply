@@ -22,6 +22,7 @@ function renderBadge(subject: Job, locale: 'en' | 'pl' = 'en') {
     store: createBoardStore([subject]),
     selectedId: null,
     now: NOW,
+    events: [],
     openDetail: () => {},
     closeDetail: () => {},
     move: () => {},

@@ -2,7 +2,15 @@
 
 import { useTranslations } from 'next-intl';
 
-import { GHOST_BANDS, JOB_STATUSES, type GhostBand, type JobStatus } from '@/types/job';
+import {
+  GHOST_BANDS,
+  JOB_STATUSES,
+  type GhostBand,
+  type JobSource,
+  type JobStatus,
+  type Seniority,
+  type WorkMode,
+} from '@/types/job';
 import {
   averageGhostScore,
   ghostDistribution,
@@ -10,14 +18,26 @@ import {
   pipelineFunnel,
   topGhostReasons,
 } from '@/features/analytics/stats';
-import { useJobs, useNow } from '@/features/jobs/components/board-context';
+import { timeAnalytics, type SliceDimension } from '@/features/analytics/time-stats';
+import { useJobEvents, useJobs, useNow } from '@/features/jobs/components/board-context';
 import { likelyGhosted } from '@/features/jobs/lib/silence';
 import { GhostReasonText } from '@/features/ghostbuster/components/ghost-reason-text';
 import { Reveal } from '@/components/shared/motion';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
-function Metric({ label, value, warn }: { label: string; value: number | string; warn?: boolean }) {
+function Metric({
+  label,
+  value,
+  hint,
+  warn,
+}: {
+  label: string;
+  value: number | string;
+  /** A second muted line — the denominator, the spread, or why the value is "—". */
+  hint?: string;
+  warn?: boolean;
+}) {
   return (
     <div className="flex flex-col gap-1">
       <span
@@ -26,9 +46,23 @@ function Metric({ label, value, warn }: { label: string; value: number | string;
         {value}
       </span>
       <span className="text-xs text-muted-foreground">{label}</span>
+      {hint ? <span className="text-[0.6875rem] text-muted-foreground">{hint}</span> : null}
     </div>
   );
 }
+
+/**
+ * What a metric renders below its minimum sample (Spec 14 §5) — an em dash, never
+ * a number. Every "—" is paired with a hint saying why, so it reads as "not enough
+ * data" rather than as a bug.
+ */
+const NO_DATA = '—';
+
+/** Whole percent — a response rate is never precise enough to deserve decimals. */
+const asPercent = (value: number) => `${Math.round(value * 100)}%`;
+
+/** Days, with one decimal only while the figure is small enough for it to matter. */
+const asDays = (value: number) => (value < 10 ? value.toFixed(1) : String(Math.round(value)));
 
 // Ghost bands wear the semantic trio; pipeline stages wear their progression hue (Spec 07).
 const BAND_BAR: Record<GhostBand, string> = {
@@ -82,11 +116,23 @@ function CountRow({
  */
 export function AnalyticsPanel() {
   const jobs = useJobs();
+  const events = useJobEvents();
   const now = useNow();
   const ta = useTranslations('analytics');
   const tStatus = useTranslations('board.status');
   const tBand = useTranslations('job.ghostBand');
   const tSilence = useTranslations('job.silence');
+  const tWorkMode = useTranslations('job.workMode');
+  const tSeniority = useTranslations('job.seniority');
+  const tSource = useTranslations('job.source');
+
+  // A slice's `value` is the raw column value, which is also its catalog key —
+  // localized here rather than in `time-stats.ts`, which stays pure and untranslated.
+  const sliceLabel = (dimension: SliceDimension, value: string) => {
+    if (dimension === 'work_mode') return tWorkMode(value as WorkMode);
+    if (dimension === 'seniority') return tSeniority(value as Seniority);
+    return tSource(value as JobSource);
+  };
 
   if (jobs.length === 0) {
     return (
@@ -108,6 +154,12 @@ export function AnalyticsPanel() {
   // that the app would suggest calling it, not how many postings looked fake.
   const ghostedInPractice = likelyGhosted(jobs, now).length;
 
+  // Time-based metrics (Spec 14), read off the event log rather than the board.
+  const { response, pace, slices } = timeAnalytics(events, jobs, now);
+  // A board with no history at all would render three columns of dashes, which
+  // reads as breakage rather than as "nothing to say yet" — so drop the section.
+  const populatedSlices = slices.filter((group) => group.slices.length > 0);
+
   return (
     <div className="mt-2 grid gap-4 md:grid-cols-2">
       <Reveal className="md:col-span-2">
@@ -116,23 +168,121 @@ export function AnalyticsPanel() {
             <CardTitle>{ta('insightsTitle')}</CardTitle>
             <CardDescription>{ta('insightsDescription')}</CardDescription>
           </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Metric
-              label={tSilence('insightTitle')}
-              value={ghostedInPractice}
-              warn={ghostedInPractice > 0}
-            />
-            <Metric
-              label={ta('atRiskPursued')}
-              value={insights.atRiskPursued}
-              warn={insights.atRiskPursued > 0}
-            />
-            <Metric
-              label={ta('expiredPostings')}
-              value={insights.expired}
-              warn={insights.expired > 0}
-            />
-            <Metric label={ta('salaryDisclosed')} value={`${insights.salaryDisclosed}/${total}`} />
+          <CardContent className="flex flex-col gap-6">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <Metric
+                label={tSilence('insightTitle')}
+                value={ghostedInPractice}
+                warn={ghostedInPractice > 0}
+              />
+              <Metric
+                label={ta('atRiskPursued')}
+                value={insights.atRiskPursued}
+                warn={insights.atRiskPursued > 0}
+              />
+              <Metric
+                label={ta('expiredPostings')}
+                value={insights.expired}
+                warn={insights.expired > 0}
+              />
+              <Metric label={ta('salaryDisclosed')} value={`${insights.salaryDisclosed}/${total}`} />
+            </div>
+
+            {/*
+              The timing block (Spec 14). Note that **nothing here is `warn`**: the
+              semantic trio belongs to ghost risk, and a low response rate is the
+              market, not a defect in the user (Spec 14 §7).
+            */}
+            <div className="flex flex-col gap-3 border-t border-border pt-5">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                {ta('timingTitle')}
+              </p>
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                <Metric
+                  label={ta('responseRate')}
+                  value={response.responseRate === null ? NO_DATA : asPercent(response.responseRate)}
+                  hint={
+                    response.responseRate === null
+                      ? ta('noData')
+                      : ta('responseRateHint', {
+                          responded: response.responded,
+                          resolved: response.resolved,
+                        })
+                  }
+                />
+                <Metric
+                  label={ta('pending')}
+                  value={response.pending}
+                  hint={ta('pendingHint')}
+                />
+                <Metric
+                  label={ta('medianResponse')}
+                  value={
+                    response.medianResponseDays === null
+                      ? NO_DATA
+                      : asDays(response.medianResponseDays)
+                  }
+                  hint={
+                    response.p75ResponseDays === null
+                      ? ta('noData')
+                      : ta('p75Hint', { value: asDays(response.p75ResponseDays) })
+                  }
+                />
+                <Metric
+                  label={ta('pace')}
+                  value={
+                    pace.applicationsPerWeek === null ? NO_DATA : pace.applicationsPerWeek.toFixed(1)
+                  }
+                  hint={
+                    pace.applicationsPerWeek === null
+                      ? ta('noData')
+                      : ta('paceHint', { days: pace.spanDays })
+                  }
+                />
+              </div>
+            </div>
+
+            {populatedSlices.length > 0 ? (
+              <div className="flex flex-col gap-3 border-t border-border pt-5">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {ta('slicesTitle')}
+                </p>
+                <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {populatedSlices.map((group) => (
+                    <div key={group.dimension} className="flex flex-col gap-2">
+                      <p className="text-xs text-muted-foreground">
+                        {ta(`dimension.${group.dimension}`)}
+                      </p>
+                      <ul className="flex flex-col gap-1.5">
+                        {group.slices.map((slice) => (
+                          <li
+                            key={slice.value}
+                            className="grid grid-cols-[1fr_auto_auto] items-baseline gap-3"
+                          >
+                            <span className="truncate text-sm">
+                              {sliceLabel(group.dimension, slice.value)}
+                            </span>
+                            <span className="w-10 shrink-0 text-right font-mono text-sm tabular-nums">
+                              {slice.summary.responseRate === null
+                                ? NO_DATA
+                                : asPercent(slice.summary.responseRate)}
+                            </span>
+                            <span className="w-12 shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums">
+                              {slice.summary.medianResponseDays === null
+                                ? NO_DATA
+                                : ta('sliceDays', {
+                                    value: asDays(slice.summary.medianResponseDays),
+                                  })}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[0.6875rem] text-muted-foreground">{ta('slicesHint')}</p>
+              </div>
+            ) : null}
           </CardContent>
         </Card>
       </Reveal>

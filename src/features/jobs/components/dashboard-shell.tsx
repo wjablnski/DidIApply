@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import type { Job, JobCreate } from '@/types/job';
+import type { JobEvent } from '@/types/timeline';
 import { createBoardStore } from '@/features/jobs/store/board-store';
 import { isOfferWin } from '@/features/jobs/lib/board';
 import { appendPosition, isLastInColumn } from '@/features/jobs/lib/ordering';
@@ -26,11 +27,18 @@ import { OfferCelebration } from './offer-celebration';
  */
 export function DashboardShell({
   initialJobs,
+  events = [],
   initialSelectedId = null,
   now,
   preview = false,
 }: {
   initialJobs: Job[];
+  /**
+   * The user's status history (Spec 13), feeding the time-based metrics in
+   * Spec 14. Defaults to empty so a surface without history — `/preview` before
+   * its fixtures, a pre-Phase-17 board — renders "—" instead of a made-up number.
+   */
+  events?: JobEvent[];
   initialSelectedId?: string | null;
   /**
    * Reference instant for the silence timer (Spec 10 §7), in epoch ms, taken in
@@ -157,6 +165,7 @@ export function DashboardShell({
     store,
     selectedId,
     now,
+    events,
     openDetail: (id) => setSelectedId(id),
     closeDetail: () => setSelectedId(null),
     move,
