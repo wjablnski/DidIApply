@@ -5,6 +5,7 @@ import { justJoinItAdapter } from './justjoinit';
 import { linkedInAdapter } from './linkedin';
 import { noFluffJobsAdapter } from './nofluffjobs';
 import { pracujPlAdapter } from './pracujpl';
+import { theProtocolAdapter } from './theprotocol';
 
 describe('adapterForHost', () => {
   it('resolves the registered adapters, including subdomains', () => {
@@ -14,6 +15,8 @@ describe('adapterForHost', () => {
     expect(adapterForHost('www.linkedin.com')).toBe(linkedInAdapter);
     expect(adapterForHost('nofluffjobs.com')).toBe(noFluffJobsAdapter);
     expect(adapterForHost('www.nofluffjobs.com')).toBe(noFluffJobsAdapter);
+    expect(adapterForHost('theprotocol.it')).toBe(theProtocolAdapter);
+    expect(adapterForHost('www.theprotocol.it')).toBe(theProtocolAdapter);
   });
 
   it('returns null for an unregistered host', () => {

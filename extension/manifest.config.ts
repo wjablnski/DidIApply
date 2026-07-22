@@ -36,6 +36,10 @@ export default defineManifest({
         // browsing and profile pages too.
         'https://*.nofluffjobs.com/job/*',
         'https://*.nofluffjobs.com/*/job/*',
+        // theprotocol.it serves every posting under /szczegoly/praca/<slug>,
+        // so the same §5 scoping applies: the board's search, company and
+        // salary-report pages are not part of the install prompt.
+        'https://*.theprotocol.it/szczegoly/praca/*',
       ],
       js: ['src/content/content-script.ts'],
       run_at: 'document_idle',
