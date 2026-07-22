@@ -58,7 +58,7 @@ that moved on past its first reply — plausible and wrong, which is worse than 
 | # | Item | Spec | Status |
 | --- | --- | --- | --- |
 | 2.2 | **Application timeline + notes** (event log; `description` stops doubling as notes) | [Spec 13](specs/13-application-timeline.md) | ✅ Phase 17 |
-| 2.1 | **Time-based analytics** (response rate, median time-to-reply, pace, slices) | [Spec 14](specs/14-time-analytics.md) | ⬜ Phase 18 |
+| 2.1 | **Time-based analytics** (response rate, median time-to-reply, pace, slices) | [Spec 14](specs/14-time-analytics.md) | ✅ Phase 18 |
 | 2.3 | **Follow-up reminders** | [Spec 15](specs/15-follow-up-reminders.md) | 🟡 **Blocked — needs a decision** |
 
 **2.3 is blocked on you, not on code.** It is the only item in this backlog that cannot be built from
@@ -93,7 +93,7 @@ Vercel Cron) and states exactly what is needed. Everything after that decision i
 | --- | --- | --- |
 | 5.1 | **Keyboard-drag e2e** | [Spec 04 §8](specs/04-dashboard-ui-ux.md) records this gap as "untested", not "absent" — the accessible drag path works and nothing proves it stays working. |
 | 5.2 | **Extension e2e + popup a11y** | The extension has no end-to-end coverage at all, and the popup is outside the axe gate that covers every web surface. |
-| 5.3 | **Board scale** | The board loads every job and filters client-side. Correct at 100 cards, wrong at 2000. Server-side filtering or virtualization — **not urgent**, and premature until someone has 2000 cards. |
+| 5.3 | **Board scale** (incl. the search index) | The board loads every job and filters client-side. Correct at 100 cards, wrong at 2000. Server-side filtering or virtualization — **not urgent**, and premature until someone has 2000 cards. **The text index belongs here, not earlier:** every query the app issues today is already covered (all of them lead with `user_id`, which makes the RLS predicate a seek), and Phase 13 search never reaches the database at all — it filters the loaded array in [`lib/search.ts`](../src/features/jobs/lib/search.ts). A GIN index on `title`/`company` now would index a column no predicate references: pure write amplification on every insert and every status move, and the planner would never open it. **Trigger:** the moment the dashboard stops doing one `select('*')` for the whole board. Then it is `pg_trgm` + `unaccent` over `title`/`company`, with `unaccent` mirroring the folding in `search.ts` (including the manual `ł` case NFD cannot decompose). Also drop `idx_jobs_user_status` whenever `jobs` is next touched — it is a strict prefix of `jobs_user_status_position_idx` and serves nothing that index does not. |
 | 5.4 | **`/preview` upkeep** | Kept alive for the a11y gate ([Spec 05 §6](specs/05-testing-strategy.md)) with a manual keep-in-sync obligation, which is exactly the kind of obligation that gets forgotten. |
 
 ---
