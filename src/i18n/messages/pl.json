@@ -27,7 +27,26 @@
     "errorUserExists": "Konto z tym adresem e-mail już istnieje. Zaloguj się zamiast zakładać nowe.",
     "errorWeakPassword": "To hasło jest zbyt słabe. Użyj dłuższego lub mniej oczywistego.",
     "errorRateLimited": "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.",
-    "errorGeneric": "Nie udało się zrealizować żądania. Spróbuj ponownie za chwilę."
+    "errorGeneric": "Nie udało się zrealizować żądania. Spróbuj ponownie za chwilę.",
+    "reset": {
+      "link": "Nie pamiętasz hasła?",
+      "requestTitle": "Zresetuj hasło",
+      "requestDescription": "Podaj adres, na który zakładałeś konto, a wyślemy link do ustawienia nowego hasła.",
+      "submit": "Wyślij link",
+      "submitting": "Wysyłanie…",
+      "sent": "Jeśli konto dla tego adresu istnieje, wysłaliśmy link do resetu hasła. Sprawdź skrzynkę, także folder spam.",
+      "backToLogin": "Wróć do logowania",
+      "confirmTitle": "Ustaw nowe hasło",
+      "confirmDescription": "Wybierz nowe hasło do swojego konta. Zaraz potem zalogujemy Cię automatycznie.",
+      "newPassword": "Nowe hasło",
+      "confirmPassword": "Powtórz nowe hasło",
+      "save": "Zapisz hasło",
+      "saving": "Zapisywanie…",
+      "mismatch": "Hasła nie są takie same.",
+      "linkExpired": "Ten link wygasł albo został już użyty. Poproś o nowy.",
+      "samePassword": "To jest Twoje obecne hasło. Wybierz inne.",
+      "linkInvalid": "Ten link nie zadziałał. Mógł wygasnąć lub zostać już użyty — poproś o nowy."
+    }
   },
   "dashboard": {
     "signedInAs": "Zalogowano jako {email}",

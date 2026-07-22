@@ -27,7 +27,26 @@
     "errorUserExists": "An account with this email already exists. Sign in instead.",
     "errorWeakPassword": "That password is too weak. Use a longer or less predictable one.",
     "errorRateLimited": "Too many attempts. Wait a moment and try again.",
-    "errorGeneric": "The request could not be completed. Please try again shortly."
+    "errorGeneric": "The request could not be completed. Please try again shortly.",
+    "reset": {
+      "link": "Forgot your password?",
+      "requestTitle": "Reset your password",
+      "requestDescription": "Enter the address you signed up with and we'll send you a link to set a new password.",
+      "submit": "Send reset link",
+      "submitting": "Sending…",
+      "sent": "If an account exists for that address, we've sent a reset link. Check your inbox, and your spam folder.",
+      "backToLogin": "Back to sign in",
+      "confirmTitle": "Set a new password",
+      "confirmDescription": "Choose a new password for your account. You'll be signed in straight afterwards.",
+      "newPassword": "New password",
+      "confirmPassword": "Repeat new password",
+      "save": "Save password",
+      "saving": "Saving…",
+      "mismatch": "The two passwords don't match.",
+      "linkExpired": "That link has expired or was already used. Request a new one.",
+      "samePassword": "That's your current password. Choose a different one.",
+      "linkInvalid": "That link didn't work. It may have expired or already been used — request a new one."
+    }
   },
   "dashboard": {
     "signedInAs": "Signed in as {email}",

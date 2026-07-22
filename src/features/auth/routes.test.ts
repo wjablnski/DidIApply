@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+
+import { isAuthRoute, isProtectedRoute } from './routes';
+
+describe('isProtectedRoute', () => {
+  it('guards the dashboard and everything under it', () => {
+    expect(isProtectedRoute('/dashboard')).toBe(true);
+    expect(isProtectedRoute('/dashboard/settings')).toBe(true);
+  });
+
+  it('leaves public surfaces alone', () => {
+    for (const path of ['/', '/login', '/reset-password', '/preview']) {
+      expect(isProtectedRoute(path)).toBe(false);
+    }
+  });
+
+  it('is not fooled by a prefix that is not a path segment', () => {
+    expect(isProtectedRoute('/dashboard.evil.example')).toBe(false);
+  });
+});
+
+describe('isAuthRoute', () => {
+  it('bounces a signed-in user away from sign-in and the reset request', () => {
+    expect(isAuthRoute('/login')).toBe(true);
+    expect(isAuthRoute('/reset-password')).toBe(true);
+  });
+
+  // The test this whole module exists for. A recovery link signs the user in
+  // BEFORE the new password is set, so if the confirm page were treated as an
+  // ordinary auth route they would be redirected to the dashboard and could
+  // never finish — a reset that appears to work and silently does nothing.
+  // Nobody testing while logged out can see this.
+  it('leaves the reset confirm page reachable while signed in', () => {
+    expect(isAuthRoute('/reset-password/confirm')).toBe(false);
+  });
+
+  it('does not treat unrelated paths as auth routes', () => {
+    for (const path of ['/', '/dashboard', '/loginx', '/reset-passwordx']) {
+      expect(isAuthRoute(path)).toBe(false);
+    }
+  });
+});

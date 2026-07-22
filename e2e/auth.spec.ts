@@ -48,3 +48,38 @@ test.describe('auth', () => {
     await expect(page.getByLabel('Email')).toBeVisible();
   });
 });
+
+test.describe('password recovery', () => {
+  test('the login page offers a way out for a forgotten password', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByRole('link', { name: /Nie pamiętasz hasła|Forgot your password/ }).click();
+    await expect(page).toHaveURL(/\/reset-password$/);
+  });
+
+  test('the request form gives the same answer for any address', async ({ page }) => {
+    // Logged out we cannot compare a real account against a fake one, but we can
+    // pin that the confirmation never names the address or its existence — the
+    // copy itself is the enumeration defence (Spec 12 §4).
+    await page.goto('/reset-password');
+    await page.getByLabel(/E-?mail/i).fill('definitely-not-a-user@example.com');
+    await page.getByRole('button', { name: /Wyślij link|Send reset link/ }).click();
+
+    const confirmation = page.getByText(/Jeśli konto|If an account exists/);
+    await expect(confirmation).toBeVisible();
+    await expect(confirmation).not.toContainText('definitely-not-a-user@example.com');
+  });
+
+  test('the confirm page is reachable directly, not bounced by the guard', async ({ page }) => {
+    // The recovery session signs the user in before the password is set, so this
+    // page must never be treated as an ordinary auth route.
+    await page.goto('/reset-password/confirm');
+    await expect(page).toHaveURL(/\/reset-password\/confirm$/);
+    await expect(page.getByRole('button', { name: /Zapisz hasło|Save password/ })).toBeVisible();
+  });
+
+  test('an invalid auth link explains itself on the login page', async ({ page }) => {
+    await page.goto('/auth/callback');
+    await expect(page).toHaveURL(/\/login\?error=auth_link_invalid/);
+    await expect(page.getByRole('alert')).toBeVisible();
+  });
+});

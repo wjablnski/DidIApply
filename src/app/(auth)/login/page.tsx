@@ -20,8 +20,17 @@ import { ModeToggle } from '@/components/shared/mode-toggle';
  * Everything here is above the fold, so the reveals fire on mount: a sign-in
  * form that waits for a scroll observer would never appear (Spec 08 §5a).
  */
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
   const t = await getTranslations('landing');
+  const tAuth = await getTranslations('auth');
+  // The auth callback sends expired/used links here rather than dumping the user
+  // somewhere with no explanation (Spec 12 §2).
+  const { error } = await searchParams;
+  const linkError = error === 'auth_link_invalid' ? tAuth('reset.linkInvalid') : null;
 
   const points = [
     { icon: Columns3Icon, label: t('features.kanbanTitle') },
@@ -71,7 +80,17 @@ export default async function LoginPage() {
           index={1}
           className="order-1 flex justify-center lg:order-2 lg:justify-end"
         >
+          <div className="flex w-full max-w-sm flex-col gap-3">
+          {linkError ? (
+            <p
+              role="alert"
+              className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            >
+              {linkError}
+            </p>
+          ) : null}
           <LoginForm />
+        </div>
         </Reveal>
       </div>
     </main>

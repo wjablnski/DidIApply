@@ -40,7 +40,7 @@ export default defineConfig({
         'src/lib/supabase/**',
         'src/lib/now.ts', // one React.cache()d Date.now(); testing it would test React
 
-        'src/features/**/actions.ts',
+        'src/features/**/*actions.ts', // Server Actions need a live session; their judgement lives in pure siblings
         'src/features/security/store.ts', // Supabase RPC glue; the rules are tested in rate-limit.ts
         'extension/src/background/service-worker.ts', // MV3 SW entry orchestrator (chrome glue)
         'extension/src/content/content-script.ts', // content entry orchestrator (chrome glue)
