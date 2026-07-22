@@ -4,6 +4,7 @@ import { createContext, useContext } from 'react';
 import { useStore } from 'zustand';
 
 import type { Job, JobCreate, JobStatus, JobUpdate } from '@/types/job';
+import type { JobEvent } from '@/types/timeline';
 import type { BoardStore } from '@/features/jobs/store/board-store';
 
 /**
@@ -24,6 +25,18 @@ export interface BoardContextValue {
    * (`<AutoRefresh />`), and a day counter needs nothing finer.
    */
   now: number;
+  /**
+   * The user's append-only status history (Spec 13), as read on the server.
+   *
+   * Time-based analytics (Spec 14) measure durations, and the only honest source
+   * for them is this log — `status_changed_at` holds just the current lane. It is
+   * deliberately **not** part of the optimistic store: events are written by a DB
+   * trigger, so the client cannot know an event's id or its server timestamp, and
+   * appending a guess would put invented rows into the very metrics this feeds.
+   * A move therefore shows up in the figures on the next refresh
+   * (`<AutoRefresh />`), which is the right trade for a day-scale metric.
+   */
+  events: JobEvent[];
   openDetail: (id: string) => void;
   closeDetail: () => void;
   /** Move a job to a column; it lands at the column's end (Spec 04 §3.4). */
@@ -50,6 +63,11 @@ export function useBoard(): BoardContextValue {
 /** The server-provided reference instant for silence calculations. */
 export function useNow(): number {
   return useBoard().now;
+}
+
+/** The server-provided status history behind the time-based metrics (Spec 14). */
+export function useJobEvents(): JobEvent[] {
+  return useBoard().events;
 }
 
 /** Subscribe to the current job list. */

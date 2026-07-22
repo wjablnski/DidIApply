@@ -207,6 +207,10 @@
     },
     "notAssessed": "Nie sprawdzono",
     "notAssessedExplainer": "Ryzyko ghostingu nie zostało ocenione — tę ofertę dodano ręcznie, więc nie było ogłoszenia do sprawdzenia.",
+    "source": {
+      "extension": "Rozszerzenie",
+      "manual": "Dodane ręcznie"
+    },
     "timeline": {
       "title": "Historia i notatki",
       "empty": "Nic jeszcze nie zapisano. Historia zaczyna się od dodania oferty.",
@@ -246,7 +250,25 @@
     "insightsDescription": "Sygnały warte uwagi.",
     "atRiskPursued": "Aplikacje do ryzykownych ofert",
     "expiredPostings": "Wygasłe oferty",
-    "salaryDisclosed": "Podane wynagrodzenie"
+    "salaryDisclosed": "Podane wynagrodzenie",
+    "timingTitle": "Odpowiedzi i tempo",
+    "responseRate": "Wskaźnik odpowiedzi",
+    "responseRateHint": "{responded} z {resolved} rozstrzygniętych",
+    "pending": "Czeka na odpowiedź",
+    "pendingHint": "Nie wlicza się do wskaźnika",
+    "medianResponse": "Mediana dni do odpowiedzi",
+    "p75Hint": "75. percentyl: {value} dni",
+    "pace": "Aplikacje tygodniowo",
+    "paceHint": "Przez {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+    "slicesTitle": "Wskaźnik odpowiedzi według",
+    "slicesHint": "Wskaźnik, potem mediana dni do odpowiedzi. Grupy z niewystarczającymi danymi pokazują —.",
+    "sliceDays": "{value} dni",
+    "noData": "Za mało danych",
+    "dimension": {
+      "work_mode": "Tryb pracy",
+      "seniority": "Poziom",
+      "source": "Skąd pochodzi"
+    }
   },
   "popup": {
     "signedInAs": "Zalogowano jako {email}",

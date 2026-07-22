@@ -6,7 +6,7 @@ import { AppHeader } from '@/components/shared/app-header';
 import { LocaleToggle } from '@/components/shared/locale-toggle';
 import { ModeToggle } from '@/components/shared/mode-toggle';
 import { Badge } from '@/components/ui/badge';
-import { MOCK_JOBS } from './mock-jobs';
+import { MOCK_EVENTS, MOCK_JOBS } from './mock-jobs';
 
 /**
  * Dev-only UI playground for the dashboard (Spec 04) with mock data — no auth,
@@ -31,7 +31,7 @@ export default function PreviewPage() {
         <ModeToggle />
       </AppHeader>
       <main className="mx-auto flex w-full max-w-[100rem] flex-1 flex-col gap-5 p-6">
-        <DashboardShell initialJobs={MOCK_JOBS} now={requestNow()} preview />
+        <DashboardShell initialJobs={MOCK_JOBS} events={MOCK_EVENTS} now={requestNow()} preview />
       </main>
     </div>
   );

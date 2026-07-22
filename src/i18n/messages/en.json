@@ -207,6 +207,10 @@
     },
     "notAssessed": "Not assessed",
     "notAssessedExplainer": "Ghost risk not assessed — you added this job yourself, so there was no posting to check.",
+    "source": {
+      "extension": "Extension",
+      "manual": "Added by hand"
+    },
     "timeline": {
       "title": "History & notes",
       "empty": "Nothing recorded yet. History starts from when this job was added.",
@@ -246,7 +250,25 @@
     "insightsDescription": "Signals worth acting on.",
     "atRiskPursued": "Applied to high-risk postings",
     "expiredPostings": "Expired postings",
-    "salaryDisclosed": "Salary disclosed"
+    "salaryDisclosed": "Salary disclosed",
+    "timingTitle": "Responses & pace",
+    "responseRate": "Response rate",
+    "responseRateHint": "{responded} of {resolved} resolved",
+    "pending": "Awaiting a reply",
+    "pendingHint": "Not counted in the rate",
+    "medianResponse": "Median days to first reply",
+    "p75Hint": "75th percentile: {value} d",
+    "pace": "Applications per week",
+    "paceHint": "Over {days, plural, one {# day} other {# days}}",
+    "slicesTitle": "Response rate by",
+    "slicesHint": "Rate, then median days to a reply. Groups with too little data show —.",
+    "sliceDays": "{value} d",
+    "noData": "Not enough data yet",
+    "dimension": {
+      "work_mode": "Work mode",
+      "seniority": "Seniority",
+      "source": "Where it came from"
+    }
   },
   "popup": {
     "signedInAs": "Signed in as {email}",
