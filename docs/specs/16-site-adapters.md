@@ -1,0 +1,189 @@
+# Spec 16 — More Site Adapters
+
+**Status:** 🟢 Approved — implementation may begin
+**Phase:** 19 (one PR per board)
+**Backlog item:** [3.1](../backlog.md#tier-3--capture-reach-and-reliability)
+**Depends on:** [Spec 02 §5](02-api-parse-job.md) (deterministic extraction), [Spec 03](03-extension-architecture.md)
+**Related:** [Spec 17](17-capture-retry-queue.md), [Spec 18](18-duplicate-detection.md)
+
+---
+
+## 1. Goal
+
+The extension captures three boards: **justjoin.it**, **pracuj.pl**, **LinkedIn**. That leaves most of
+the Polish market uncovered — **NoFluffJobs**, **theprotocol.it**, **Bulldogjob**, **RocketJobs** —
+plus **Indeed** and **Glassdoor**, which already have `content_scripts` match patterns in
+[`manifest.config.ts`](../../extension/manifest.config.ts) and **no adapter behind them**.
+
+On an uncovered board the content script still runs and still tries JSON-LD, so the failure is not
+"nothing happens" — it is worse: the capture succeeds with whatever the page happened to publish, or
+it silently declines because `toDraft` could not find a title and a company. The user clicks Apply,
+sees no toast, and learns not to trust auto-capture.
+
+This spec covers **what an adapter must satisfy**, **how a board is triaged before one is written**,
+and **the order the boards are done in**. It deliberately does not enumerate CSS selectors: selectors
+are established against live markup at implementation time and recorded in the adapter's own header,
+the way [`justjoinit.ts`](../../extension/src/content/extractors/adapters/justjoinit.ts) records
+`verified against live markup 2026-07-21`. A selector written into a spec is stale before the spec is
+merged.
+
+---
+
+## 2. The contract an adapter satisfies
+
+```ts
+export type SiteAdapter = (doc: Document, url: string) => Partial<ExtractedJobDraft>;
+```
+
+Rules, all of them already implied by the three that exist and none of them optional:
+
+1. **Pure.** No `fetch`, no `chrome.*`, no `window` reads beyond the `doc` it is handed, no
+   `Date.now()`. It is called with a `Document` built from a fixture in tests.
+2. **Partial means partial.** Omit a key you could not read. Never write `null`, `''`, or a guessed
+   value — `mergeDrafts` treats null and blank as a gap to be filled from JSON-LD, and an invented
+   value would win over a real one.
+3. **Never invent, never normalise away.** `description` is what the posting said. Salary is parsed by
+   the shared [`parseSalaryText`](../../extension/src/content/extractors/dom.ts), employment facts by
+   `contractTypeFromText` / `seniorityFromText` / `workModeFromText`. A board-specific vocabulary is
+   handled by extending those helpers (with tests), not by a private mapping inside one adapter.
+4. **Anchor on semantics, not on build output.** `h1`, `[data-testid]`, a `?companies=` filter link,
+   a section heading's text. Hashed utility classes (MUI, Tailwind JIT) change on every deploy.
+   Where a class is the only anchor available, use a substring match (`[class*="salary" i]`) and say
+   so in the header comment.
+5. **Register in one line.** [`registry.ts`](../../extension/src/content/extractors/adapters/registry.ts)
+   maps host → adapter; the match must accept the apex **and** subdomains, lowercased.
+
+---
+
+## 3. Triage before writing: does this board need an adapter at all?
+
+**JSON-LD covers some boards for free**, and the cheapest adapter is the one that is never written.
+Before any selector work, on a real posting on the target board:
+
+1. Look for a `JobPosting` JSON-LD block. If it exists, note **which fields it fills** — most boards
+   that ship one omit salary, work mode and seniority, and some omit `url`.
+2. Capture the posting through the existing pipeline and read `completeness`. That number is the
+   honest measure of what is missing.
+3. Write an adapter **only for the gap**, plus §3.1 below.
+
+### 3.1 The one thing JSON-LD cannot do: arm the stale-block guard
+
+Even a board whose JSON-LD is complete needs a **minimal adapter that reads `title` and `company`
+from the rendered DOM**. [`extract.ts`](../../extension/src/content/extractors/extract.ts) passes
+`renderedTitle` into `extractFromJsonLd` **only when the adapter produced both**, and that is the
+veto that rejects a stale JSON-LD node left behind by an SPA navigation. Without it, the second job a
+user opens on a client-routed board is captured as the first one — the exact bug justjoin.it's
+adapter exists to prevent, and a capture that is confidently wrong is worse than one that fails.
+
+So the floor for every board in this spec is: **title + company from the DOM**, whatever JSON-LD says.
+
+---
+
+## 4. Signals, not just fields
+
+The ghost score is only as good as what the content script scrapes alongside the draft.
+[`domScanner`](../../extension/src/content/domScanner.ts) collects `postedDateText`,
+`applicantCountText` and `repostHint`; [`heuristics.ts`](../../src/features/ghostbuster/heuristics.ts)
+already parses both Polish and English date phrasings.
+
+Each board's PR adds its signal anchors **or explicitly records that the board publishes none**. A
+board with no posted-date text and no `datePosted` cannot be scored for staleness, and that is a fact
+worth writing down rather than a gap someone re-investigates in six months.
+
+---
+
+## 5. Manifest changes are permission changes
+
+Adding a board means adding a `content_scripts[].matches` pattern. Two constraints:
+
+- **Scope the pattern to job pages** where the board's URL structure allows it (`/jobs/*`,
+  `/praca/*`), the way LinkedIn is already scoped to `https://*.linkedin.com/jobs/*`. A whole-origin
+  match makes the extension's install prompt read as "read and change all your data on this site" for
+  a site the user mostly browses for other reasons.
+- **`host_permissions` stays as it is.** The extension's only network target is `/api/parse-job`
+  (Spec 03 §2). A new board never adds a host permission — the content script reads the page it is
+  already injected into.
+
+Indeed and Glassdoor already have match patterns, so for them this step is a no-op and the adapter is
+the whole change.
+
+---
+
+## 6. The boards, in order
+
+Ordered by Polish-market share against the effort each one costs, with the honest ones last.
+
+| # | Board | Why here | Expected shape |
+| --- | --- | --- | --- |
+| 1 | **NoFluffJobs** | The largest uncovered Polish IT board; salary is mandatory on it, which is exactly the field JSON-LD tends to drop | Adapter for salary + facts; §6.1 |
+| 2 | **theprotocol.it** | Pracuj Group's IT board; the pracuj.pl adapter's helpers and vocabulary largely transfer | Likely thin — reuse pracuj helpers |
+| 3 | **Bulldogjob** | Smaller but well-structured; salary and stack are first-class | Adapter for salary + facts |
+| 4 | **RocketJobs** | Same operator and near-identical shell as justjoin.it | Possibly the justjoin.it adapter behind a second host match — **verify before assuming**; if the markup has diverged, a separate module, never a shared one with per-host branches |
+| 5 | **Indeed** | Match pattern exists, adapter does not; aggregator, so postings are frequently syndicated | Adapter + §6.2 |
+| 6 | **Glassdoor** | Match pattern exists, adapter does not | **Best-effort, done last** — see §6.3 |
+
+### 6.1 Salary blocks that differ per contract type
+
+Several Polish boards publish two ranges for one posting — one for B2B, one for an employment
+contract. **Never mix them.** Take the block the page presents first (the default the board itself
+chose) and set `contract_type` from *that same block*, or take neither. A `salary_min` from the UoP
+range and a `salary_max` from the B2B range is a number that appears nowhere on the page, and the
+detail dialog presents extracted fields as a record of what was published (Spec 11).
+
+### 6.2 Aggregators re-host other people's postings
+
+On Indeed the `source_url` is Indeed, the company's own careers page is elsewhere, and the same role
+is very likely already on the board from another site. Two consequences, both handled outside this
+spec: `isCompanyDomainMismatch` already skips known job-board hosts (Indeed is in `JOB_BOARD_HOSTS`),
+and the duplicate this creates is [Spec 18](18-duplicate-detection.md)'s problem, not the adapter's.
+
+### 6.3 Glassdoor is best-effort and may be dropped
+
+Glassdoor gates postings behind a login wall and runs aggressive bot detection, and its markup is
+obfuscated and changes often. The content script runs **in the user's own session**, so it sees
+exactly what the user sees and nothing in this repo circumvents anything — but an adapter built on
+obfuscated markup rots fastest and we have no rot detection until [backlog 4.2](../backlog.md).
+
+Decision: attempt it **last**, timebox it, and if the markup yields nothing stable, **remove the
+match pattern** rather than ship an adapter that silently degrades. Shipping a board we cannot keep
+working is a worse promise than not listing it.
+
+---
+
+## 7. Adapters rot, and today we would not know
+
+A board redesigns, the adapter returns `{}`, JSON-LD fills what it can, and captures quietly get
+worse. Nothing alerts. `completeness` is computed and sent on every request and **nothing reads it
+server-side** — that is the hook, and it is [backlog 4.2](../backlog.md) (observability), not this
+phase.
+
+Stated here so it is not discovered as a surprise: **the more boards we add, the more valuable 4.2
+becomes**, because rot probability scales with the number of adapters. This spec does not block on
+it; it raises 4.2's priority once Tier 3 lands.
+
+---
+
+## 8. Testing (the 85% gate applies)
+
+Per [Spec 05](05-testing-strategy.md), adapters are pure logic and therefore **not** exempt.
+
+- **Fixtures.** A trimmed HTML snapshot per board under
+  `extension/src/content/extractors/adapters/__fixtures__/<board>.html`, cut down to the subtree the
+  adapter reads. Trimmed, not a full page dump: a 2 MB fixture is unreviewable and its diff tells
+  nobody anything. Strip anything user-identifying from the snapshot before committing it.
+- **Per-board cases:** title, company, salary (including the two-range case in §6.1 where it
+  applies), description, contract type, seniority, work mode, and **a posting missing every optional
+  field** — which must return a partial draft, not throw and not fabricate.
+- **Merge behaviour:** at least one board asserts end-to-end through `extract()` that JSON-LD wins
+  per field and the adapter fills the gaps, and one asserts the §3.1 veto — a stale JSON-LD block
+  whose title disagrees with the rendered `h1` is rejected.
+- **Registry:** host matching covers apex, `www.`, and an unrelated host returning `null`.
+
+## 9. Definition of done (per board PR)
+
+- [ ] Adapter module with a header comment naming the anchors and the **date the markup was verified**
+- [ ] Registry entry; manifest `matches` scoped to job pages (if the pattern is new)
+- [ ] Signal anchors wired, or a comment recording that the board publishes none (§4)
+- [ ] Colocated `.test.ts` with a trimmed fixture; coverage gate green
+- [ ] `npm run typecheck` (covers the extension) and `npm run build:ext` clean
+- [ ] One board per PR — the backlog's own framing, and it keeps each fixture reviewable
