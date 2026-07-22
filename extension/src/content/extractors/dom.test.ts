@@ -124,6 +124,9 @@ describe('parseSalaryText', () => {
     expect(contractTypeFromText('| B2B contract')).toBe('contract');
     expect(contractTypeFromText('kontrakt B2B')).toBe('contract');
     expect(contractTypeFromText('umowa o pracę')).toBe('full_time');
+    expect(contractTypeFromText('20 000 – 28 333 PLN brutto miesięcznie (UoP)')).toBe('full_time');
+    // …but not inside a longer word, which is why the `uop` rule is bounded.
+    expect(contractTypeFromText('Grupa Kapitałowa Uopex')).toBeNull();
     expect(contractTypeFromText('contract of employment')).toBe('full_time');
     expect(contractTypeFromText('umowa zlecenie')).toBe('temporary');
     expect(contractTypeFromText('umowa o dzieło')).toBe('temporary');
