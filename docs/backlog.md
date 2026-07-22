@@ -76,12 +76,13 @@ the first two multiply.
 
 | # | Item | Spec | Status |
 | --- | --- | --- | --- |
-| 3.1 | **More site adapters** | [Spec 16](specs/16-site-adapters.md) | ⬜ Phase 19 (one PR per board) |
+| 3.1 | **More site adapters** | [Spec 16](specs/16-site-adapters.md) | 🟡 Phase 19 (one PR per board) — NoFluffJobs ✅; theprotocol.it, Bulldogjob, RocketJobs, Indeed, Glassdoor ⬜ |
 | 3.2 | **Failed-capture retry queue** | [Spec 17](specs/17-capture-retry-queue.md) | ⬜ Phase 20 |
 | 3.3 | **Duplicate / repost detection** | [Spec 18](specs/18-duplicate-detection.md) | ⬜ Phase 21 |
 
-**3.1 — the gap.** Three adapters exist: justjoin.it, pracuj.pl, LinkedIn. That misses most of the
-Polish market — **NoFluffJobs, theprotocol.it, Bulldogjob, RocketJobs** — plus Indeed and Glassdoor,
+**3.1 — the gap.** Three adapters existed: justjoin.it, pracuj.pl, LinkedIn — **NoFluffJobs landed
+2026-07-22** ([change log](changes/2026-07-22-phase-19-nofluffjobs-adapter.md)). What remains misses
+most of the Polish market — **theprotocol.it, Bulldogjob, RocketJobs** — plus Indeed and Glassdoor,
 which already have match patterns in the manifest and **no adapter behind them**. JSON-LD covers some
 boards for free, but [Spec 16 §3.1](specs/16-site-adapters.md) records why every board still needs a
 minimal DOM adapter: `renderedTitle` is the veto that rejects a stale JSON-LD block after an SPA

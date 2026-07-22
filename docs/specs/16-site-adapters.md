@@ -115,7 +115,7 @@ Ordered by Polish-market share against the effort each one costs, with the hones
 
 | # | Board | Why here | Expected shape |
 | --- | --- | --- | --- |
-| 1 | **NoFluffJobs** | The largest uncovered Polish IT board; salary is mandatory on it, which is exactly the field JSON-LD tends to drop | Adapter for salary + facts; §6.1 |
+| 1 | ~~**NoFluffJobs**~~ ✅ | The largest uncovered Polish IT board; salary is mandatory on it, which is exactly the field JSON-LD tends to drop | Shipped 2026-07-22 — and salary was indeed the field JSON-LD got wrong: `baseSalary` is a **point value on an arbitrary period** (`340000 / Year` for a 20 000 – 28 333 / month job), which needed a new rule in `extract.ts`, not just an adapter ([change log](../changes/2026-07-22-phase-19-nofluffjobs-adapter.md)) |
 | 2 | **theprotocol.it** | Pracuj Group's IT board; the pracuj.pl adapter's helpers and vocabulary largely transfer | Likely thin — reuse pracuj helpers |
 | 3 | **Bulldogjob** | Smaller but well-structured; salary and stack are first-class | Adapter for salary + facts |
 | 4 | **RocketJobs** | Same operator and near-identical shell as justjoin.it | Possibly the justjoin.it adapter behind a second host match — **verify before assuming**; if the markup has diverged, a separate module, never a shared one with per-host branches |
@@ -129,6 +129,22 @@ contract. **Never mix them.** Take the block the page presents first (the defaul
 chose) and set `contract_type` from *that same block*, or take neither. A `salary_min` from the UoP
 range and a `salary_max` from the B2B range is a number that appears nowhere on the page, and the
 detail dialog presents extracted fields as a record of what was published (Spec 11).
+
+**Amendment, 2026-07-22 (NoFluffJobs).** The same "a number that appears nowhere on the page" failure
+turned out to have a second cause, and it is not the adapter's to fix. A board may publish a
+`baseSalary` that **collapses a range to one figure on a period of its own choosing** — NoFluffJobs
+ships `340000 / Year` for a posting its page headlines at *20 000 – 28 333 PLN monthly*. Because
+`mergeDrafts` gives Tier 1 priority field by field, the adapter's correct range is discarded as a
+non-gap and the wrong figure reaches the card.
+
+So `preferRenderedRange` in [`extract.ts`](../../extension/src/content/extractors/extract.ts) is the
+**one** exception to Tier-1 primacy: when JSON-LD's salary has `salary_min === salary_max` and the
+adapter read a genuine range off the rendered page, the rendered range wins — taken **whole** (min,
+max and currency together), so the two sources are never interleaved. A JSON-LD block carrying a real
+range is untouched, and the rule cannot fire when the adapter itself read a single figure.
+
+This changes nothing for adapter authors: keep obeying §2 — read the range the page renders, omit what
+you cannot read. The exception lives in the orchestrator precisely so no adapter has to know about it.
 
 ### 6.2 Aggregators re-host other people's postings
 
