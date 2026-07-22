@@ -77,6 +77,37 @@ adapter exists to prevent, and a capture that is confidently wrong is worse than
 
 So the floor for every board in this spec is: **title + company from the DOM**, whatever JSON-LD says.
 
+**Amendment 2026-07-22 (theprotocol.it): some boards publish no `JobPosting` block at all.** This spec
+was written assuming Tier 1 always contributes *something* and an adapter patches the remainder.
+theprotocol.it disproves it — the only `application/ld+json` on a posting is a `BreadcrumbList`, so
+`extractFromJsonLd` returns nothing and the adapter **is** the whole draft, `title` and `company`
+included. Two consequences worth stating rather than rediscovering:
+
+- The pipeline already handles this: when Tier 1 yields nothing, `extract()` falls back to
+  `result(adapterDraft, 'adapter')`, and `toDraft` rejects the draft outright if the adapter did not
+  supply both mandatory fields. Nothing new was needed in the orchestrator.
+- **§3.1's veto has nothing to veto.** There is no stale JSON-LD node to reject, so the guard that
+  matters on such a board is whatever *else* it caches across a client-side navigation — see §3.2.
+
+### 3.2 Embedded SSR state is a legitimate source, and it goes stale the same way
+
+**Added 2026-07-22 (theprotocol.it).**
+
+A server-rendered board often ships its own hydration payload — `#__NEXT_DATA__` on Next.js Pages
+Router, `window.__NUXT__`, an Apollo cache — carrying the posting as structured data that is strictly
+better than the prose the page prints. theprotocol.it renders its dates as "od: 22 lipca 2026" but
+publishes `dateOfInitialPublicationUtc` as an ISO instant, which is the difference between the
+Ghostbuster's age heuristic guessing from a phrase and knowing.
+
+Reading it is allowed, under one condition. **The payload is the SSR state of the page that was first
+loaded and the framework does not refresh it on a client-side route change** — browse from one offer
+to the next and it still describes the first. That is exactly the §3.1 stale-block hazard in a
+different container, so it gets the same answer, sharpened: **use the payload only when it proves it
+describes the posting currently open** — an exact identity check against the URL (theprotocol.it's
+offer id appears verbatim in the path), never a heuristic, and never a substitute for the DOM on a
+field the DOM renders. One structured source per field, chosen deliberately; two half-maintained
+paths over the same field is how a board ends up capturing a mix of two postings.
+
 ---
 
 ## 4. Signals, not just fields
@@ -116,7 +147,7 @@ Ordered by Polish-market share against the effort each one costs, with the hones
 | # | Board | Why here | Expected shape |
 | --- | --- | --- | --- |
 | 1 | ~~**NoFluffJobs**~~ ✅ | The largest uncovered Polish IT board; salary is mandatory on it, which is exactly the field JSON-LD tends to drop | Shipped 2026-07-22 — and salary was indeed the field JSON-LD got wrong: `baseSalary` is a **point value on an arbitrary period** (`340000 / Year` for a 20 000 – 28 333 / month job), which needed a new rule in `extract.ts`, not just an adapter ([change log](../changes/2026-07-22-phase-19-nofluffjobs-adapter.md)) |
-| 2 | **theprotocol.it** | Pracuj Group's IT board; the pracuj.pl adapter's helpers and vocabulary largely transfer | Likely thin — reuse pracuj helpers |
+| 2 | ~~**theprotocol.it**~~ ✅ | Pracuj Group's IT board; the pracuj.pl adapter's helpers and vocabulary largely transfer | Shipped 2026-07-22 — and it was **not** thin: the board publishes **no `JobPosting` JSON-LD**, so the adapter is the entire draft (§3 amendment), and its SSR payload gave the repo's first Tier-2 `postedAt` under the §3.2 guard ([change log](../changes/2026-07-22-phase-19-theprotocol-adapter.md)) |
 | 3 | **Bulldogjob** | Smaller but well-structured; salary and stack are first-class | Adapter for salary + facts |
 | 4 | **RocketJobs** | Same operator and near-identical shell as justjoin.it | Possibly the justjoin.it adapter behind a second host match — **verify before assuming**; if the markup has diverged, a separate module, never a shared one with per-host branches |
 | 5 | **Indeed** | Match pattern exists, adapter does not; aggregator, so postings are frequently syndicated | Adapter + §6.2 |
@@ -145,6 +176,19 @@ range is untouched, and the rule cannot fire when the adapter itself read a sing
 
 This changes nothing for adapter authors: keep obeying §2 — read the range the page renders, omit what
 you cannot read. The exception lives in the orchestrator precisely so no adapter has to know about it.
+
+**Observed 2026-07-22 (theprotocol.it).** The multi-block case this section was written for is real:
+3 of 6 sampled postings render two contract blocks (`umowa o pracę` + `umowa zlecenie`; `B2B contract`
++ `contract of employment`), and the board marks them itself with `data-is-single="false"`. The rule
+holds as written — the first block, whole. It also sharpens one detail: anchor on the **block**, not
+on the widget that wraps every block. A `querySelector` scoped to the wrapper falls through to the
+*second* contract's name the moment the first block omits a field, which is precisely the blend §6.1
+forbids, arrived at by accident.
+
+A second period trap, the mirror of the NoFluffJobs one: theprotocol.it states the period next to the
+figures ("/ mies.", "/ mth."). Where a board does that, an adapter **accepts only a monthly figure**
+and omits the salary otherwise. `ExtractedJobDraft` has no period field, so an hourly rate written
+into `salary_min` renders a number the posting never showed — the same defect, self-inflicted.
 
 ### 6.2 Aggregators re-host other people's postings
 
@@ -183,6 +227,13 @@ hand-picked subset. Which sections are worth reading is the employer's call, not
 extracted fields are a record of what was published). Anchor on the board's own section contract, skip
 a section already covered by an outer match, and strip UI chrome (translate toggles, off-screen
 tooltips) from a **clone** — `doc` is the live page and an adapter is pure (§2 rule 1).
+
+**And one thing that is never posting content.** Boards are starting to render their own
+model-generated précis of the offer next to it — theprotocol.it prints "Podsumowanie wygenerowane
+przez AI" above every posting. It is not what the employer published, and this pipeline is
+deterministic by design (Spec 02); capturing it would put a third party's summary in a field the
+detail dialog presents as the posting's own words. Excluded, and named in the adapter header so the
+next author does not have to work out why the block is skipped.
 
 **For the orchestrator.** `preferRenderedDescription` is the second and last exception to Tier-1
 primacy, and like the first it fires only where the rendered page is *provably* the fuller source —
