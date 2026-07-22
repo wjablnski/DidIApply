@@ -1,0 +1,103 @@
+<!--
+  Trimmed snapshot of a nofluffjobs.com posting, captured 2026-07-22 (Angular
+  SSR output). Cut to the subtree the adapter reads; the `_ngcontent-*` build
+  hashes, icons, benefit lists, requirement tags and the page shell are removed.
+  Salary figures use the board's own non-breaking-space thousands separator.
+
+  Two details are load-bearing and must survive any re-trim:
+  - the JSON-LD block carries NO `url` (which is why the rendered title is the
+    only stale-block guard on this board) and a single-figure `baseSalary` on a
+    different period than the page shows;
+  - `common-posting-original-salaries` restates the SAME range in the employer's
+    original unit, so the adapter must not read it.
+-->
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "Organization", "name": "NoFluffJobs" },
+      {
+        "@type": "JobPosting",
+        "title": "XSLT/.NET Developer (he/she)",
+        "description": "<p>W Inżynieryjnym Centrum Kompetencji realizujemy usługi dla sektora motoryzacyjnego.</p>",
+        "datePosted": "2026-07-10",
+        "validThrough": null,
+        "employmentType": "CONTRACTOR",
+        "hiringOrganization": { "@type": "Organization", "name": "ASTEK Polska" },
+        "experienceRequirements": { "@type": "OccupationalExperienceRequirements", "description": "Senior" },
+        "jobLocationType": "TELECOMMUTE",
+        "baseSalary": {
+          "@type": "MonetaryAmount",
+          "currency": "PLN",
+          "value": { "@type": "QuantitativeValue", "value": 150, "unitText": "Hour" }
+        }
+      }
+    ]
+  }
+</script>
+
+<common-posting-header>
+  <div class="posting-details-description">
+    <h1 class="!tw-mb-1 !tw-mt-0 bigger tw-font-bold"> XSLT/.NET Developer (he/she) </h1>
+    <a id="postingCompanyUrl" data-cy="JobOffer_CompanyProfile" target="_blank" class="inline-info"> ASTEK Polska </a>
+  </div>
+</common-posting-header>
+
+<ul class="posting-info-row">
+  <li>
+    <common-posting-seniority id="posting-seniority">
+      <div class="tw-flex tw-items-center"><span class="tw-mr-2.5 tw-font-medium"> Senior </span></div>
+    </common-posting-seniority>
+  </li>
+  <li common-posting-locations-provinces="" class="tw-flex tw-items-center">
+    <div class="tw-w-full"><div data-cy="location_remote"> Remote </div></div>
+  </li>
+  <li>
+    <common-posting-time-info> Offer valid until: 09.08.2026 (19 days left) </common-posting-time-info>
+  </li>
+</ul>
+
+<common-apply-box>
+  <div class="tw-relative">
+    <common-posting-salaries-list>
+      <div class="salary">
+        <h4 class="tw-mb-0"> 20&nbsp;160 &ndash; 25&nbsp;200 PLN </h4>
+        <div class="paragraph type tw-relative">
+          <span> + VAT (B2B) per month&nbsp; </span>
+          <a class="calculate"> see take-home </a>
+        </div>
+      </div>
+    </common-posting-salaries-list>
+
+    <common-posting-show-original-salaries>
+      <p data-cy="JobOffer_SalaryDetails"> Salary details </p>
+      <common-posting-original-salaries class="original-salaries">
+        <p> Employer is offering salary in <span> PLN per hour </span></p>
+        <div class="tw-border-t tw-pt-5">
+          <common-posting-salaries-list>
+            <div class="salary tw-pb-5">
+              <h4 class="tw-mb-0 smaller"> 120 &ndash; 150 PLN </h4>
+              <div class="paragraph type tw-relative"><span> + VAT (B2B) per hour&nbsp; </span></div>
+            </div>
+          </common-posting-salaries-list>
+        </div>
+      </common-posting-original-salaries>
+    </common-posting-show-original-salaries>
+  </div>
+</common-apply-box>
+
+<section id="posting-description" data-cy-section="JobOffer_Project">
+  <h2> Offer description </h2>
+  <common-posting-translate-section class="translate-section">
+    <div><span> Original text.&nbsp; </span><button data-cy="translate"> Show translation </button></div>
+  </common-posting-translate-section>
+  <nfj-read-more>
+    <div class="tw-overflow-hidden">
+      <p><span>W Inżynieryjnym Centrum Kompetencji realizujemy usługi i projekty dla sektora motoryzacyjnego, kolejowego oraz Oil &amp; Gas.</span></p>
+      <ul>
+        <li>Projektowanie i wdrażanie transformacji XSLT.</li>
+        <li>Utrzymanie systemu Quote Management.</li>
+      </ul>
+    </div>
+  </nfj-read-more>
+</section>

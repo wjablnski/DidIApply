@@ -6,6 +6,7 @@
 import type { ExtractedJobDraft } from '@/types/parse-job';
 import { justJoinItAdapter } from './justjoinit';
 import { linkedInAdapter } from './linkedin';
+import { noFluffJobsAdapter } from './nofluffjobs';
 import { pracujPlAdapter } from './pracujpl';
 
 /**
@@ -18,6 +19,7 @@ const ADAPTERS: Array<{ matches: (host: string) => boolean; adapter: SiteAdapter
   { matches: (host) => host === 'justjoin.it' || host.endsWith('.justjoin.it'), adapter: justJoinItAdapter },
   { matches: (host) => host === 'pracuj.pl' || host.endsWith('.pracuj.pl'), adapter: pracujPlAdapter },
   { matches: (host) => host === 'linkedin.com' || host.endsWith('.linkedin.com'), adapter: linkedInAdapter },
+  { matches: (host) => host === 'nofluffjobs.com' || host.endsWith('.nofluffjobs.com'), adapter: noFluffJobsAdapter },
 ];
 
 /** The adapter registered for a hostname, or null. */
