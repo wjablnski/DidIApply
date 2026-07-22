@@ -188,6 +188,30 @@ The popup exposes a **shadcn/ui `Switch`** bound to `showGhostIndicators`:
 }
 ```
 
+### 9.1 Versioning — currently borrowed, and it will not hold
+
+`manifest.config.ts` sets `version: pkg.version`, so the extension's version **is the web app's**. It
+has read `0.1.0` since Phase 5 and through every phase since, which means today there is **no way to
+say which build a user is running** — not in the popup, not in a bug report, not in a support reply.
+
+That is tolerable only because the extension is unpublished and every install is a local unpacked
+folder someone reloads by hand. Three things change that, and all three are queued:
+
+- **The Chrome Web Store** (backlog 4.4) rejects an upload whose version is not strictly greater than
+  the last, and users receive updates silently — so "which version broke it?" becomes the first
+  question of every report, and the answer has to exist.
+- **Adapters rot** (§7 of [Spec 16](16-site-adapters.md), backlog 4.2). When a board redesigns, the
+  fix ships in the extension and reaches users only as fast as they update. Without a version on the
+  capture, a `parse_failures` row cannot distinguish *the adapter is broken* from *this user is three
+  releases behind*.
+- **The retry queue** ([Spec 17](17-capture-retry-queue.md)) persists captures across updates, so a
+  queued entry can be drained by a build that is not the one that wrote it.
+
+The shape this should take is **not decided here** — it is [backlog 4.5](../backlog.md), to be specced
+when its phase begins. What is decided is the constraint: whatever scheme is chosen, the extension
+gets a version **of its own**, independent of `package.json`, bumped by the release that ships it, and
+legible to the user without opening `chrome://extensions`.
+
 ---
 
 ## 10. Internationalization (i18n)
