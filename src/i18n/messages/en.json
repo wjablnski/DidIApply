@@ -206,7 +206,31 @@
       "errorGeneric": "Could not add the job. Please try again."
     },
     "notAssessed": "Not assessed",
-    "notAssessedExplainer": "Ghost risk not assessed — you added this job yourself, so there was no posting to check."
+    "notAssessedExplainer": "Ghost risk not assessed — you added this job yourself, so there was no posting to check.",
+    "timeline": {
+      "title": "History & notes",
+      "empty": "Nothing recorded yet. History starts from when this job was added.",
+      "noHistory": "This job predates the history log, so only new activity appears here.",
+      "notePlaceholder": "Recruiter called, interview on Thursday…",
+      "addNote": "Add note",
+      "adding": "Adding…",
+      "editNote": "Edit",
+      "deleteNote": "Delete",
+      "saveNote": "Save",
+      "cancelNote": "Cancel",
+      "noteAdded": "Note added",
+      "noteSaved": "Note saved",
+      "noteDeleted": "Note deleted",
+      "noteError": "Could not save the note. Please try again.",
+      "edited": "edited",
+      "event": {
+        "created": "Added to the board",
+        "applied": "Applied",
+        "moved": "Moved to {to}",
+        "movedFrom": "Moved from {from} to {to}",
+        "unknown": "Activity recorded"
+      }
+    }
   },
   "analytics": {
     "empty": "No data yet — save some jobs to see analytics.",

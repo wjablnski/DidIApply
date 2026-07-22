@@ -206,7 +206,31 @@
       "errorGeneric": "Nie udało się dodać oferty. Spróbuj ponownie."
     },
     "notAssessed": "Nie sprawdzono",
-    "notAssessedExplainer": "Ryzyko ghostingu nie zostało ocenione — tę ofertę dodano ręcznie, więc nie było ogłoszenia do sprawdzenia."
+    "notAssessedExplainer": "Ryzyko ghostingu nie zostało ocenione — tę ofertę dodano ręcznie, więc nie było ogłoszenia do sprawdzenia.",
+    "timeline": {
+      "title": "Historia i notatki",
+      "empty": "Nic jeszcze nie zapisano. Historia zaczyna się od dodania oferty.",
+      "noHistory": "Ta oferta powstała przed uruchomieniem historii — pojawi się tu tylko nowa aktywność.",
+      "notePlaceholder": "Rekruter dzwonił, rozmowa w czwartek…",
+      "addNote": "Dodaj notatkę",
+      "adding": "Dodawanie…",
+      "editNote": "Edytuj",
+      "deleteNote": "Usuń",
+      "saveNote": "Zapisz",
+      "cancelNote": "Anuluj",
+      "noteAdded": "Notatka dodana",
+      "noteSaved": "Notatka zapisana",
+      "noteDeleted": "Notatka usunięta",
+      "noteError": "Nie udało się zapisać notatki. Spróbuj ponownie.",
+      "edited": "edytowano",
+      "event": {
+        "created": "Dodano do tablicy",
+        "applied": "Zaaplikowano",
+        "moved": "Przeniesiono do {to}",
+        "movedFrom": "Przeniesiono z {from} do {to}",
+        "unknown": "Zapisano aktywność"
+      }
+    }
   },
   "analytics": {
     "empty": "Brak danych — zapisz oferty, aby zobaczyć analitykę.",

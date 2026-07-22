@@ -57,7 +57,7 @@ that moved on past its first reply — plausible and wrong, which is worse than 
 
 | # | Item | Spec | Status |
 | --- | --- | --- | --- |
-| 2.2 | **Application timeline + notes** (event log; `description` stops doubling as notes) | [Spec 13](specs/13-application-timeline.md) | ⬜ Phase 17 |
+| 2.2 | **Application timeline + notes** (event log; `description` stops doubling as notes) | [Spec 13](specs/13-application-timeline.md) | ✅ Phase 17 |
 | 2.1 | **Time-based analytics** (response rate, median time-to-reply, pace, slices) | [Spec 14](specs/14-time-analytics.md) | ⬜ Phase 18 |
 | 2.3 | **Follow-up reminders** | [Spec 15](specs/15-follow-up-reminders.md) | 🟡 **Blocked — needs a decision** |
 

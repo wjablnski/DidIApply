@@ -1,6 +1,6 @@
 # Spec 13 — Application Timeline & Notes
 
-**Status:** 🟢 Approved — implementation may begin
+**Status:** 🔵 Implemented (Phase 17 — migration `0009` applied)
 **Phase:** 17
 **Backlog item:** [2.2](../backlog.md#tier-2--turn-a-database-into-an-insight)
 **Related:** [Spec 10](10-ghosting-detection.md) (silence timer), [Spec 14](14-time-analytics.md) (built on this), [Spec 01](01-database-schema.md)
