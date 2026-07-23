@@ -97,6 +97,19 @@ describe('findApplyControl', () => {
     document.body.innerHTML = '<button class="jobs-apply-button">Easy Apply</button>';
     expect(findApplyControl(document, 'www.linkedin.com')).not.toBeNull();
   });
+
+  it('finds Indeed’s apply control, whose label matches no apply vocabulary', () => {
+    // Verbatim from the sampled postings: a `<button>` carrying an `href`, and a
+    // noun-phrase label the text heuristic will never match.
+    document.body.innerHTML =
+      '<div id="applyButtonLinkContainer"><div><button href="https://pl.indeed.com/applystart?jk=1"><span>Aplikacja w witrynie firmy</span></button></div></div>';
+
+    expect(isApplyText('Aplikacja w witrynie firmy')).toBe(false);
+    const control = findApplyControl(document, 'pl.indeed.com');
+    expect(control?.tagName).toBe('BUTTON');
+    // And a click on the label inside it still resolves to the control.
+    expect(findApplyAncestor(document.querySelector('span')!, 'pl.indeed.com')).toBe(control);
+  });
 });
 
 describe('isApplyControl', () => {

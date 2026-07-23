@@ -1,0 +1,84 @@
+<!--
+  Trimmed from a live pl.indeed.com posting, captured 2026-07-23:
+  https://pl.indeed.com/viewjob?jk=69d16671e2106a56
+
+  Faithful trim: the emotion build hashes (`css-1khw2t`, `eu4oa1w0`, …) are
+  stripped because they change every build and nothing may select on them, the
+  apply button's icon path is dropped, and the page shell around the posting —
+  search bar, the "similar jobs" rail, the career-guide articles, the embedded
+  state payload — is removed. Every id, `data-testid`, the element nesting and
+  all of the text are Indeed's own.
+
+  Three details are load-bearing and must survive any re-trim:
+  - the JSON-LD block carries NO `url`, so the rendered title is the only guard
+    against a stale block (Spec 16 §3.1) — this is why the manifest claims
+    `/viewjob` only and the `/jobs?vjk=` side pane is out of scope;
+  - the salary text uses the board's own non-breaking-space thousands separators
+    (`7&nbsp;500-12&nbsp;000 PLN za miesiąc`) and states its pay period;
+  - `#applyButtonLinkContainer` holds a `<button>`, not a link, and its label
+    ("Aplikacja w witrynie firmy") matches none of `applyControl`'s generic
+    apply vocabulary — hence the per-host selector.
+
+  This posting is remote and renders NO `inlineHeader-companyLocation` line;
+  two of the three sampled postings did render one, holding a plain city.
+-->
+<!doctype html>
+<html lang="pl">
+<head>
+<title>Programista Presta Shop - zdalnie - Indeed.com</title>
+<script type="application/ld+json">{"@context":"http:\u002F\u002Fschema.org","@type":"JobPosting","applicantLocationRequirements":{"@type":"Country","name":"Poland"},"baseSalary":{"@type":"MonetaryAmount","currency":"PLN","value":{"@type":"QuantitativeValue","maxValue":12000,"minValue":7500,"unitText":"MONTH"}},"datePosted":"2026-02-27T01:45:10.156Z","description":"\u003Cdiv>\n \u003Cp>Praca zdalna\u003C\u002Fp>\n \u003Cp>\u003Cb>Po przeszkoleniu osoba na tym stanowisku będzie odpowiedzialna m. in. za:\u003C\u002Fb>\u003C\u002Fp>\n \u003Cul>\n  \u003Cli>tworzenie stron i sklepów www na platformie Presta Shop w wersji 1.7.6\u003C\u002Fli>\n  \u003Cli>tworzenie modułów do Presta Shop\u003C\u002Fli>\n  \u003Cli>programowanie stron za pomocą HTML5, CSS3, SCSS, Bootstrap, Adobe XD,\u003C\u002Fli>\n  \u003Cli>optymalizacja stron www pod kątem czasu ładowania i Web Core Vitals poziomów 90+ na mobile,\u003C\u002Fli>\n  \u003Cli>wdrażanie CDN na strony www,\u003C\u002Fli>\n  \u003Cli>aktualizacja stron,\u003C\u002Fli>\n  \u003Cli>zarządzanie stronami,\u003C\u002Fli>\n  \u003Cli>instalowanie certyfikatów SSL,\u003C\u002Fli>\n  \u003Cli>wykonywanie backupów,\u003C\u002Fli>\n  \u003Cli>prace przy stronach WWW bez szkody dla pozycjonowania w Google,\u003C\u002Fli>\n  \u003Cli>kontakt elektroniczny i telefoniczny z klientem oraz zespołem.\u003C\u002Fli>\n \u003C\u002Ful>\n \u003Cp>\u003Cb>Oczekiwania:\u003C\u002Fb>\u003C\u002Fp>\n \u003Cul>\n  \u003Cli>znajomość PHP, HTML5, CSS3, Bootstrap, JS,\u003C\u002Fli>\n  \u003Cli>znajomość Adobe XD lub Avocode pod kątem kodowania szablonów graficznych,\u003C\u002Fli>\n  \u003Cli>umiejętność dobrej komunikacji z innymi,\u003C\u002Fli>\n  \u003Cli>predyspozycje analityczne,\u003C\u002Fli>\n  \u003Cli>odpowiedzialność i samodzielność,\u003C\u002Fli>\n  \u003Cli>dobra organizacja pracy.\u003C\u002Fli>\n \u003C\u002Ful>\n\u003C\u002Fdiv>\n\u003Cdiv>\u003C\u002Fdiv>\n\u003Cbr>\n\u003Cdiv>\n \u003Cp>\u003Cb>Oferujemy:\u003C\u002Fb>\u003C\u002Fp>\n \u003Cul>\n  \u003Cli>pracę w dowolnym miejscu na świecie,\u003C\u002Fli>\n  \u003Cli>szkolenie z zakresu wykonywanych obowiązków,\u003C\u002Fli>\n  \u003Cli>sprzęt do pracy,\u003C\u002Fli>\n  \u003Cli>stałe godziny edukacji płatne w ramach pracy,\u003C\u002Fli>\n  \u003Cli>dostęp do branżowej platformy e-learningowej,\u003C\u002Fli>\n  \u003Cli>dostęp do niezbędnych do wykonywania pracy narzędzi,\u003C\u002Fli>\n \u003C\u002Ful>\n \u003Cdiv>\n  \u003Cp>Dołącz do naszego zespołu\u003C\u002Fp>\n  \u003Ch2>\u003Cb> Chcesz aplikować?\u003C\u002Fb>\u003C\u002Fh2>\n  \u003Cp>Prześlij nam swoje \u003Cb>CV oraz link do Twojego\u003C\u002Fb> profilu na \u003Cb>LinkedIn.\u003C\u002Fb>\u003Cbr>\u003Cbr>\n    CV w formacie PDF prześlij na adres hr@rise360.pl\u003C\u002Fp>\n \u003C\u002Fdiv>\n\u003C\u002Fdiv>","directApply":false,"hiringOrganization":{"@type":"Organization","name":"Rise360"},"jobLocation":{"@type":"Place","address":{"@type":"PostalAddress","addressCountry":"PL","addressLocality":"zdalnie"}},"jobLocationType":"TELECOMMUTE","title":"Programista Presta Shop","validThrough":"2026-11-20T08:03:52.022Z"}</script>
+</head>
+<body>
+<div class="jobsearch-InfoHeaderContainer">
+<h1 class="jobsearch-JobInfoHeader-title" lang="pl" dir="ltr" data-testid="jobsearch-JobInfoHeader-title"><span>Programista Presta Shop</span></h1>
+<div><div data-company-name="true" data-testid="inlineHeader-companyName" elementtiming="significant-render"><span>Rise360</span></div></div>
+<div id="salaryInfoAndJobType"><span>7&nbsp;500-12&nbsp;000 PLN za miesiąc</span></div>
+</div>
+<div id="applyButtonLinkContainer"><div><div><div><button buttontype="primary" contenthtml="Aplikacja w&nbsp;witrynie firmy" contenthtmlrn="Aplikacja w&nbsp;witrynie firmy" disclaimer="Utwórz konto Indeed, zanim przejdziesz do witryny internetowej firmy." href="https://pl.indeed.com/applystart?jk=69d16671e2106a56&amp;from=vj&amp;pos=bottom&amp;mvj=0&amp;spon=0&amp;asub=mob&amp;astse=ceb73f58cea37379&amp;assa=1971" aria-label="Aplikacja w&nbsp;witrynie firmy (otwiera się na&nbsp;nowej karcie)"><span>Aplikacja w&nbsp;witrynie firmy</span></button></div></div></div></div>
+<div id="jobDescriptionText" class="jobsearch-JobComponent-description"><div>
+ <p>Praca zdalna</p>
+ <p><b>Po przeszkoleniu osoba na tym stanowisku będzie odpowiedzialna m. in. za:</b></p>
+ <ul>
+  <li>tworzenie stron i sklepów www na platformie Presta Shop w wersji 1.7.6</li>
+  <li>tworzenie modułów do Presta Shop</li>
+  <li>programowanie stron za pomocą HTML5, CSS3, SCSS, Bootstrap, Adobe XD,</li>
+  <li>optymalizacja stron www pod kątem czasu ładowania i Web Core Vitals poziomów 90+ na mobile,</li>
+  <li>wdrażanie CDN na strony www,</li>
+  <li>aktualizacja stron,</li>
+  <li>zarządzanie stronami,</li>
+  <li>instalowanie certyfikatów SSL,</li>
+  <li>wykonywanie backupów,</li>
+  <li>prace przy stronach WWW bez szkody dla pozycjonowania w Google,</li>
+  <li>kontakt elektroniczny i telefoniczny z klientem oraz zespołem.</li>
+ </ul>
+ <p><b>Oczekiwania:</b></p>
+ <ul>
+  <li>znajomość PHP, HTML5, CSS3, Bootstrap, JS,</li>
+  <li>znajomość Adobe XD lub Avocode pod kątem kodowania szablonów graficznych,</li>
+  <li>umiejętność dobrej komunikacji z innymi,</li>
+  <li>predyspozycje analityczne,</li>
+  <li>odpowiedzialność i samodzielność,</li>
+  <li>dobra organizacja pracy.</li>
+ </ul>
+</div>
+<div></div>
+<br>
+<div>
+ <p><b>Oferujemy:</b></p>
+ <ul>
+  <li>pracę w dowolnym miejscu na świecie,</li>
+  <li>szkolenie z zakresu wykonywanych obowiązków,</li>
+  <li>sprzęt do pracy,</li>
+  <li>stałe godziny edukacji płatne w ramach pracy,</li>
+  <li>dostęp do branżowej platformy e-learningowej,</li>
+  <li>dostęp do niezbędnych do wykonywania pracy narzędzi,</li>
+ </ul>
+ <div>
+  <p>Dołącz do naszego zespołu</p>
+  <h2><b> Chcesz aplikować?</b></h2>
+  <p>Prześlij nam swoje <b>CV oraz link do Twojego</b> profilu na <b>LinkedIn.</b><br><br>
+    CV w formacie PDF prześlij na adres hr@rise360.pl</p>
+ </div>
+</div></div>
+</body>
+</html>
