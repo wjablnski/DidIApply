@@ -49,11 +49,31 @@ export function findJobPosting(root: unknown): JsonObject | null {
   return null;
 }
 
-function stripHtml(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, ' ')
+/**
+ * Decode the handful of HTML entities boards actually write into JSON-LD strings.
+ *
+ * A JSON string needs no HTML escaping, but boards escape it anyway: RocketJobs
+ * publishes `"title": "Head of Brand &amp; Content"` for a page whose `h1` reads
+ * "Head of Brand & Content". Left alone that costs twice — the entity reaches the
+ * dashboard as visible junk, and, worse, §3.1's stale-block veto compares the two
+ * titles and **discards the block as stale**, throwing away a perfectly fresh
+ * posting's dates and salary on every job whose title contains an ampersand.
+ *
+ * `&amp;` is decoded last so an escaped entity (`&amp;lt;`) survives as text
+ * rather than decoding twice.
+ */
+function decodeEntities(text: string): string {
+  return text
     .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0*39;|&apos;/gi, "'")
+    .replace(/&amp;/gi, '&');
+}
+
+function stripHtml(html: string): string {
+  return decodeEntities(html.replace(/<[^>]+>/g, ' '))
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -66,10 +86,10 @@ export function toIsoDateTime(value: unknown): string | null {
 }
 
 function orgName(org: unknown): string | null {
-  if (typeof org === 'string') return org.trim() || null;
+  if (typeof org === 'string') return decodeEntities(org).trim() || null;
   if (org && typeof org === 'object') {
     const name = (org as JsonObject).name;
-    if (typeof name === 'string') return name.trim() || null;
+    if (typeof name === 'string') return decodeEntities(name).trim() || null;
   }
   return null;
 }
@@ -194,7 +214,7 @@ export function extractFromJsonLd(
     // belongs to another posting, so skip the whole node.
     if (pageUrl && describesOtherPosting(node.url, pageUrl)) continue;
 
-    const title = typeof node.title === 'string' ? node.title.trim() : '';
+    const title = typeof node.title === 'string' ? decodeEntities(node.title).trim() : '';
     const company = orgName(node.hiringOrganization);
     if (!title || !company) continue; // not a usable posting node; try the next script
     if (contradictsRenderedTitle(title, renderedTitle)) continue; // stale block; try the next one
