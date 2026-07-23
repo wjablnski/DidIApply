@@ -69,16 +69,19 @@ Vercel Cron) and states exactly what is needed. Everything after that decision i
 
 ## Tier 3 — capture reach and reliability
 
-**Specced 2026-07-22** — this is the tier we are starting, so it gets full specs (16, 17, 18) per the
-rule at the top of this file. The three items are ordered by dependency, not by size: adapters widen
-capture, the retry queue makes capture survive the network, and duplicate detection cleans up what
-the first two multiply.
+**Specced 2026-07-22, ✅ closed 2026-07-23** (Phases 19–21). The three items were ordered by
+dependency, not by size: adapters widen capture, the retry queue makes capture survive the network,
+and duplicate detection cleans up what the first two multiply. That ordering held — 3.3's 30-day
+repost floor exists *because* 3.1 shipped, and 3.2's "`duplicate_job` counts as success" is what kept
+3.3 from having to invent a second meaning for that code.
+
+**Tier 4 is next, and is unspecced by design** (see the rule at the top of this file).
 
 | # | Item | Spec | Status |
 | --- | --- | --- | --- |
 | 3.1 | **More site adapters** | [Spec 16](specs/16-site-adapters.md) | ✅ Phase 19 (one PR per board) — NoFluffJobs ✅, theprotocol.it ✅, Bulldogjob ✅, RocketJobs ✅, Indeed ✅; Glassdoor ❌ dropped (§6.3) |
 | 3.2 | **Failed-capture retry queue** | [Spec 17](specs/17-capture-retry-queue.md) | ✅ Phase 20 ([change log](changes/2026-07-23-phase-20-retry-queue.md)) |
-| 3.3 | **Duplicate / repost detection** | [Spec 18](specs/18-duplicate-detection.md) | ⬜ Phase 21 |
+| 3.3 | **Duplicate / repost detection** | [Spec 18](specs/18-duplicate-detection.md) | ✅ Phase 21 ([change log](changes/2026-07-23-phase-21-duplicates.md)) — **Tier 3 closed** |
 
 **3.1 — the gap.** Three adapters existed: justjoin.it, pracuj.pl, LinkedIn — **NoFluffJobs**
 ([change log](changes/2026-07-22-phase-19-nofluffjobs-adapter.md)), **theprotocol.it**
@@ -109,10 +112,16 @@ wake ([change log](changes/2026-07-23-phase-20-retry-queue.md)) — retryable ou
 of a save that already landed harmless. One box left, and it is a human one: the offline round-trip
 against a reloaded unpacked build.
 
-**3.3 — the gap.** `uniq_jobs_user_url` catches the same URL twice and nothing else. The same role
-captured from LinkedIn *and* pracuj.pl is two cards — and 3.1 makes that worse in direct proportion to
-how well it works. Fuzzy title+company matching at write time, plus repost detection feeding the ghost
-score ([Spec 18](specs/18-duplicate-detection.md)).
+**3.3 — closed, and with it Tier 3.** `uniq_jobs_user_url` caught the same URL twice and nothing
+else. The same role captured from LinkedIn *and* pracuj.pl was two cards — and 3.1 made that worse in
+direct proportion to how well it worked. Shipped 2026-07-23
+([change log](changes/2026-07-23-phase-21-duplicates.md)) as a hard company gate in front of a Dice
+bigram title match at write time, where **a fuzzy match never blocks the save** — it is recorded on
+the row and the user decides. Repost detection now reads the user's **own** history (different URL,
+same role, ≥30 days) instead of trusting the page to admit it, with the 30-day floor there precisely
+so 3.1's extra board coverage does not manufacture ghost signals out of one campaign posted four
+places in one day. One box left open on purpose: §8's two route-level assertions have nowhere to live
+until `/api/parse-job` gets an integration test.
 
 ---
 
