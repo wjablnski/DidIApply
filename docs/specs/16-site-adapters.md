@@ -89,6 +89,19 @@ included. Two consequences worth stating rather than rediscovering:
 - **§3.1's veto has nothing to veto.** There is no stale JSON-LD node to reject, so the guard that
   matters on such a board is whatever *else* it caches across a client-side navigation — see §3.2.
 
+**Amendment 2026-07-23 (RocketJobs): the veto compares two strings, so it must compare them in the
+same alphabet.** A JSON string needs no HTML escaping, but boards escape it anyway: RocketJobs
+publishes `"title": "Head of Brand &amp; Content"` for a page whose `h1` reads *Head of Brand &
+Content*. Compared raw the two disagree, so a **fresh** block is discarded as stale and the posting
+loses its dates, its salary and its description — silently, and only for jobs whose title contains an
+ampersand, which is why it survives casual sampling.
+
+The fix belongs in Tier 1, not in an adapter: `jsonLd.ts` decodes the handful of entities boards
+actually write (`&amp;`, `&nbsp;`, `&lt;`, `&gt;`, `&quot;`, `&#39;`) out of the title, the
+organisation name and the description, with `&amp;` substituted **last** so `&amp;lt;` survives as the
+text it is. The general rule for future boards: *anything compared against the rendered DOM is
+normalised to what the DOM would show* — today whitespace, case and entities.
+
 ### 3.2 Embedded SSR state is a legitimate source, and it goes stale the same way
 
 **Added 2026-07-22 (theprotocol.it).**
@@ -120,6 +133,19 @@ already parses both Polish and English date phrasings.
 Each board's PR adds its signal anchors **or explicitly records that the board publishes none**. A
 board with no posted-date text and no `datePosted` cannot be scored for staleness, and that is a fact
 worth writing down rather than a gap someone re-investigates in six months.
+
+**Observed 2026-07-22 (Bulldogjob) and 2026-07-23 (RocketJobs): "none", twice.** Neither board
+publishes a posted-date phrase, an applicant count or a repost marker in the rendered text of any
+sampled posting — `domScanner` finds nothing there, and that is the finding, not an omission to
+revisit. Two boards in a row make it worth stating plainly: **"no signals" is the common case on a
+board that publishes real JSON-LD dates**, and the ghost score is no worse for it — §3's tiers already
+put `datePosted` / `validThrough` ahead of a phrase scraped out of prose. Signals earn their keep on
+the boards that publish *no* structured date, which is where to spend the effort looking.
+
+RocketJobs adds one trap worth the sentence. The one date-like badge on the
+page ("Nowa") appears **only on the recommendation tiles** (§6.5), never on the posting's own card, so
+reading it would have dated a stranger's posting. Staleness is scored from JSON-LD's real
+`datePosted` / `validThrough`, which this board does publish.
 
 ---
 
@@ -190,7 +216,7 @@ Ordered by Polish-market share against the effort each one costs, with the hones
 | 1 | ~~**NoFluffJobs**~~ ✅ | The largest uncovered Polish IT board; salary is mandatory on it, which is exactly the field JSON-LD tends to drop | Shipped 2026-07-22 — and salary was indeed the field JSON-LD got wrong: `baseSalary` is a **point value on an arbitrary period** (`340000 / Year` for a 20 000 – 28 333 / month job), which needed a new rule in `extract.ts`, not just an adapter ([change log](../changes/2026-07-22-phase-19-nofluffjobs-adapter.md)) |
 | 2 | ~~**theprotocol.it**~~ ✅ | Pracuj Group's IT board; the pracuj.pl adapter's helpers and vocabulary largely transfer | Shipped 2026-07-22 — and it was **not** thin: the board publishes **no `JobPosting` JSON-LD**, so the adapter is the entire draft (§3 amendment), and its SSR payload gave the repo's first Tier-2 `postedAt` under the §3.2 guard ([change log](../changes/2026-07-22-phase-19-theprotocol-adapter.md)) |
 | 3 | ~~**Bulldogjob**~~ ✅ | Smaller but well-structured; salary and stack are first-class | Shipped 2026-07-22 — "well-structured" held for the *data* and not for the *DOM*: the board ships no `data-test` vocabulary and every class is Tailwind or build-hashed, so only `h1` and the company link are anchorable and everything else comes from `#__NEXT_DATA__` (§3.2). Its JSON-LD commits the blend §6.1 forbids ([change log](../changes/2026-07-22-phase-19-bulldogjob-adapter.md)) |
-| 4 | **RocketJobs** | Same operator and near-identical shell as justjoin.it | Possibly the justjoin.it adapter behind a second host match — **verify before assuming**; if the markup has diverged, a separate module, never a shared one with per-host branches |
+| 4 | ~~**RocketJobs**~~ ✅ | Same operator and near-identical shell as justjoin.it | Shipped 2026-07-23 — verified, and the answer was **separate module**: the shell transfers (`h1`, the `?companies=` employer link, build-hashed MUI classes) but the *vocabulary* does not, because this is a non-IT board printing "Pełny etat" / "Starszy specjalista / Senior" / "Praca hybrydowa" where justjoin.it prints "B2B" / "Senior" / "Hybrid". It also renders **other postings' chips on the page** (§6.5) ([change log](../changes/2026-07-23-phase-19-rocketjobs-adapter.md)) |
 | 5 | **Indeed** | Match pattern exists, adapter does not; aggregator, so postings are frequently syndicated | Adapter + §6.2 |
 | 6 | **Glassdoor** | Match pattern exists, adapter does not | **Best-effort, done last** — see §6.3 |
 
@@ -309,6 +335,35 @@ when Tier 1's description **adds nothing**: it appears verbatim inside the rende
 nothing but the posting's own title. Where the two texts genuinely differ, neither is provably fuller
 and Tier 1 keeps the field. Comparison ignores whitespace, which is the only thing the two
 serialisations disagree about (`stripHtml` makes every tag a space; `blockText` breaks on block tags).
+
+### 6.5 A posting page shows other postings' facts too
+
+**Added 2026-07-23 (RocketJobs).**
+
+Boards fill the space below a posting with "similar offers" — RocketJobs renders a carousel of them,
+and its tiles carry the **same chips in the same vocabulary** as the posting's own card. A
+document-wide chip lookup therefore has ~11 candidates per field on a typical page, and the failure is
+silent and specific: a posting that omits one of its own chips borrows a **stranger's** value for that
+field, while every posting that states all of them looks perfect.
+
+So: **every field an adapter reads by pattern rather than by a unique anchor must be scoped to the
+posting's own block first.** Three rules follow from doing it on a board that makes it hard:
+
+- **Scope by structure when nothing else is left.** Containment in a link is not a scope — a tile's
+  `<a>` can be an absolutely-positioned *sibling* of its text, so the tile's chips have no anchor
+  ancestor. Where the classes are build-hashed and there are no `section`/`article` elements, the
+  route left is to walk **up** from a unique anchor (the `h1`) and stop at the first ancestor that
+  carries a field only the posting's own card has.
+- **Bound the climb at both ends.** A depth bound alone is not enough: `<body>` contains the carousel
+  too, so an unbounded walk "finds" a card on any page whose `h1` sits shallow — the same defect
+  reached from above. Stop at `body`, and at a depth generously above the observed one.
+- **A failed scope reads nothing.** If the card cannot be located, the only chips on the page belong
+  to someone else, so the adapter reads **none** of them rather than falling back to a document-wide
+  lookup. A gap is worth more than a stranger's facts, and Tier 1 still supplies what it has.
+
+The synthetic case proving the neighbouring postings are never read belongs in the fixture (§8):
+trim one real tile into it, chips contradicting the posting's own, and assert each field is *not* the
+tile's value.
 
 ---
 
