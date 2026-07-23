@@ -168,11 +168,36 @@ export const ParseJobResponse = z.object({
   - `datePosted` → `postedAt`; `validThrough` → `validThrough`; `url`/`sameAs` → `url`
 - Missing fields are `null`; a node that yields `title` + `company` is a **Tier-1 success**.
 
+**Amendment 2026-07-23 — Tier 1 declines a field it cannot represent, rather than picking a value.**
+Two mappings above are silently lossy on boards that publish more than the draft can hold, so both
+now yield `null` instead of a guess:
+
+- **`baseSalary` on a stated non-monthly period.** `MonetaryAmount` may carry a `unitText`
+  (`HOUR`, `Year`, `WEEK`); `ExtractedJobDraft` has **no period column**, so writing an hourly or
+  yearly figure into `salary_min` renders a number the posting never showed. A block whose period is
+  *stated* and is not a month yields no salary **and no currency** — the currency travels with the
+  figure, or a `PLN` code lifted off a yearly block would outrank the currency an adapter actually
+  read off the page. An **unstated** period is taken as monthly, which is what every sampled Polish
+  board meant by it.
+- **A multi-valued `employmentType` naming several types the enum can tell apart.** Aggregators
+  publish `["FULL_TIME","CONTRACTOR"]` for a posting offering a choice of contract; `contract_type`
+  holds one value, and taking the first that maps records a decision the employer did not make. A
+  repeated type is one type, and an entry that maps to nothing is ignored — the guard fires only on
+  **two or more distinct mapped values**.
+
+Both make the field an ordinary gap, which `mergeDrafts` then lets a Tier-2 adapter fill from what the
+page renders. Neither is an exception to Tier-1 priority — see
+[Spec 16 §6.1](16-site-adapters.md) for why the distinction matters and
+[§6.4](16-site-adapters.md) for the only two real exceptions.
+
 ### 5.2 Tier 2 — per-site adapters
 - Registry keyed by hostname → `(doc: Document) => Partial<ExtractedJobDraft>`. Runs **only** when
   Tier 1 is absent or fails the `title`+`company` gate.
 - **Initial adapters:** `justjoin.it`, `pracuj.pl` (target boards with weak/no JSON-LD).
-  LinkedIn / Indeed / Glassdoor generally satisfy Tier 1.
+  LinkedIn / Indeed / Glassdoor generally satisfy Tier 1. *(Superseded by
+  [Spec 16](16-site-adapters.md): **every** board gets an adapter, including ones whose JSON-LD is
+  good — the rendered title is the only veto against a stale block after an SPA navigation. Indeed's
+  landed 2026-07-23 and is a gap-filler by design.)*
 - Each adapter is a **pure function** unit-tested against **saved HTML fixtures** (Spec 05, 85% gate).
   Adapters are the only site-coupled code; when a board changes its markup, only its adapter (and its
   fixture) changes — the pipeline and contract stay put.
