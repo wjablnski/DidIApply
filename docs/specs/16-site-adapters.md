@@ -423,15 +423,34 @@ working is a worse promise than not listing it.
 > re-verified when the board changes** (§9), so anything shipped would be a guess maintained by
 > nobody. Under §5's rule — an unverified surface is not claimed — the whole-origin pattern goes.
 >
-> Two smaller consequences worth stating. Without an adapter there is no rendered-title veto, so on a
+> One smaller consequence worth stating. Without an adapter there is no rendered-title veto, so on a
 > client-routed board like this one a surviving content script would be *actively* wrong after an
 > in-page navigation (§3.1), not merely thin — leaving the pattern in place was never the neutral
-> option. And `glassdoor.com` stays in `JOB_BOARD_HOSTS` ([heuristics.ts](../../src/features/ghostbuster/heuristics.ts)):
-> that list is about not calling an aggregator's own domain a company-domain mismatch, and it is
-> correct whether or not we capture from the board.
+> option.
 >
-> Restoring this is one line in the manifest plus an adapter, the day the markup can be sampled
-> without circumventing anything.
+> **Second blocker, reported by the user the same day, and the decisive one: the board does not change
+> its URL between postings.** On `/Job/index.htm`, selecting a different offer re-renders the pane and
+> the address bar does not move. Job identity in this product **is** the URL — `uniq_jobs_user_url` is a
+> unique index on `(user_id, url)` ([Spec 01](01-database-schema.md)) and `/api/parse-job` maps the
+> collision to `duplicate_job` ([Spec 02](02-api-parse-job.md)). So on that page the first save lands
+> and **every later one is rejected as a duplicate**, and the single card that does exist links back to
+> a search page rather than to a job. This is not a markup problem and **a perfect adapter would not fix
+> it**: §3.1's veto stops the *wrong content* being saved, but here even correct content is stored under
+> a URL that identifies nothing. Generalised: **a board whose postings do not each have a URL cannot be
+> supported by this architecture** — check that before sampling any future board, because it is cheaper
+> to check and it is disqualifying on its own.
+>
+> Consequently `glassdoor.com` was **removed** from `JOB_BOARD_HOSTS`
+> ([heuristics.ts](../../src/features/ghostbuster/heuristics.ts)). The earlier draft of this section kept
+> it, on the grounds that the list is about company-domain mismatch rather than capture — true, but the
+> entry is unreachable: heuristics run only on extension captures (a hand-entered job is stored with
+> `ghost_score` 0 and no reasons, [Spec 11](11-manual-job-entry.md)), and the extension no longer
+> captures there. The same sweep found the list was **missing all five boards Phase 19 shipped**, so
+> every capture from them carried a false `company_domain_mismatch`; the list now mirrors the manifest,
+> and that requirement is written at its definition.
+>
+> Restoring Glassdoor would need **both** blockers gone: markup that can be sampled without
+> circumventing anything, *and* a per-posting URL.
 
 ### 6.4 A JSON-LD `description` is usually a fragment of the posting
 
