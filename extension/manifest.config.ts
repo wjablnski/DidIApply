@@ -80,7 +80,10 @@ export default defineManifest({
       run_at: 'document_idle',
     },
   ],
-  permissions: ['storage', 'activeTab', 'scripting'],
+  // `alarms` wakes the service worker to drain the retry queue (Spec 17 §5).
+  // It is not a host permission, so the install prompt says nothing new about
+  // site access.
+  permissions: ['storage', 'activeTab', 'scripting', 'alarms'],
   // The only network target; overridable at build time for staging/prod.
   host_permissions: ['http://localhost:3000/*'],
   content_security_policy: {

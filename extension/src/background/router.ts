@@ -6,7 +6,7 @@
  */
 
 import type { ParseJobRequest } from '@/types/parse-job';
-import type { InboundMessage, OutboundMessage } from '../shared/messages';
+import type { InboundMessage, OutboundMessage, QueueState } from '../shared/messages';
 import type { ExtensionSettings } from '../shared/settings';
 import type { ParseJobResult } from './api';
 
@@ -17,6 +17,14 @@ export interface RouterDeps {
   broadcastSettings: (settings: ExtensionSettings) => Promise<void> | void;
   getAuthState: () => Promise<{ signedIn: boolean; email?: string }>;
   captureActivePage: () => Promise<ParseJobRequest | null>;
+  /**
+   * Retry queue (Spec 17). `enqueueFailedSave` decides for itself whether the
+   * failure is retryable — the router hands it every failed save and does not
+   * duplicate the classification.
+   */
+  enqueueFailedSave: (request: ParseJobRequest, result: ParseJobResult) => Promise<boolean>;
+  getQueueState: () => Promise<QueueState>;
+  drainQueue: () => Promise<QueueState>;
 }
 
 export async function routeMessage(
@@ -42,8 +50,22 @@ export async function routeMessage(
             : { ok: false, error: 'The server did not return a job id.' },
         };
       }
-      return { type: 'SAVE_RESULT', payload: { ok: false, error: result.error?.message ?? 'Save failed.' } };
+      // The save failed. Before reporting it, try to keep it: a capture fired
+      // from a click on *Apply* has nobody watching, and "Save failed." on a
+      // page the user is already leaving is the silent drop Spec 17 exists to
+      // end. `queued` lets the toast say "we'll save this later" truthfully.
+      const queued = await deps.enqueueFailedSave({ ...message.payload, persist: true }, result);
+      return {
+        type: 'SAVE_RESULT',
+        payload: { ok: false, error: result.error?.message ?? 'Save failed.', queued },
+      };
     }
+
+    case 'GET_QUEUE_STATE':
+      return { type: 'QUEUE_STATE', payload: await deps.getQueueState() };
+
+    case 'DRAIN_QUEUE_NOW':
+      return { type: 'QUEUE_STATE', payload: await deps.drainQueue() };
 
     case 'GET_SETTINGS':
       return { type: 'SETTINGS_CHANGED', payload: await deps.getSettings() };

@@ -199,10 +199,22 @@ Required cases:
 
 ## 10. Definition of done
 
-- [ ] `queue.ts` (pure, injected deps) + colocated tests; router enqueues on retryable failures only
-- [ ] `callParseJob` surfaces `Retry-After`
-- [ ] `alarms` permission added; alarm scheduled only while the queue is non-empty
-- [ ] Badge + popup queue block, localised with ICU plurals in both catalogs
-- [ ] New message types in the unions **and** the `*_TYPES` arrays
-- [ ] `npm run typecheck`, `npm run test:coverage` (≥85%), `npm run build:ext` all green
+- [x] `queue.ts` (pure, injected deps) + colocated tests; router enqueues on retryable failures only
+- [x] `callParseJob` surfaces `Retry-After`
+- [x] `alarms` permission added; alarm scheduled only while the queue is non-empty
+- [x] Badge + popup queue block, localised with ICU plurals in both catalogs
+- [x] New message types in the unions **and** the `*_TYPES` arrays
+- [x] `npm run typecheck`, `npm run test:coverage` (≥85%), `npm run build:ext` all green
 - [ ] Manually verified offline: capture with the network off, restore it, confirm the job lands once
+
+> **Amendment (2026-07-23, implementation).** Two things this spec assumed turned out not to hold:
+>
+> - **"The queue is cleared on explicit sign-out" (§7) is not implemented, on purpose.** The extension
+>   has no sign-out control — sign-out happens in the web app — so the only thing the worker can
+>   observe is *the session stopped working*, which is indistinguishable from an expired one and is
+>   precisely the state §7 tells it to **hold**. Clearing there would delete the captures the spec
+>   exists to keep. `clearQueue` is implemented and tested but left unwired; the `account` stamp is
+>   the guard that actually protects the data, and it works whether or not anyone pressed a button.
+> - **`chrome.alarms.create` replaces an alarm of the same name.** "Scheduled only while the queue is
+>   non-empty" (§5) therefore cannot mean *created on every drain* — that resets the period each time
+>   and the periodic tick never fires. Create only when `alarms.get` returns nothing.

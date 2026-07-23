@@ -47,6 +47,9 @@ function makeDeps(overrides: Partial<RouterDeps> = {}): RouterDeps {
     broadcastSettings: vi.fn(),
     getAuthState: vi.fn(async () => ({ signedIn: true, email: 'a@b.c' })),
     captureActivePage: vi.fn(async () => request),
+    enqueueFailedSave: vi.fn(async () => false),
+    getQueueState: vi.fn(async () => ({ pending: 0, blockedOnAuth: false })),
+    drainQueue: vi.fn(async () => ({ pending: 0, blockedOnAuth: false })),
     ...overrides,
   };
 }
@@ -85,7 +88,44 @@ describe('routeMessage', () => {
       parseJob: vi.fn(async () => ({ ok: false, status: 409, error: { code: 'duplicate_job', message: 'dup' } })),
     });
     const reply = await routeMessage({ type: 'SAVE_JOB', payload: request }, deps);
-    expect(reply).toEqual({ type: 'SAVE_RESULT', payload: { ok: false, error: 'dup' } });
+    expect(reply).toEqual({ type: 'SAVE_RESULT', payload: { ok: false, error: 'dup', queued: false } });
+  });
+
+  it('SAVE_JOB hands every failure to the queue and reports whether it was kept', async () => {
+    const failure = { ok: false, status: 0, error: { code: 'network_error', message: 'offline' } };
+    const enqueueFailedSave = vi.fn(async () => true);
+    const deps = makeDeps({ parseJob: vi.fn(async () => failure), enqueueFailedSave });
+
+    const reply = await routeMessage({ type: 'SAVE_JOB', payload: request }, deps);
+
+    // The router does not classify — it forwards the whole result and the
+    // request it would have to replay, persist forced back on.
+    expect(enqueueFailedSave).toHaveBeenCalledWith(expect.objectContaining({ persist: true }), failure);
+    expect(reply).toEqual({
+      type: 'SAVE_RESULT',
+      payload: { ok: false, error: 'offline', queued: true },
+    });
+  });
+
+  it('GET_QUEUE_STATE â†’ QUEUE_STATE without touching the network', async () => {
+    const deps = makeDeps({
+      getQueueState: vi.fn(async () => ({ pending: 3, blockedOnAuth: true })),
+    });
+    const reply = await routeMessage({ type: 'GET_QUEUE_STATE' }, deps);
+    expect(reply).toEqual({ type: 'QUEUE_STATE', payload: { pending: 3, blockedOnAuth: true } });
+    expect(deps.drainQueue).not.toHaveBeenCalled();
+  });
+
+  it('DRAIN_QUEUE_NOW drains and answers with the state that is left', async () => {
+    const deps = makeDeps({
+      drainQueue: vi.fn(async () => ({ pending: 1, blockedOnAuth: false, lastError: { code: 'network_error', message: 'offline' } })),
+    });
+    const reply = await routeMessage({ type: 'DRAIN_QUEUE_NOW' }, deps);
+    expect(deps.drainQueue).toHaveBeenCalled();
+    expect(reply).toEqual({
+      type: 'QUEUE_STATE',
+      payload: { pending: 1, blockedOnAuth: false, lastError: { code: 'network_error', message: 'offline' } },
+    });
   });
 
   it('GET_SETTINGS â†’ SETTINGS_CHANGED', async () => {

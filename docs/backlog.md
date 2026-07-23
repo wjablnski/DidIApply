@@ -77,7 +77,7 @@ the first two multiply.
 | # | Item | Spec | Status |
 | --- | --- | --- | --- |
 | 3.1 | **More site adapters** | [Spec 16](specs/16-site-adapters.md) | ✅ Phase 19 (one PR per board) — NoFluffJobs ✅, theprotocol.it ✅, Bulldogjob ✅, RocketJobs ✅, Indeed ✅; Glassdoor ❌ dropped (§6.3) |
-| 3.2 | **Failed-capture retry queue** | [Spec 17](specs/17-capture-retry-queue.md) | ⬜ Phase 20 |
+| 3.2 | **Failed-capture retry queue** | [Spec 17](specs/17-capture-retry-queue.md) | ✅ Phase 20 ([change log](changes/2026-07-23-phase-20-retry-queue.md)) |
 | 3.3 | **Duplicate / repost detection** | [Spec 18](specs/18-duplicate-detection.md) | ⬜ Phase 21 |
 
 **3.1 — the gap.** Three adapters existed: justjoin.it, pracuj.pl, LinkedIn — **NoFluffJobs**
@@ -100,11 +100,14 @@ payload (§3.2). Indeed showed the third: a board whose JSON-LD is good but carr
 the rendered title is the *only* stale-block guard — which is why its unsampled side-pane route was
 dropped from the manifest rather than claimed (§5 amendment).
 
-**3.2 — the gap.** [`api.ts`](../extension/src/background/api.ts) returns `network_error` and the
-capture is **gone**. The auto-capture save fires *during a navigation*, possibly offline or with an
+**3.2 — closed.** [`api.ts`](../extension/src/background/api.ts) returned `network_error` and the
+capture was **gone**. The auto-capture save fires *during a navigation*, possibly offline or with an
 expired session: the moment capture matters most is the moment it is least reliable, and the failure
-is silent. Queue in `chrome.storage.local`, drain on the next service-worker wake
-([Spec 17](specs/17-capture-retry-queue.md)).
+was silent. Shipped 2026-07-23 as a `chrome.storage.local` queue drained on the next service-worker
+wake ([change log](changes/2026-07-23-phase-20-retry-queue.md)) — retryable outcomes only, `401`
+*held* rather than attempted, and `duplicate_job` treated as **success**, which is what makes a replay
+of a save that already landed harmless. One box left, and it is a human one: the offline round-trip
+against a reloaded unpacked build.
 
 **3.3 — the gap.** `uniq_jobs_user_url` catches the same URL twice and nothing else. The same role
 captured from LinkedIn *and* pracuj.pl is two cards — and 3.1 makes that worse in direct proportion to
