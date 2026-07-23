@@ -5,6 +5,7 @@
 
 import type { ExtractedJobDraft } from '@/types/parse-job';
 import { bulldogjobAdapter } from './bulldogjob';
+import { indeedAdapter } from './indeed';
 import { justJoinItAdapter } from './justjoinit';
 import { linkedInAdapter } from './linkedin';
 import { noFluffJobsAdapter } from './nofluffjobs';
@@ -36,6 +37,12 @@ const ADAPTERS: Array<{ matches: (host: string) => boolean; adapter: SiteAdapter
   // but a different vocabulary, so it gets its own module rather than a second
   // host match on `justJoinItAdapter` — Spec 16 §6 row 4.
   { matches: (host) => host === 'rocketjobs.pl' || host.endsWith('.rocketjobs.pl'), adapter: rocketJobsAdapter },
+  // Indeed runs one board per country on a subdomain (`pl.`, `uk.`, `de.`, …)
+  // plus the bare `indeed.com`, all on the same markup, so the match is the whole
+  // family. The manifest only claims `/viewjob*` — see the adapter header — and
+  // the adapter re-checks that route itself, since this registry sees the host
+  // alone.
+  { matches: (host) => host === 'indeed.com' || host.endsWith('.indeed.com'), adapter: indeedAdapter },
 ];
 
 /** The adapter registered for a hostname, or null. */

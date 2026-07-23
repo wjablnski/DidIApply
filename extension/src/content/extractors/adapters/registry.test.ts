@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { adapterForHost } from './registry';
 import { bulldogjobAdapter } from './bulldogjob';
+import { indeedAdapter } from './indeed';
 import { justJoinItAdapter } from './justjoinit';
 import { linkedInAdapter } from './linkedin';
 import { noFluffJobsAdapter } from './nofluffjobs';
@@ -27,6 +28,11 @@ describe('adapterForHost', () => {
     // RocketJobs is justjoin.it's sibling board, but not its adapter.
     expect(adapterForHost('rocketjobs.pl')).toBe(rocketJobsAdapter);
     expect(adapterForHost('www.rocketjobs.pl')).toBe(rocketJobsAdapter);
+    // Indeed's country boards are subdomains of one host, and the bare domain is
+    // a board of its own.
+    expect(adapterForHost('pl.indeed.com')).toBe(indeedAdapter);
+    expect(adapterForHost('uk.indeed.com')).toBe(indeedAdapter);
+    expect(adapterForHost('indeed.com')).toBe(indeedAdapter);
   });
 
   it('returns null for an unregistered host', () => {
