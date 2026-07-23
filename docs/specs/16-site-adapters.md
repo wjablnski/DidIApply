@@ -159,6 +159,26 @@ the whole change.
 > instead of the prefix: `/praca/*,oferta,*` claims postings and not the listings above them, which is
 > the same permission-minimising intent as the first bullet, expressed in the board's own vocabulary.
 
+> **Amendment 2026-07-22 (Bulldogjob): where the manifest cannot express the grammar, the adapter
+> must.**
+>
+> A `matches` pattern has one wildcard form, so a grammar the wildcard cannot describe cannot be
+> expressed there at all. Bulldogjob serves postings at `/companies/jobs/<id>-<slug>` and its filtered
+> listings at `/companies/jobs/s/<filters>` — the narrowest pattern covering every posting,
+> `/companies/jobs/*`, necessarily claims the listings too. That is the floor, not a mistake to fix
+> in the manifest.
+>
+> The adapter then enforces the grammar itself and returns `{}` on anything else — one regex against
+> the URL, before it touches the DOM. On today's markup a listing would be rejected downstream anyway
+> (its `h1` is the board's page heading and `toDraft` needs a company), but that is an accident of the
+> current design, not a guarantee; the URL check is the part that stays true after a redesign.
+>
+> Second point, from the same board: **one board can live on two domains.** Bulldogjob serves Polish
+> on `.pl` and English on `.com` with identical paths, cross-linked by `hreflang`, and its own JSON-LD
+> `@id` always names `.com`. Covering one domain leaves half its postings — and every link the board
+> itself publishes — uncovered. Both domains get a pattern, and the registry maps both hosts to the
+> **same** adapter module, never a copy.
+
 ---
 
 ## 6. The boards, in order
@@ -169,7 +189,7 @@ Ordered by Polish-market share against the effort each one costs, with the hones
 | --- | --- | --- | --- |
 | 1 | ~~**NoFluffJobs**~~ ✅ | The largest uncovered Polish IT board; salary is mandatory on it, which is exactly the field JSON-LD tends to drop | Shipped 2026-07-22 — and salary was indeed the field JSON-LD got wrong: `baseSalary` is a **point value on an arbitrary period** (`340000 / Year` for a 20 000 – 28 333 / month job), which needed a new rule in `extract.ts`, not just an adapter ([change log](../changes/2026-07-22-phase-19-nofluffjobs-adapter.md)) |
 | 2 | ~~**theprotocol.it**~~ ✅ | Pracuj Group's IT board; the pracuj.pl adapter's helpers and vocabulary largely transfer | Shipped 2026-07-22 — and it was **not** thin: the board publishes **no `JobPosting` JSON-LD**, so the adapter is the entire draft (§3 amendment), and its SSR payload gave the repo's first Tier-2 `postedAt` under the §3.2 guard ([change log](../changes/2026-07-22-phase-19-theprotocol-adapter.md)) |
-| 3 | **Bulldogjob** | Smaller but well-structured; salary and stack are first-class | Adapter for salary + facts |
+| 3 | ~~**Bulldogjob**~~ ✅ | Smaller but well-structured; salary and stack are first-class | Shipped 2026-07-22 — "well-structured" held for the *data* and not for the *DOM*: the board ships no `data-test` vocabulary and every class is Tailwind or build-hashed, so only `h1` and the company link are anchorable and everything else comes from `#__NEXT_DATA__` (§3.2). Its JSON-LD commits the blend §6.1 forbids ([change log](../changes/2026-07-22-phase-19-bulldogjob-adapter.md)) |
 | 4 | **RocketJobs** | Same operator and near-identical shell as justjoin.it | Possibly the justjoin.it adapter behind a second host match — **verify before assuming**; if the markup has diverged, a separate module, never a shared one with per-host branches |
 | 5 | **Indeed** | Match pattern exists, adapter does not; aggregator, so postings are frequently syndicated | Adapter + §6.2 |
 | 6 | **Glassdoor** | Match pattern exists, adapter does not | **Best-effort, done last** — see §6.3 |
@@ -210,6 +230,33 @@ A second period trap, the mirror of the NoFluffJobs one: theprotocol.it states t
 figures ("/ mies.", "/ mth."). Where a board does that, an adapter **accepts only a monthly figure**
 and omits the salary otherwise. `ExtractedJobDraft` has no period field, so an hourly rate written
 into `salary_min` renders a number the posting never showed — the same defect, self-inflicted.
+
+**Amendment 2026-07-22 (Bulldogjob): the board itself commits the blend this section forbids.**
+
+Bulldogjob renders one posting with a B2B block at *135 – 165 PLN / hour* and an employment block at
+*13 000 – 22 000 PLN / month*, and publishes a `baseSalary` of **13 000 – 26 400 / month**: the
+minimum of the second block and the maximum of the first, converted at 160 h. It is a real range, in
+the right currency, on the right period, and it appears on the posting nowhere. So the rule this
+section states for adapters has to be enforced *against the board* too, and by the same mechanism as
+the NoFluffJobs collapse — the adapter cannot do it, because `mergeDrafts` discards its correct range
+as a non-gap before anyone sees it.
+
+Rather than a third exception, this became a **second trigger inside `preferRenderedRange`**, whose
+rule is now stated once: *the salary we save has to be a range the posting actually shows.* The
+rendered range wins when Tier 1 is either **collapsed** to a point (NoFluffJobs) or **shares exactly
+one endpoint** with it (Bulldogjob) — the fingerprint of a blend, since agreeing on one end and
+departing on the other is what mixing two blocks produces. Two ranges that agree fully need no help;
+two that share *neither* endpoint are a flat disagreement where nothing is proved, and Tier 1 keeps
+the field. The exception count stays at two (this and §6.4), deliberately.
+
+**Refinement (same board): "the first block the page presents" means the first block the schema can
+represent.** On that posting the first rendered block is the hourly one, which the paragraph above
+requires an adapter to skip. Strict first-block-or-nothing would then omit the salary entirely — and
+leave the board's blended figure standing, because `preferRenderedRange` has nothing to replace it
+with. So a block on a period the draft cannot express is **not a choice passed over, it is not a
+candidate**: the adapter reads the first *representable* block, whole, contract type included. Where
+this matters there is exactly one candidate left, so nothing is being chosen between and nothing is
+mixed.
 
 ### 6.2 Aggregators re-host other people's postings
 
