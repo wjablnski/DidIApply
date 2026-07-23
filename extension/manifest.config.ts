@@ -46,6 +46,15 @@ export default defineManifest({
         // (Spec 16 §5).
         'https://*.theprotocol.it/szczegoly/praca/*',
         'https://*.theprotocol.it/praca/*,oferta,*',
+        // Bulldogjob is one board on two domains — .pl in Polish, .com in
+        // English, identical paths — so covering only one leaves half its
+        // postings (and every link its own JSON-LD points at) uncovered.
+        // `/companies/jobs/*` is the narrowest pattern that claims every
+        // posting; it also claims the board's filtered listings at
+        // `/companies/jobs/s/*`, which no `matches` wildcard can exclude, so the
+        // adapter enforces the posting-URL grammar itself (Spec 16 §5).
+        'https://*.bulldogjob.pl/companies/jobs/*',
+        'https://*.bulldogjob.com/companies/jobs/*',
       ],
       js: ['src/content/content-script.ts'],
       run_at: 'document_idle',

@@ -4,6 +4,7 @@
  */
 
 import type { ExtractedJobDraft } from '@/types/parse-job';
+import { bulldogjobAdapter } from './bulldogjob';
 import { justJoinItAdapter } from './justjoinit';
 import { linkedInAdapter } from './linkedin';
 import { noFluffJobsAdapter } from './nofluffjobs';
@@ -22,6 +23,14 @@ const ADAPTERS: Array<{ matches: (host: string) => boolean; adapter: SiteAdapter
   { matches: (host) => host === 'linkedin.com' || host.endsWith('.linkedin.com'), adapter: linkedInAdapter },
   { matches: (host) => host === 'nofluffjobs.com' || host.endsWith('.nofluffjobs.com'), adapter: noFluffJobsAdapter },
   { matches: (host) => host === 'theprotocol.it' || host.endsWith('.theprotocol.it'), adapter: theProtocolAdapter },
+  // One board on two domains: bulldogjob.pl serves it in Polish, bulldogjob.com
+  // in English, same paths and same markup (they declare each other as hreflang
+  // alternates). Registering only the .pl would leave every English posting —
+  // and every link the board's own JSON-LD `@id` points at — uncovered.
+  {
+    matches: (host) => /^(.+\.)?bulldogjob\.(pl|com)$/.test(host),
+    adapter: bulldogjobAdapter,
+  },
 ];
 
 /** The adapter registered for a hostname, or null. */
