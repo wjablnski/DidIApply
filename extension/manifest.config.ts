@@ -35,7 +35,15 @@ export default defineManifest({
         // against. It costs a capture surface; capturing the wrong job silently
         // costs more. Restore the pattern when the pane can be sampled.
         'https://*.indeed.com/viewjob*',
-        'https://*.glassdoor.com/*',
+        // Glassdoor is deliberately absent. It carried `https://*.glassdoor.com/*`
+        // from Phase 5 with no adapter behind it; Spec 16 §6.3 timeboxed an
+        // attempt and pre-authorised this outcome. Every posting route answers a
+        // non-browser client with a 403 security wall, and its robots.txt
+        // disallows the posting paths — so the markup cannot be sampled without
+        // circumventing the protection, which this repo does not do. A match
+        // pattern is a permission claim, and one we cannot verify or maintain is
+        // not claimed (Spec 16 §5). Restore it if the markup ever becomes
+        // sampleable.
         'https://*.pracuj.pl/*',
         'https://*.justjoin.it/*',
         // NoFluffJobs serves postings at /job/<slug> and, once a locale is
