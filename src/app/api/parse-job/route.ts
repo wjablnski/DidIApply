@@ -8,7 +8,13 @@ import { POLICIES, subjectForIp, subjectForUser } from '@/features/security/poli
 import { enforce } from '@/features/security/rate-limit';
 import { supabaseRateLimitStore } from '@/features/security/store';
 import { runHeuristics } from '@/features/ghostbuster/heuristics';
-import { assembleParsedJob, toJobInsert } from '@/features/jobs/assemble';
+import { assembleParsedJob, resolveJobUrl, toJobInsert } from '@/features/jobs/assemble';
+import {
+  detectDuplicate,
+  duplicateColumns,
+  DUPLICATE_CANDIDATE_COLUMNS,
+} from '@/features/jobs/lib/duplicate-lookup';
+import { priorPostingFrom } from '@/features/jobs/lib/duplicates';
 
 /**
  * POST /api/parse-job — Spec 02 (deterministic). Thin orchestration: the
@@ -71,11 +77,33 @@ export async function POST(request: Request) {
       throw new ApiPipelineError('unparseable_content', 'Could not read a job posting from the page.');
     }
 
-    // 6. Deterministic ghost heuristics + score.
+    // 6. Does the user already have this job, under some other URL? (Spec 18.)
+    //    Runs BEFORE the heuristics because it feeds them: the user's own board
+    //    is a better repost detector than a marker the page chose to publish.
+    //    It is advisory — `detectDuplicate` swallows a query failure and returns
+    //    null, so a matcher outage costs a flag, never the capture.
+    const match = await detectDuplicate(
+      {
+        title: extracted.title,
+        company: extracted.company,
+        url: resolveJobUrl(extracted.url, req.sourceUrl),
+      },
+      async () => {
+        const { data, error } = await supabase
+          .from('jobs')
+          .select(DUPLICATE_CANDIDATE_COLUMNS)
+          .eq('user_id', user.id);
+        if (error) throw error;
+        return data ?? [];
+      },
+    );
+
+    // 7. Deterministic ghost heuristics + score.
     const heuristicReasons = runHeuristics({
       extracted,
       signals: req.signals,
       sourceUrl: req.sourceUrl,
+      priorPosting: priorPostingFrom(match),
     });
     const assembled = assembleParsedJob({
       extracted,
@@ -85,16 +113,19 @@ export async function POST(request: Request) {
       applied: req.applied,
     });
 
-    // 7. Persist (RLS-scoped) unless this is a preview.
+    // 8. Persist (RLS-scoped) unless this is a preview.
     let job = assembled.payload;
     if (req.persist) {
       const { data, error } = await supabase
         .from('jobs')
-        .insert(toJobInsert(assembled.payload, user.id))
+        .insert(toJobInsert(assembled.payload, user.id, duplicateColumns(match)))
         .select('id, user_id, created_at, updated_at')
         .single();
 
       if (error) {
+        // The EXACT-url collision stays a hard reject — it is what makes Spec 17's
+        // retry idempotent. The fuzzy match above never gets here: it was recorded
+        // on the row and the insert went through (Spec 18 §2).
         if (error.code === '23505') {
           throw new ApiPipelineError('duplicate_job', 'You have already saved this job.');
         }
@@ -110,7 +141,7 @@ export async function POST(request: Request) {
       };
     }
 
-    // 8. Validate egress and respond.
+    // 9. Validate egress and respond.
     const response = ParseJobResponse.parse({
       job,
       parsing: {

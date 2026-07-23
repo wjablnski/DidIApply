@@ -272,6 +272,57 @@ describe('runHeuristics', () => {
     expect(codes(draft(), { signals: { repostHint: true } })).toContain('reposted_frequently');
   });
 
+  // Spec 18 §5 — the user's own board is a better repost detector than a marker
+  // the page chose to publish.
+  describe('repost from the user’s own history', () => {
+    const seenDaysAgo = (days: number) =>
+      new Date(NOW.getTime() - days * 86_400_000).toISOString();
+
+    function repostCodes(priorPosting?: { firstSeenAt: string; sameUrl: boolean }, hint?: boolean) {
+      return runHeuristics({
+        extracted: draft(),
+        signals: hint === undefined ? undefined : { repostHint: hint },
+        sourceUrl: BOARD,
+        priorPosting,
+        now: NOW,
+      }).map((r) => r.code);
+    }
+
+    it('flags a different URL first seen 31 days ago', () => {
+      expect(repostCodes({ firstSeenAt: seenDaysAgo(31), sameUrl: false })).toContain(
+        'reposted_frequently',
+      );
+    });
+
+    it('does not flag a different URL first seen 3 days ago', () => {
+      // A role posted to four boards the same week is a recruitment campaign,
+      // not a ghost — and Phase 19 made that case far more common.
+      expect(repostCodes({ firstSeenAt: seenDaysAgo(3), sameUrl: false })).not.toContain(
+        'reposted_frequently',
+      );
+    });
+
+    it('does not flag the same URL at any age', () => {
+      expect(repostCodes({ firstSeenAt: seenDaysAgo(400), sameUrl: true })).not.toContain(
+        'reposted_frequently',
+      );
+    });
+
+    it('does not flag when there is no prior posting', () => {
+      expect(repostCodes(undefined)).not.toContain('reposted_frequently');
+    });
+
+    it('produces exactly ONE reason when the hint and the history both fire', () => {
+      // Two sources, one fact. Two pushes would double-count 25 points and show
+      // the user the same sentence twice — dedupeReasons merges separate lists,
+      // not two pushes inside one run.
+      const found = repostCodes({ firstSeenAt: seenDaysAgo(60), sameUrl: false }, true).filter(
+        (code) => code === 'reposted_frequently',
+      );
+      expect(found).toHaveLength(1);
+    });
+  });
+
   it('flags a vague description', () => {
     expect(codes(draft({ description: 'Apply now.' }))).toContain('vague_description');
   });
