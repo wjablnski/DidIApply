@@ -76,15 +76,16 @@ the first two multiply.
 
 | # | Item | Spec | Status |
 | --- | --- | --- | --- |
-| 3.1 | **More site adapters** | [Spec 16](specs/16-site-adapters.md) | 🟡 Phase 19 (one PR per board) — NoFluffJobs ✅, theprotocol.it ✅, Bulldogjob ✅; RocketJobs, Indeed, Glassdoor ⬜ |
+| 3.1 | **More site adapters** | [Spec 16](specs/16-site-adapters.md) | 🟡 Phase 19 (one PR per board) — NoFluffJobs ✅, theprotocol.it ✅, Bulldogjob ✅, RocketJobs ✅; Indeed, Glassdoor ⬜ |
 | 3.2 | **Failed-capture retry queue** | [Spec 17](specs/17-capture-retry-queue.md) | ⬜ Phase 20 |
 | 3.3 | **Duplicate / repost detection** | [Spec 18](specs/18-duplicate-detection.md) | ⬜ Phase 21 |
 
 **3.1 — the gap.** Three adapters existed: justjoin.it, pracuj.pl, LinkedIn — **NoFluffJobs**
 ([change log](changes/2026-07-22-phase-19-nofluffjobs-adapter.md)), **theprotocol.it**
 ([change log](changes/2026-07-22-phase-19-theprotocol-adapter.md)) and **Bulldogjob**
-([change log](changes/2026-07-22-phase-19-bulldogjob-adapter.md)) all landed 2026-07-22. What remains
-is **RocketJobs**, plus Indeed and Glassdoor, which already have match patterns in the
+([change log](changes/2026-07-22-phase-19-bulldogjob-adapter.md)) all landed 2026-07-22, and
+**RocketJobs** ([change log](changes/2026-07-23-phase-19-rocketjobs-adapter.md)) on 2026-07-23. What
+remains is **Indeed** and **Glassdoor**, which already have match patterns in the
 manifest and **no adapter behind them**. JSON-LD covers some boards for free, but
 [Spec 16 §3.1](specs/16-site-adapters.md) records why every board still needs a minimal DOM adapter:
 `renderedTitle` is the veto that rejects a stale JSON-LD block after an SPA navigation, and without it
