@@ -211,6 +211,7 @@
     "duplicate": {
       "badge": "Possible duplicate",
       "badgeTooltip": "This looks like another job on your board. Open the card to decide.",
+      "alsoSeen": "Also seen at {count, plural, one {# other place} other {# other places}}.",
       "title": "Possible duplicate",
       "body": "This looks like “{title}” at {company}, already on your board.",
       "bodyMissing": "This looked like another job on your board, but that card is no longer there.",

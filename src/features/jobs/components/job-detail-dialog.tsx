@@ -27,7 +27,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { GhostReasonText } from '@/features/ghostbuster/components/ghost-reason-text';
 import { GhostBadge } from './ghost-badge';
-import { DuplicatePanel } from './duplicate-panel';
+import { AlternateUrlsNote, DuplicatePanel } from './duplicate-panel';
 import { SilencePanel } from './silence-panel';
 import { TimelinePanel } from './timeline-panel';
 import { useBoard, useSelectedJob } from './board-context';
@@ -142,6 +142,9 @@ function JobDetailForm({ job }: { job: Job }) {
             </a>
           </DialogDescription>
         ) : null}
+        {/* Sits with the link because that is what it qualifies: this card stands
+            for the same job posted in more than one place (Spec 18 §6). */}
+        <AlternateUrlsNote job={job} />
       </DialogHeader>
 
       <div className="grid gap-3">

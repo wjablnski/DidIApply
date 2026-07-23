@@ -89,6 +89,26 @@ export function DuplicatePanel({ job }: { job: Job }) {
 }
 
 /**
+ * Where else this one job was seen (Spec 18 §6).
+ *
+ * Only ever non-empty after a merge, and it is the whole point of merging: the
+ * card absorbs the other listing instead of the user losing the fact that the
+ * role was posted twice. Counted with an ICU plural — Polish has three forms,
+ * so a bare "N" with a fixed noun would be wrong two-thirds of the time.
+ */
+export function AlternateUrlsNote({ job }: { job: Job }) {
+  const t = useTranslations('job.duplicate');
+  const urls = job.alternate_urls;
+  if (urls.length === 0) return null;
+
+  return (
+    <p className="text-xs text-muted-foreground">
+      {t('alsoSeen', { count: urls.length })}
+    </p>
+  );
+}
+
+/**
  * The board marker (Spec 18 §4). Neutral by the same rule as the panel, and
  * silent for a card the user has already answered.
  */
