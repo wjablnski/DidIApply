@@ -71,18 +71,34 @@ export function mergeDrafts(
 /**
  * The one field where Tier 1 does **not** get the last word.
  *
- * A `baseSalary` that collapses to a single figure (`salary_min === salary_max`)
- * is a summary, and boards summarise on whatever period they like: NoFluffJobs
- * publishes `150 / Hour` or `340000 / Year` for postings whose own page reads
- * "20 160 – 25 200 PLN monthly" and "20 000 – 28 333 PLN monthly". Merged
- * field-by-field that lands a number on the card which appears **nowhere on the
- * posting** — the same defect Spec 16 §6.1 forbids when it forbids blending two
- * contract blocks, and Spec 11 presents extracted fields as a record of what was
- * published.
+ * The rule, stated once: **the salary we save has to be a range the posting
+ * actually shows.** Spec 11 presents extracted fields as a record of what was
+ * published, and a `baseSalary` is a machine summary a board is free to compute
+ * however it likes. Two ways it goes wrong have been observed, and neither is
+ * the adapter's to fix — `mergeDrafts` gives Tier 1 priority field by field, so
+ * a correct rendered range is discarded as a non-gap before anyone sees it:
  *
- * So when the adapter read a genuine range off the rendered page, that range
- * wins — taken whole (min, max and currency together) so the two sources are
- * never interleaved. A JSON-LD block that carries a real range is untouched.
+ * 1. **Collapsed onto an arbitrary period.** NoFluffJobs publishes `150 / Hour`
+ *    or `340000 / Year` for postings whose own page reads "20 160 – 25 200 PLN
+ *    monthly" and "20 000 – 28 333 PLN monthly".
+ * 2. **Blended across two contract blocks.** Bulldogjob publishes
+ *    13 000 – 26 400 / month for a posting that renders 13 000 – 22 000 / month
+ *    (employment contract) and 135 – 165 / hour (B2B): the minimum of one block
+ *    and the maximum of the other, converted. That is exactly the mix Spec 16
+ *    §6.1 forbids adapters from making, committed by the board itself, and its
+ *    fingerprint is that Tier 1 agrees with the rendered block on **one**
+ *    endpoint and departs from it on the other.
+ *
+ * So when the adapter read a genuine range off the rendered page and Tier 1's
+ * figures are either collapsed to a point or share exactly one endpoint with it,
+ * the rendered range wins — taken whole (min, max and currency together) so the
+ * two sources are never interleaved.
+ *
+ * Everything else is left alone, deliberately. A Tier 1 range that matches the
+ * adapter's needs no help; one that shares *neither* endpoint is not a blend but
+ * a flat disagreement, where nothing has been proved about which source is
+ * right, and Tier 1 keeps the field. The rule also cannot fire when the adapter
+ * itself read a single figure.
  */
 export function preferRenderedRange(
   merged: Partial<ExtractedJobDraft>,
@@ -90,7 +106,14 @@ export function preferRenderedRange(
 ): Partial<ExtractedJobDraft> {
   const { salary_min: min, salary_max: max, currency } = fromAdapter ?? {};
   if (min == null || max == null || min === max) return merged;
-  if (merged.salary_min == null || merged.salary_min !== merged.salary_max) return merged;
+
+  const { salary_min: tier1Min, salary_max: tier1Max } = merged;
+  if (tier1Min == null || tier1Max == null) return merged;
+
+  const collapsed = tier1Min === tier1Max;
+  const blended = (tier1Min === min) !== (tier1Max === max);
+  if (!collapsed && !blended) return merged;
+
   return { ...merged, salary_min: min, salary_max: max, currency: currency ?? null };
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import bdFixture from './adapters/__fixtures__/bulldogjob.html?raw';
 import nfjFixture from './adapters/__fixtures__/nofluffjobs.html?raw';
 import tpFixture from './adapters/__fixtures__/theprotocol.html?raw';
 import { extract, mergeDrafts, preferRenderedDescription, preferRenderedRange } from './extract';
@@ -57,6 +58,33 @@ describe('preferRenderedRange', () => {
   it('leaves a JSON-LD block that already carries a real range alone', () => {
     const jsonLdRange = { salary_min: 18000, salary_max: 24000, currency: 'PLN' };
     expect(preferRenderedRange(jsonLdRange, renderedRange)).toEqual(jsonLdRange);
+  });
+
+  it('replaces a range the board blended from two contract blocks', () => {
+    // Bulldogjob: the page renders 13 000 - 22 000 / month (employment) and
+    // 135 - 165 / hour (B2B); its own baseSalary is 13 000 - 26 400 / month —
+    // one endpoint from each block, 165 x 160 h. Sharing exactly one endpoint
+    // with the rendered range is the fingerprint.
+    const rendered = { salary_min: 13000, salary_max: 22000, currency: 'PLN' };
+    expect(preferRenderedRange({ salary_min: 13000, salary_max: 26400, currency: 'PLN' }, rendered)).toMatchObject(
+      rendered,
+    );
+    // The mirror case — a shared maximum, a minimum from elsewhere.
+    expect(preferRenderedRange({ salary_min: 9000, salary_max: 22000, currency: 'PLN' }, rendered)).toMatchObject(
+      rendered,
+    );
+  });
+
+  it('keeps Tier 1 when the two ranges agree on neither end — a disagreement, not a blend', () => {
+    // Nothing here proves which source is right, so the documented default
+    // stands: JSON-LD keeps the field.
+    const flatlyDifferent = { salary_min: 5000, salary_max: 9000, currency: 'PLN' };
+    expect(preferRenderedRange(flatlyDifferent, renderedRange)).toEqual(flatlyDifferent);
+  });
+
+  it('keeps Tier 1 when the two ranges are the same range', () => {
+    const same = { salary_min: 20160, salary_max: 25200, currency: 'PLN' };
+    expect(preferRenderedRange(same, renderedRange)).toEqual(same);
   });
 
   it('does not fire when the adapter itself read a single figure', () => {
@@ -198,6 +226,57 @@ describe('extract — theprotocol.it', () => {
 
     expect(result?.extractor).toBe('adapter');
     expect(result?.draft.title).toBe('Kotlin Developer (Regular) — AI Forecast');
+  });
+});
+
+describe('extract — bulldogjob.pl', () => {
+  const url =
+    'https://bulldogjob.pl/companies/jobs/247292-senior-backend-engineer-java-kotlin-spring-boot-aws-katowice-reply-polska';
+
+  it('saves the range the page shows, not the one the board blended', () => {
+    // Tier 1 is otherwise good here and wins field by field — title, company,
+    // description and both dates come from it. Only the salary is overruled:
+    // 13 000 - 26 400 is the employment minimum with the B2B maximum converted
+    // from an hourly rate, a range that appears on the posting nowhere.
+    const result = extract(doc(bdFixture), url);
+
+    expect(result?.extractor).toBe('json-ld');
+    expect(result?.draft).toMatchObject({
+      title: 'Senior Backend Engineer (Java, Kotlin, Spring Boot, AWS)',
+      company: 'Reply Polska',
+      salary_min: 13000,
+      salary_max: 22000,
+      currency: 'PLN',
+      seniority: 'senior',
+      work_mode: 'hybrid',
+    });
+  });
+
+  it('keeps the JSON-LD description, which this board publishes in full', () => {
+    // Unlike NoFluffJobs, Tier 1 here concatenates every section of the posting,
+    // so §6.4's exception has nothing to correct and must stay quiet.
+    const description = extract(doc(bdFixture), url)?.draft.description ?? '';
+
+    expect(description).toContain('What you will do');
+    expect(description).toContain('6+ years of professional experience');
+    expect(description).toContain('Motivizer Benefits Platform');
+  });
+
+  it('falls back to the adapter when the JSON-LD block is left over from another posting', () => {
+    // The board renders no data-test hooks, so the h1 is the only thing arming
+    // the §3.1 veto — and after a client-side navigation it is the only fresh
+    // source on the page.
+    const stale = ldScript({
+      '@type': 'JobPosting',
+      title: 'Frontend Developer',
+      hiringOrganization: { '@type': 'Organization', name: 'Someone Else' },
+      baseSalary: { '@type': 'MonetaryAmount', currency: 'PLN', value: { minValue: 8000, maxValue: 9000 } },
+    });
+    const result = extract(doc(stale + bdFixture), url);
+
+    expect(result?.extractor).toBe('json-ld');
+    expect(result?.draft.title).toBe('Senior Backend Engineer (Java, Kotlin, Spring Boot, AWS)');
+    expect(result?.draft.salary_min).toBe(13000);
   });
 });
 
