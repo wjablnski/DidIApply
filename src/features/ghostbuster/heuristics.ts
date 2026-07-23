@@ -24,13 +24,29 @@ export const HIGH_APPLICANT_THRESHOLD = 50;
 /** A present description shorter than this many characters is `vague_description`. */
 export const VAGUE_DESCRIPTION_MIN_CHARS = 200;
 
-/** Known job boards — the company name never matches these domains, so skip the mismatch check. */
+/**
+ * Known job boards — the company name never matches these domains, so skip the
+ * mismatch check.
+ *
+ * **This list must mirror the boards the extension captures from**
+ * (`extension/manifest.config.ts`). Only extension captures reach this rule at
+ * all: a hand-entered job is stored with `ghost_score` 0 and no reasons
+ * (Spec 11), so no heuristic ever runs on it. A board missing here therefore
+ * means every capture from it is falsely flagged `company_domain_mismatch` —
+ * which is what Phase 19's five new boards did until this was fixed. Glassdoor
+ * is absent because the extension no longer captures there (Spec 16 §6.3), so
+ * an entry for it could not be reached.
+ */
 export const JOB_BOARD_HOSTS = [
   'linkedin.com',
   'indeed.com',
-  'glassdoor.com',
   'pracuj.pl',
   'justjoin.it',
+  'nofluffjobs.com',
+  'theprotocol.it',
+  'bulldogjob.pl',
+  'bulldogjob.com',
+  'rocketjobs.pl',
 ] as const;
 
 /**

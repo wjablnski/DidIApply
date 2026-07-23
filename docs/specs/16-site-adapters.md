@@ -15,6 +15,10 @@ the Polish market uncovered — **NoFluffJobs**, **theprotocol.it**, **Bulldogjo
 plus **Indeed** and **Glassdoor**, which already have `content_scripts` match patterns in
 [`manifest.config.ts`](../../extension/manifest.config.ts) and **no adapter behind them**.
 
+*(Status 2026-07-23: all shipped except Glassdoor, whose match pattern was **removed** instead — its
+markup cannot be obtained without circumventing bot protection, so no selector could be verified.
+See [§6.3](#63-glassdoor-is-best-effort-and-may-be-dropped).)*
+
 On an uncovered board the content script still runs and still tries JSON-LD, so the failure is not
 "nothing happens" — it is worse: the capture succeeds with whatever the page happened to publish, or
 it silently declines because `toDraft` could not find a title and a company. The user clicks Apply,
@@ -177,8 +181,10 @@ Adding a board means adding a `content_scripts[].matches` pattern. Two constrain
   already injected into.
 
 Indeed and Glassdoor already have match patterns, so for them this step is a no-op and the adapter is
-the whole change. *(Superseded for Indeed by the 2026-07-23 amendment below: it was not a no-op, it
-was a narrowing.)*
+the whole change. *(Superseded, and by both boards. For Indeed it was not a no-op but a **narrowing**
+— see the 2026-07-23 amendment below. For Glassdoor it was a **removal** — see §6.3. In neither case
+did an existing pattern turn out to be a free head start; both were unbacked claims that the adapter
+work is what let us evaluate.)*
 
 > **Amendment 2026-07-22 (theprotocol.it): one posting can have more than one URL shape, and the
 > shape you sampled is the one you will miss.**
@@ -263,7 +269,7 @@ Ordered by Polish-market share against the effort each one costs, with the hones
 | 3 | ~~**Bulldogjob**~~ ✅ | Smaller but well-structured; salary and stack are first-class | Shipped 2026-07-22 — "well-structured" held for the *data* and not for the *DOM*: the board ships no `data-test` vocabulary and every class is Tailwind or build-hashed, so only `h1` and the company link are anchorable and everything else comes from `#__NEXT_DATA__` (§3.2). Its JSON-LD commits the blend §6.1 forbids ([change log](../changes/2026-07-22-phase-19-bulldogjob-adapter.md)) |
 | 4 | ~~**RocketJobs**~~ ✅ | Same operator and near-identical shell as justjoin.it | Shipped 2026-07-23 — verified, and the answer was **separate module**: the shell transfers (`h1`, the `?companies=` employer link, build-hashed MUI classes) but the *vocabulary* does not, because this is a non-IT board printing "Pełny etat" / "Starszy specjalista / Senior" / "Praca hybrydowa" where justjoin.it prints "B2B" / "Senior" / "Hybrid". It also renders **other postings' chips on the page** (§6.5) ([change log](../changes/2026-07-23-phase-19-rocketjobs-adapter.md)) |
 | 5 | ~~**Indeed**~~ ✅ | Match pattern exists, adapter does not; aggregator, so postings are frequently syndicated | Shipped 2026-07-23 — the match pattern existing turned out to be the problem: it claimed the whole origin, and landing the adapter **narrowed** it to the one route verified (§5 amendment). Verified against **3 postings only** — the board's bot protection ends a sampling run, and that cap is stated rather than papered over. Its JSON-LD is good and needed two board-independent Tier-1 fixes, both of which make Tier 1 *decline* rather than guess ([change log](../changes/2026-07-23-phase-19-indeed-adapter.md)) |
-| 6 | **Glassdoor** | Match pattern exists, adapter does not | **Best-effort, done last** — see §6.3 |
+| 6 | ~~**Glassdoor**~~ ❌ | Match pattern exists, adapter does not | **Dropped 2026-07-23**, which is the outcome §6.3 pre-authorised. Not "the markup is unstable" but "there is no markup": every route answers a non-browser client with a 403 security wall and robots.txt disallows the posting paths, so no selector could be verified and none could ever be re-verified. The whole-origin match pattern is **removed** ([change log](../changes/2026-07-23-phase-19-glassdoor-dropped.md)) |
 
 ### 6.1 Salary blocks that differ per contract type
 
@@ -403,6 +409,48 @@ obfuscated markup rots fastest and we have no rot detection until [backlog 4.2](
 Decision: attempt it **last**, timebox it, and if the markup yields nothing stable, **remove the
 match pattern** rather than ship an adapter that silently degrades. Shipping a board we cannot keep
 working is a worse promise than not listing it.
+
+> **Outcome 2026-07-23: the pattern is removed.** The timeboxed attempt did not reach the question of
+> whether the markup is stable, because **no markup could be obtained at all**. Every posting and
+> listing route — `/Job/…`, `/job-listing/…`, `glassdoor.pl` (which redirects to `.com`) and the
+> origin root — answers a non-browser client with a **403 "Security | Glassdoor"** page, and the
+> board's `robots.txt` disallows `/jobview/`, `/partner/` and parts of `/job-listing/` and `/Job/`.
+> Nothing here works around either, and that is not a limitation to route around: it is the answer.
+>
+> **What is *not* being claimed:** that the content script would fail for a real user. It might work
+> fine — it runs in the user's own logged-in session and would see exactly what the user sees. The
+> claim is narrower and sufficient: **no selector in an adapter could be verified, and none could be
+> re-verified when the board changes** (§9), so anything shipped would be a guess maintained by
+> nobody. Under §5's rule — an unverified surface is not claimed — the whole-origin pattern goes.
+>
+> One smaller consequence worth stating. Without an adapter there is no rendered-title veto, so on a
+> client-routed board like this one a surviving content script would be *actively* wrong after an
+> in-page navigation (§3.1), not merely thin — leaving the pattern in place was never the neutral
+> option.
+>
+> **Second blocker, reported by the user the same day, and the decisive one: the board does not change
+> its URL between postings.** On `/Job/index.htm`, selecting a different offer re-renders the pane and
+> the address bar does not move. Job identity in this product **is** the URL — `uniq_jobs_user_url` is a
+> unique index on `(user_id, url)` ([Spec 01](01-database-schema.md)) and `/api/parse-job` maps the
+> collision to `duplicate_job` ([Spec 02](02-api-parse-job.md)). So on that page the first save lands
+> and **every later one is rejected as a duplicate**, and the single card that does exist links back to
+> a search page rather than to a job. This is not a markup problem and **a perfect adapter would not fix
+> it**: §3.1's veto stops the *wrong content* being saved, but here even correct content is stored under
+> a URL that identifies nothing. Generalised: **a board whose postings do not each have a URL cannot be
+> supported by this architecture** — check that before sampling any future board, because it is cheaper
+> to check and it is disqualifying on its own.
+>
+> Consequently `glassdoor.com` was **removed** from `JOB_BOARD_HOSTS`
+> ([heuristics.ts](../../src/features/ghostbuster/heuristics.ts)). The earlier draft of this section kept
+> it, on the grounds that the list is about company-domain mismatch rather than capture — true, but the
+> entry is unreachable: heuristics run only on extension captures (a hand-entered job is stored with
+> `ghost_score` 0 and no reasons, [Spec 11](11-manual-job-entry.md)), and the extension no longer
+> captures there. The same sweep found the list was **missing all five boards Phase 19 shipped**, so
+> every capture from them carried a false `company_domain_mismatch`; the list now mirrors the manifest,
+> and that requirement is written at its definition.
+>
+> Restoring Glassdoor would need **both** blockers gone: markup that can be sampled without
+> circumventing anything, *and* a per-posting URL.
 
 ### 6.4 A JSON-LD `description` is usually a fragment of the posting
 

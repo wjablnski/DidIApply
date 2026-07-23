@@ -35,7 +35,14 @@ export default defineManifest({
         // against. It costs a capture surface; capturing the wrong job silently
         // costs more. Restore the pattern when the pane can be sampled.
         'https://*.indeed.com/viewjob*',
-        'https://*.glassdoor.com/*',
+        // Glassdoor is deliberately absent — do not re-add it. It carried
+        // `https://*.glassdoor.com/*` from Phase 5 with no adapter behind it, and
+        // Spec 16 §6.3 pre-authorised dropping it. Two independent blockers: the
+        // markup cannot be sampled (every route answers a non-browser client with
+        // a 403 wall, and robots.txt disallows the posting paths), and the board
+        // re-renders postings **without changing the URL** — which `jobs.url`,
+        // the per-user uniqueness key, cannot represent at all. The second one
+        // holds even with a perfect adapter.
         'https://*.pracuj.pl/*',
         'https://*.justjoin.it/*',
         // NoFluffJobs serves postings at /job/<slug> and, once a locale is
