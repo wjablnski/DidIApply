@@ -6,6 +6,7 @@ import { justJoinItAdapter } from './justjoinit';
 import { linkedInAdapter } from './linkedin';
 import { noFluffJobsAdapter } from './nofluffjobs';
 import { pracujPlAdapter } from './pracujpl';
+import { rocketJobsAdapter } from './rocketjobs';
 import { theProtocolAdapter } from './theprotocol';
 
 describe('adapterForHost', () => {
@@ -23,6 +24,9 @@ describe('adapterForHost', () => {
     expect(adapterForHost('www.bulldogjob.pl')).toBe(bulldogjobAdapter);
     expect(adapterForHost('bulldogjob.com')).toBe(bulldogjobAdapter);
     expect(adapterForHost('www.bulldogjob.com')).toBe(bulldogjobAdapter);
+    // RocketJobs is justjoin.it's sibling board, but not its adapter.
+    expect(adapterForHost('rocketjobs.pl')).toBe(rocketJobsAdapter);
+    expect(adapterForHost('www.rocketjobs.pl')).toBe(rocketJobsAdapter);
   });
 
   it('returns null for an unregistered host', () => {

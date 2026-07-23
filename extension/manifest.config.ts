@@ -55,6 +55,11 @@ export default defineManifest({
         // adapter enforces the posting-URL grammar itself (Spec 16 §5).
         'https://*.bulldogjob.pl/companies/jobs/*',
         'https://*.bulldogjob.com/companies/jobs/*',
+        // RocketJobs postings are `/oferta-pracy/<slug>`; its listings are one
+        // letter away at `/oferty-pracy/<...>`, which this pattern already
+        // excludes. The adapter re-checks the grammar anyway, because the
+        // registry dispatches on hostname alone (Spec 16 §5).
+        'https://*.rocketjobs.pl/oferta-pracy/*',
       ],
       js: ['src/content/content-script.ts'],
       run_at: 'document_idle',
