@@ -109,6 +109,32 @@ export interface SalaryParts {
   currency: string | null;
 }
 
+/**
+ * The pay period a `QuantitativeValue` states, when it states one at all.
+ *
+ * `ExtractedJobDraft` has no period column — every figure it holds is read as a
+ * monthly one — so a yearly, weekly or hourly figure copied into `salary_min`
+ * renders a number the posting never showed. NoFluffJobs publishes `340000 /
+ * Year` for a job it headlines at 20 000 – 28 333 PLN a month, and `150 / Hour`
+ * for another; Indeed states `MONTH` on the postings sampled, and states it
+ * because the figure it syndicates is not always monthly.
+ *
+ * So a **stated** non-monthly period drops the figures entirely: Tier 1
+ * declining to state a number it cannot represent, not an exception to Tier-1
+ * primacy — the field becomes an ordinary gap and `mergeDrafts` lets the
+ * adapter's rendered monthly range fill it. The currency goes with them, or a
+ * PLN code from the yearly block would outrank the EUR the adapter read.
+ *
+ * An **unstated** period keeps the historical behaviour. Boards that publish no
+ * `unitText` have been monthly on every posting sampled for Spec 16, and an
+ * assumption already relied on everywhere is not improved by refusing it here.
+ */
+function statesForeignPeriod(qv: JsonObject, bs: JsonObject): boolean {
+  const unit = qv.unitText ?? bs.unitText;
+  if (typeof unit !== 'string' || !unit.trim()) return false;
+  return !/^MONTH(LY)?$/.test(unit.trim().toUpperCase());
+}
+
 /** Parse a schema.org `baseSalary` (MonetaryAmount → QuantitativeValue). */
 export function parseSalary(baseSalary: unknown): SalaryParts {
   const empty: SalaryParts = { salary_min: null, salary_max: null, currency: null };
@@ -122,6 +148,7 @@ export function parseSalary(baseSalary: unknown): SalaryParts {
   const value = bs.value;
   if (value && typeof value === 'object') {
     const qv = value as JsonObject;
+    if (statesForeignPeriod(qv, bs)) return empty;
     const single = toNumber(qv.value);
     return {
       salary_min: toNumber(qv.minValue) ?? single,
@@ -129,18 +156,33 @@ export function parseSalary(baseSalary: unknown): SalaryParts {
       currency,
     };
   }
+  if (statesForeignPeriod({}, bs)) return empty;
   const single = toNumber(value);
   return { salary_min: single, salary_max: single, currency };
 }
 
+/**
+ * `employmentType` may be a list, and a list of *different* types is not
+ * something `contract_type` can hold: Indeed publishes `["FULL_TIME",
+ * "CONTRACTOR"]` for a posting whose page offers three forms of contract.
+ * Taking the first one that maps records a choice the employer did not make, so
+ * a list only yields a value when every entry means the same thing — the same
+ * "omit rather than narrow" rule theprotocol.it's multi-value facts rows get.
+ *
+ * Entries that map to nothing are ignored rather than counted as a second type:
+ * boards write near-synonyms ("PERMANENT" beside "FULL_TIME") often enough that
+ * refusing them would cost good values, and what we are guarding against is two
+ * distinct types we *can* represent.
+ */
 function mapEmploymentType(value: unknown): ContractType | null {
+  const mapped = new Set<ContractType>();
   for (const raw of asArray(value)) {
-    if (typeof raw === 'string') {
-      const key = raw.toUpperCase().replace(/[\s-]/g, '_');
-      if (EMPLOYMENT_TYPE_MAP[key]) return EMPLOYMENT_TYPE_MAP[key];
-    }
+    if (typeof raw !== 'string') continue;
+    const key = raw.toUpperCase().replace(/[\s-]/g, '_');
+    const type = EMPLOYMENT_TYPE_MAP[key];
+    if (type) mapped.add(type);
   }
-  return null;
+  return mapped.size === 1 ? [...mapped][0] : null;
 }
 
 function mapWorkMode(node: JsonObject): WorkMode | null {

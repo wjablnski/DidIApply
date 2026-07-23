@@ -82,6 +82,30 @@ describe('parseSalary', () => {
   it('ignores a non-3-letter currency', () => {
     expect(parseSalary({ currency: 'zloty', value: 10 }).currency).toBeNull();
   });
+  it('keeps a figure the block states as monthly', () => {
+    const monthly = { ...POSTING.baseSalary, value: { ...POSTING.baseSalary.value, unitText: 'MONTH' } };
+
+    expect(parseSalary(monthly)).toEqual({ salary_min: 20000, salary_max: 25000, currency: 'PLN' });
+    expect(parseSalary({ currency: 'PLN', unitText: 'MONTHLY', value: 18000 }).salary_min).toBe(18000);
+  });
+  it('drops a figure quoted on a period the draft cannot hold — currency and all', () => {
+    // NoFluffJobs publishes `340000 / Year` for a job it headlines at
+    // 20 000 – 28 333 PLN a month. There is no period column, so a yearly figure
+    // in `salary_min` is a number the posting never showed: Tier 1 declines to
+    // state it, and the field becomes an ordinary gap the adapter can fill. The
+    // currency goes too, or a PLN code from the yearly block would outrank the
+    // currency the adapter actually read.
+    const yearly = { currency: 'PLN', value: { minValue: 340000, unitText: 'Year' } };
+    const hourly = { currency: 'PLN', unitText: 'HOUR', value: 150 };
+
+    expect(parseSalary(yearly)).toEqual({ salary_min: null, salary_max: null, currency: null });
+    expect(parseSalary(hourly)).toEqual({ salary_min: null, salary_max: null, currency: null });
+  });
+  it('treats an unstated period as monthly, which is what every sampled board meant', () => {
+    // `POSTING.baseSalary` states none, and neither does justjoin.it or pracuj.pl.
+    expect(parseSalary({ currency: 'PLN', unitText: '  ', value: 18000 }).salary_min).toBe(18000);
+    expect(parseSalary({ currency: 'PLN', unitText: 42, value: 18000 }).salary_min).toBe(18000);
+  });
 });
 
 describe('extractFromJsonLd', () => {
@@ -108,6 +132,24 @@ describe('extractFromJsonLd', () => {
     );
     expect(draft?.company).toBe('ITDS');
     expect(draft?.contract_type).toBe('contract');
+  });
+
+  it('omits the contract type when the list names several the enum can tell apart', () => {
+    // Indeed publishes `["FULL_TIME","CONTRACTOR"]` for a posting whose page
+    // offers three forms of contract. `contract_type` holds one value, so taking
+    // the first that maps records a choice the employer did not make.
+    const several = extractFromJsonLd(
+      docWithLd({ ...POSTING, employmentType: ['FULL_TIME', 'CONTRACTOR'] }),
+    );
+    expect(several?.contract_type).toBeNull();
+
+    // The same type written twice is one type, and an entry that maps to nothing
+    // ("PERMANENT" beside "FULL_TIME", a non-string) is ignored rather than
+    // counted as a rival — what we guard against is two types we can represent.
+    const same = extractFromJsonLd(
+      docWithLd({ ...POSTING, employmentType: ['FULL_TIME', 'Full-time', 'PERMANENT', 42] }),
+    );
+    expect(same?.contract_type).toBe('full_time');
   });
 
   it('leaves work_mode/contract_type null when not telecommute / not mappable', () => {
