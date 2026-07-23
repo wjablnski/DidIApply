@@ -50,6 +50,29 @@ unverified surface is not claimed* — the whole-origin pattern goes.
 
 ---
 
+## The second blocker, and the decisive one: no per-posting URL
+
+Reported by the user against this branch, hours after it was pushed: on `/Job/index.htm`, selecting a
+different offer **re-renders the pane without changing the URL**.
+
+Job identity in this product *is* the URL. `uniq_jobs_user_url` is a unique index on `(user_id, url)`
+([0001_init.sql:51](../../supabase/migrations/0001_init.sql)) and `/api/parse-job` maps the collision to
+`duplicate_job` ([route.ts:99](../../src/app/api/parse-job/route.ts)). So on that page:
+
+- the first save lands and **every subsequent one is rejected as a duplicate** — one card no matter how
+  many jobs are captured;
+- the one card that exists links back to a search page, so it is useless a week later.
+
+**A perfect adapter would not fix this.** §3.1's veto stops the *wrong content* being saved; here even
+correct content is stored under a URL that identifies nothing. It is an architecture mismatch, and it is
+independent of the 403 — either one alone is disqualifying.
+
+Generalised into [§6.3](../specs/16-site-adapters.md): **a board whose postings do not each have a URL
+cannot be supported**, and that is worth checking *before* sampling any future board, because it costs a
+click.
+
+---
+
 ## Why leaving it was never the neutral option
 
 Two things make "just leave the pattern, JSON-LD might work" the wrong reading:
@@ -61,10 +84,24 @@ Two things make "just leave the pattern, JSON-LD might work" the wrong reading:
   install prompt reads "read and change all your data on this site" for a site users mostly browse for
   salaries and reviews. Removing it makes the prompt smaller and more honest.
 
-One thing that **stays**: `glassdoor.com` remains in `JOB_BOARD_HOSTS`
-([heuristics.ts](../../src/features/ghostbuster/heuristics.ts)). That list keeps
-`isCompanyDomainMismatch` from calling an aggregator's own domain a mismatch, and it is correct
-whether or not we capture from the board — a job saved from Glassdoor by hand (Spec 11) still benefits.
+---
+
+## The sweep, and a Phase 19 defect it turned up
+
+Removing the board from the app meant removing `glassdoor.com` from `JOB_BOARD_HOSTS`
+([heuristics.ts](../../src/features/ghostbuster/heuristics.ts)). An earlier draft of this entry argued
+for keeping it — that list is about not calling an aggregator's own domain a company-domain mismatch,
+which is a separate concern from capture. That reasoning was wrong on a fact: the entry is
+**unreachable**. Heuristics run only on extension captures, because a hand-entered job is stored with
+`ghost_score` 0 and no reasons ([Spec 11](../specs/11-manual-job-entry.md)) — so with the match pattern
+gone, no URL on that host can ever reach the rule.
+
+Checking that turned up a live defect: **the list was missing all five boards Phase 19 shipped.**
+`isCompanyDomainMismatch` asks whether the company token appears in the domain and, on a board, it never
+does — so every capture from NoFluffJobs, theprotocol.it, Bulldogjob (both domains) and RocketJobs has
+been carrying a false `company_domain_mismatch` reason and its weight into the ghost score since the day
+each adapter landed. The list now mirrors the manifest, the requirement that it do so is written at its
+definition, and a parameterised test pins one URL per board.
 
 ---
 
@@ -85,8 +122,8 @@ the Polish market goes from three boards to eight.
 
 ## Follow-ups
 
-- Restoring Glassdoor is one manifest line plus an adapter, the day its markup can be sampled without
-  circumventing anything.
+- Restoring Glassdoor needs **both** blockers gone: sampleable markup *and* a per-posting URL. The
+  second is the board's own design, so this is not a "check back next quarter" item.
 - Adapter rot has no detection yet — [backlog 4.2](../backlog.md) — which is the same gap that made
   an unverifiable adapter unacceptable here.
 - Next: **Phase 20** ([Spec 17](../specs/17-capture-retry-queue.md), failed-capture retry queue).

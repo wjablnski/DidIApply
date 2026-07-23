@@ -182,6 +182,22 @@ describe('isCompanyDomainMismatch', () => {
   it('never flags on a known job board', () => {
     expect(isCompanyDomainMismatch('Acme', 'https://www.linkedin.com/jobs/1')).toBe(false);
   });
+  // Every board the extension captures from belongs in JOB_BOARD_HOSTS: the rule
+  // asks whether the company owns the domain, and on a board it never does.
+  // Phase 19 shipped five boards without adding them, so each capture carried a
+  // false `company_domain_mismatch` into its ghost score.
+  it.each([
+    'https://nofluffjobs.com/pl/job/acme-dev',
+    'https://theprotocol.it/szczegoly/praca/dev,oferta,123',
+    'https://bulldogjob.pl/companies/jobs/1-dev',
+    'https://bulldogjob.com/companies/jobs/1-dev',
+    'https://rocketjobs.pl/oferta-pracy/dev',
+    'https://pl.indeed.com/viewjob?jk=abc',
+    'https://justjoin.it/offers/dev',
+    'https://www.pracuj.pl/praca/dev,oferta,1',
+  ])('never flags on a board the extension captures from: %s', (url) => {
+    expect(isCompanyDomainMismatch('Acme', url)).toBe(false);
+  });
   it('does not flag when the company appears in the domain', () => {
     expect(isCompanyDomainMismatch('Acme', 'https://acme.example/careers')).toBe(false);
   });
