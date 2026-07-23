@@ -288,7 +288,18 @@
     "noPosting": "No job posting detected here.",
     "signInPrompt": "Sign in to save jobs and see ghost risk.",
     "autoCaptured": "Saved to DidIApply",
-    "autoCaptureFailed": "Couldn't save this job"
+    "autoCaptureFailed": "Couldn't save this job",
+    "queue": {
+      "waiting": "{count, plural, one {# capture waiting to sync} other {# captures waiting to sync}}",
+      "reasonAuth": "Sign in and we'll send them.",
+      "reasonOffline": "You're offline — we'll save these when you're back.",
+      "reasonRateLimited": "The server asked us to slow down. Retrying shortly.",
+      "reasonServer": "The server had a problem. Retrying shortly.",
+      "reasonUnknown": "The last attempt didn't go through. Retrying shortly.",
+      "retryNow": "Retry now",
+      "retrying": "Retrying…",
+      "queuedForLater": "Couldn't save it now — kept for later."
+    }
   },
   "metadata": {
     "title": "DidIApply — Job Tracker & Ghosting Detector",

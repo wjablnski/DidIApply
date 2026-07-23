@@ -8,6 +8,19 @@
 import type { ParseJobRequest, ParseJobResponse } from '@/types/parse-job';
 import type { ExtensionSettings } from './settings';
 
+/**
+ * What the popup renders for the retry queue (Spec 17 §6). It lives here rather
+ * than in `background/queue.ts` because it is a wire payload: `shared/` may not
+ * depend on `background/`, and the popup must not import the queue engine to
+ * learn the shape of a message.
+ */
+export interface QueueState {
+  pending: number;
+  /** Nothing can be sent until someone signs in — a different sentence to "offline". */
+  blockedOnAuth: boolean;
+  lastError?: { code: string; message: string };
+}
+
 /** Popup / content → background (requests). */
 export type OutboundMessage =
   | { type: 'CAPTURE_ACTIVE_PAGE' }
@@ -15,15 +28,23 @@ export type OutboundMessage =
   | { type: 'SAVE_JOB'; payload: ParseJobRequest }
   | { type: 'GET_SETTINGS' }
   | { type: 'SET_SETTINGS'; payload: Partial<ExtensionSettings> }
-  | { type: 'GET_AUTH_STATE' };
+  | { type: 'GET_AUTH_STATE' }
+  | { type: 'GET_QUEUE_STATE' }
+  | { type: 'DRAIN_QUEUE_NOW' };
 
 /** Background → popup / content (responses / pushes). */
 export type InboundMessage =
   | { type: 'PAGE_CAPTURED'; payload: ParseJobRequest }
   | { type: 'PARSE_RESULT'; payload: ParseJobResponse }
-  | { type: 'SAVE_RESULT'; payload: { ok: true; jobId: string } | { ok: false; error: string } }
+  | {
+      type: 'SAVE_RESULT';
+      // `queued` — the save failed but the capture was kept for retry (Spec 17),
+      // which is a different thing to tell the user than a plain failure.
+      payload: { ok: true; jobId: string } | { ok: false; error: string; queued?: boolean };
+    }
   | { type: 'SETTINGS_CHANGED'; payload: ExtensionSettings }
   | { type: 'AUTH_STATE'; payload: { signedIn: boolean; email?: string } }
+  | { type: 'QUEUE_STATE'; payload: QueueState }
   | { type: 'ERROR'; payload: { code: string; message: string } };
 
 export type ExtensionMessage = OutboundMessage | InboundMessage;
@@ -35,6 +56,8 @@ export const OUTBOUND_TYPES = [
   'GET_SETTINGS',
   'SET_SETTINGS',
   'GET_AUTH_STATE',
+  'GET_QUEUE_STATE',
+  'DRAIN_QUEUE_NOW',
 ] as const satisfies ReadonlyArray<OutboundMessage['type']>;
 
 export const INBOUND_TYPES = [
@@ -43,6 +66,7 @@ export const INBOUND_TYPES = [
   'SAVE_RESULT',
   'SETTINGS_CHANGED',
   'AUTH_STATE',
+  'QUEUE_STATE',
   'ERROR',
 ] as const satisfies ReadonlyArray<InboundMessage['type']>;
 

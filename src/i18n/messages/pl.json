@@ -288,7 +288,18 @@
     "noPosting": "Nie wykryto oferty na tej stronie.",
     "signInPrompt": "Zaloguj się, aby zapisywać oferty i widzieć ryzyko ghostingu.",
     "autoCaptured": "Zapisano ofertę w DidIApply",
-    "autoCaptureFailed": "Nie udało się zapisać oferty"
+    "autoCaptureFailed": "Nie udało się zapisać oferty",
+    "queue": {
+      "waiting": "{count, plural, one {# oferta czeka na wysłanie} few {# oferty czekają na wysłanie} many {# ofert czeka na wysłanie} other {# oferty czeka na wysłanie}}",
+      "reasonAuth": "Zaloguj się, a wyślemy je automatycznie.",
+      "reasonOffline": "Nie masz połączenia — zapiszemy je, gdy wróci.",
+      "reasonRateLimited": "Serwer poprosił o zwolnienie tempa. Spróbujemy za chwilę.",
+      "reasonServer": "Serwer miał problem. Spróbujemy za chwilę.",
+      "reasonUnknown": "Ostatnia próba się nie powiodła. Spróbujemy za chwilę.",
+      "retryNow": "Spróbuj teraz",
+      "retrying": "Wysyłanie…",
+      "queuedForLater": "Nie udało się teraz — zapisano na później."
+    }
   },
   "metadata": {
     "title": "DidIApply — Śledzenie aplikacji i wykrywanie ghostingu",

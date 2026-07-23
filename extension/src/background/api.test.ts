@@ -1,6 +1,6 @@
 ﻿import { describe, expect, it, vi } from 'vitest';
 
-import { callParseJob } from './api';
+import { callParseJob, parseRetryAfter } from './api';
 import type { ParseJobRequest } from '@/types/parse-job';
 
 const request: ParseJobRequest = {
@@ -26,12 +26,13 @@ const request: ParseJobRequest = {
   applied: false,
 };
 
-function response(init: { ok: boolean; status: number; body: unknown }) {
+function response(init: { ok: boolean; status: number; body: unknown; retryAfter?: string }) {
   return {
     ok: init.ok,
     status: init.status,
     json: async () => init.body,
-  } as Response;
+    headers: { get: (name: string) => (name === 'retry-after' ? (init.retryAfter ?? null) : null) },
+  } as unknown as Response;
 }
 
 describe('callParseJob', () => {
@@ -80,6 +81,52 @@ describe('callParseJob', () => {
     });
     const result = await callParseJob(fetchFn as unknown as typeof fetch, 'https://api.test', request);
     expect(result).toMatchObject({ ok: false, status: 0, error: { code: 'network_error' } });
+  });
+
+  it('surfaces Retry-After on a 429 so the queue can honour it (Spec 17 §5)', async () => {
+    const fetchFn = vi.fn(async () =>
+      response({
+        ok: false,
+        status: 429,
+        body: { error: { code: 'rate_limited', message: 'slow down' } },
+        retryAfter: '30',
+      }),
+    );
+    const result = await callParseJob(fetchFn as unknown as typeof fetch, 'https://api.test', request);
+    expect(result.retryAfterMs).toBe(30_000);
+  });
+
+  it('leaves retryAfterMs undefined when the server sent no header', async () => {
+    const fetchFn = vi.fn(async () =>
+      response({ ok: false, status: 500, body: { error: { code: 'internal_error', message: 'boom' } } }),
+    );
+    const result = await callParseJob(fetchFn as unknown as typeof fetch, 'https://api.test', request);
+    expect(result.retryAfterMs).toBeUndefined();
+  });
+});
+
+describe('parseRetryAfter', () => {
+  const now = Date.parse('2026-07-23T12:00:00.000Z');
+
+  it('reads delta-seconds', () => {
+    expect(parseRetryAfter('30', now)).toBe(30_000);
+    expect(parseRetryAfter('  5 ', now)).toBe(5_000);
+    expect(parseRetryAfter('0', now)).toBe(0);
+  });
+
+  it('reads an HTTP-date, relative to now', () => {
+    expect(parseRetryAfter('Thu, 23 Jul 2026 12:01:00 GMT', now)).toBe(60_000);
+  });
+
+  it('never returns a negative wait for a date already in the past', () => {
+    expect(parseRetryAfter('Thu, 23 Jul 2026 11:00:00 GMT', now)).toBe(0);
+  });
+
+  it('ignores a missing or unparseable header rather than guessing', () => {
+    expect(parseRetryAfter(null, now)).toBeUndefined();
+    expect(parseRetryAfter('', now)).toBeUndefined();
+    expect(parseRetryAfter('soon', now)).toBeUndefined();
+    expect(parseRetryAfter('-5', now)).toBeUndefined();
   });
 });
 

@@ -10,6 +10,8 @@ import type { GhostBand } from '@/types/job';
 import type { ParseJobRequest } from '@/types/parse-job';
 import { DEFAULT_SETTINGS, type ExtensionSettings } from '../shared/settings';
 import { sendMessage } from '../shared/messaging';
+import type { QueueState } from '../shared/messages';
+import { queueReason } from '../shared/queue-copy';
 
 const CATALOGS = { pl, en } as const;
 type Locale = keyof typeof CATALOGS;
@@ -73,6 +75,8 @@ function Popup({ locale, onLocaleChange }: { locale: Locale; onLocaleChange: (ne
   const [capture, setCapture] = useState<ParseJobRequest | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [scan, setScan] = useState<ScanState>('idle');
+  const [queue, setQueue] = useState<QueueState | null>(null);
+  const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
     void sendMessage({ type: 'GET_AUTH_STATE' }).then((reply) => {
@@ -81,7 +85,20 @@ function Popup({ locale, onLocaleChange }: { locale: Locale; onLocaleChange: (ne
     void sendMessage({ type: 'GET_SETTINGS' }).then((reply) => {
       if (reply.type === 'SETTINGS_CHANGED') setSettings(reply.payload);
     });
+    void sendMessage({ type: 'GET_QUEUE_STATE' }).then((reply) => {
+      if (reply.type === 'QUEUE_STATE') setQueue(reply.payload);
+    });
   }, []);
+
+  async function onRetryQueue() {
+    setRetrying(true);
+    try {
+      const reply = await sendMessage({ type: 'DRAIN_QUEUE_NOW' });
+      if (reply.type === 'QUEUE_STATE') setQueue(reply.payload);
+    } finally {
+      setRetrying(false);
+    }
+  }
 
   // Preview the active tab's posting + ghost risk once we know the user is signed in.
   useEffect(() => {
@@ -132,7 +149,17 @@ function Popup({ locale, onLocaleChange }: { locale: Locale; onLocaleChange: (ne
       }
       const result = await sendMessage({ type: 'SAVE_JOB', payload });
       if (result.type === 'SAVE_RESULT') {
-        setStatus(result.payload.ok ? t('saved') : result.payload.error || t('saveFailed'));
+        if (result.payload.ok) {
+          setStatus(t('saved'));
+        } else if (result.payload.queued) {
+          // The save failed but the capture is not lost — a different thing to
+          // tell the user than "couldn't save" (Spec 17 §6).
+          setStatus(t('queue.queuedForLater'));
+          const state = await sendMessage({ type: 'GET_QUEUE_STATE' });
+          if (state.type === 'QUEUE_STATE') setQueue(state.payload);
+        } else {
+          setStatus(result.payload.error || t('saveFailed'));
+        }
       } else if (result.type === 'ERROR') {
         setStatus(result.payload.message || t('saveFailed'));
       } else {
@@ -175,6 +202,12 @@ function Popup({ locale, onLocaleChange }: { locale: Locale; onLocaleChange: (ne
           </button>
         </div>
       </header>
+
+      {/* Above the quick-save control, and outside the auth branch: "sign in to
+          send 3 captures" is exactly the case a signed-out user needs to see. */}
+      {queue && queue.pending > 0 ? (
+        <QueueBlock state={queue} retrying={retrying} onRetry={onRetryQueue} />
+      ) : null}
 
       {auth == null ? (
         <div className="rounded-lg border bg-card p-3 text-xs text-muted-foreground">…</div>
@@ -264,6 +297,43 @@ function Popup({ locale, onLocaleChange }: { locale: Locale; onLocaleChange: (ne
         </div>
       )}
     </main>
+  );
+}
+
+/** One catalog line per diagnosis — spelled out, so the keys stay greppable. */
+const REASON_KEY = {
+  auth: 'reasonAuth',
+  offline: 'reasonOffline',
+  rateLimited: 'reasonRateLimited',
+  server: 'reasonServer',
+  unknown: 'reasonUnknown',
+} as const;
+
+/**
+ * Captures that could not be sent (Spec 17 §6). Deliberately NOT wearing the
+ * semantic ghost trio — green/amber/red means ghost risk (Spec 07), and a
+ * queue is a pending errand, not a risky posting.
+ */
+function QueueBlock({
+  state,
+  retrying,
+  onRetry,
+}: {
+  state: QueueState;
+  retrying: boolean;
+  onRetry: () => void;
+}) {
+  const t = useTranslations('popup.queue');
+  const reason = queueReason(state);
+
+  return (
+    <div className="space-y-2 rounded-lg border bg-muted/50 p-3">
+      <p className="text-xs font-semibold">{t('waiting', { count: state.pending })}</p>
+      {reason ? <p className="text-xs text-muted-foreground">{t(REASON_KEY[reason])}</p> : null}
+      <Button variant="outline" size="sm" className="h-8 w-full" onClick={onRetry} disabled={retrying}>
+        {retrying ? t('retrying') : t('retryNow')}
+      </Button>
+    </div>
   );
 }
 
