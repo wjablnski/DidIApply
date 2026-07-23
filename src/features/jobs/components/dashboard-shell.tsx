@@ -153,10 +153,10 @@ export function DashboardShell({
         // the store instead of failing at the network. Everything the board reads
         // must be present, so the row is synthesized in full rather than partially.
         store.getState().addJob(synthesizeJob(input));
-        return null;
+        return { error: null };
       }
       const res = await createJob(input);
-      return res.error ?? null;
+      return { error: res.error ?? null, duplicateOf: res.duplicateOf };
     },
     [store, preview],
   );
@@ -233,6 +233,10 @@ function synthesizeJob(input: JobCreate): Job {
     applied_at: input.status === 'applied' ? now : null,
     status_changed_at: now,
     position: null,
+    // Never flagged: `/preview` has no board to be a duplicate of.
+    duplicate_of: null,
+    duplicate_status: null,
+    alternate_urls: [],
     created_at: now,
     updated_at: now,
   };

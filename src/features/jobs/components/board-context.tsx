@@ -6,6 +6,7 @@ import { useStore } from 'zustand';
 import type { Job, JobCreate, JobStatus, JobUpdate } from '@/types/job';
 import type { JobEvent } from '@/types/timeline';
 import type { BoardStore } from '@/features/jobs/store/board-store';
+import type { DuplicateNotice } from '@/features/jobs/actions';
 
 /**
  * Board context: exposes the Zustand store plus the orchestration callbacks
@@ -43,11 +44,21 @@ export interface BoardContextValue {
   move: (id: string, status: JobStatus) => void;
   remove: (id: string) => void;
   save: (id: string, patch: JobUpdate) => Promise<boolean>;
-  /**
-   * Add a job the user typed in (Spec 11). Resolves to `null` on success, or an
-   * error **code** the dialog translates — Server Actions have no locale.
-   */
-  create: (input: JobCreate) => Promise<string | null>;
+  /** Add a job the user typed in (Spec 11). */
+  create: (input: JobCreate) => Promise<CreateOutcome>;
+}
+
+/**
+ * What `create` reports back.
+ *
+ * `error` is a **code**, not a message — Server Actions have no locale, so the
+ * dialog translates it. `duplicateOf` is not an error at all: the job was saved
+ * (Spec 18 §2 — a fuzzy match never blocks a write), and this only names the
+ * earlier card so the dialog can mention it while the user is still looking.
+ */
+export interface CreateOutcome {
+  error: string | null;
+  duplicateOf?: DuplicateNotice;
 }
 
 const BoardContext = createContext<BoardContextValue | null>(null);

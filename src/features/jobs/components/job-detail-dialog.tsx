@@ -27,6 +27,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { GhostReasonText } from '@/features/ghostbuster/components/ghost-reason-text';
 import { GhostBadge } from './ghost-badge';
+import { DuplicatePanel } from './duplicate-panel';
 import { SilencePanel } from './silence-panel';
 import { TimelinePanel } from './timeline-panel';
 import { useBoard, useSelectedJob } from './board-context';
@@ -189,6 +190,10 @@ function JobDetailForm({ job }: { job: Job }) {
             onChange={(e) => set('description', e.target.value)}
           />
         </Field>
+
+        {/* Asked first, because it is the only panel whose answer can remove this
+            card: deciding "merge" makes everything below it moot (Spec 18 §4). */}
+        <DuplicatePanel job={job} />
 
         {/* The application's silence, above the posting's ghost score: two
             different ghosts (Spec 10 §3), and this one is actionable. */}

@@ -203,7 +203,26 @@
       "errorSalaryOrder": "Górna kwota musi być co najmniej równa dolnej.",
       "errorSalaryNumber": "Podaj liczbę albo zostaw puste.",
       "errorDuplicate": "Ta oferta jest już zapisana — znajdziesz ją na tablicy.",
-      "errorGeneric": "Nie udało się dodać oferty. Spróbuj ponownie."
+      "errorGeneric": "Nie udało się dodać oferty. Spróbuj ponownie.",
+      "duplicateNotice": "Zapisano. Bardzo przypomina ofertę „{title}” w {company}, która już jest na Twojej tablicy.",
+      "duplicateHint": "Otwórz którąkolwiek z kart, aby je połączyć, zostawić obie albo oznaczyć jako różne oferty.",
+      "done": "Rozumiem"
+    },
+    "duplicate": {
+      "badge": "Możliwy duplikat",
+      "badgeTooltip": "To wygląda na inną ofertę z Twojej tablicy. Otwórz kartę, aby zdecydować.",
+      "title": "Możliwy duplikat",
+      "body": "To wygląda na ofertę „{title}” w {company}, która już jest na Twojej tablicy.",
+      "bodyMissing": "To wyglądało na inną ofertę z Twojej tablicy, ale tamtej karty już nie ma.",
+      "explainer": "Dopasowano po firmie i bardzo podobnej nazwie stanowiska. Dwie różne role w jednej firmie to nic dziwnego — decyzja należy do Ciebie.",
+      "explainerHistory": "Ta karta ma już własną historię, więc połączenie by ją usunęło. Zostaw obie albo oznacz jako różne oferty.",
+      "merge": "Połącz ze starszą",
+      "keepBoth": "Zostaw obie",
+      "notDuplicate": "To nie duplikat",
+      "merged": "Połączono ze starszą kartą",
+      "dismissed": "Oznaczenie duplikatu usunięte",
+      "mergeBlocked": "Ta karta ma już własną historię, więc nie można jej połączyć.",
+      "error": "Nie udało się zapisać. Spróbuj ponownie."
     },
     "notAssessed": "Nie sprawdzono",
     "notAssessedExplainer": "Ryzyko ghostingu nie zostało ocenione — tę ofertę dodano ręcznie, więc nie było ogłoszenia do sprawdzenia.",

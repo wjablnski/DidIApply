@@ -13,7 +13,7 @@ import { BoardContextProvider, type BoardContextValue } from './board-context';
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 /** Render the dialog with a stubbed `create`, and open it. */
-async function setup(create: BoardContextValue['create'] = async () => null) {
+async function setup(create: BoardContextValue['create'] = async () => ({ error: null })) {
   const value: BoardContextValue = {
     store: createBoardStore([]),
     selectedId: null,
@@ -50,7 +50,7 @@ describe('AddJobDialog', () => {
   });
 
   it('submits the parsed payload once the two required fields are filled', async () => {
-    const create = vi.fn<BoardContextValue['create']>(async () => null);
+    const create = vi.fn<BoardContextValue['create']>(async () => ({ error: null }));
     const { user, submit } = await setup(create);
 
     await user.type(screen.getByLabelText('Job title'), 'Backend Engineer');
@@ -72,7 +72,7 @@ describe('AddJobDialog', () => {
   });
 
   it('refuses an empty form and names both missing fields', async () => {
-    const create = vi.fn<BoardContextValue['create']>(async () => null);
+    const create = vi.fn<BoardContextValue['create']>(async () => ({ error: null }));
     const { user, submit } = await setup(create);
 
     await user.click(submit());
@@ -94,7 +94,7 @@ describe('AddJobDialog', () => {
   });
 
   it('keeps the dialog open when the URL is already on the board', async () => {
-    const create = vi.fn<BoardContextValue['create']>(async () => DUPLICATE_URL);
+    const create = vi.fn<BoardContextValue['create']>(async () => ({ error: DUPLICATE_URL }));
     const { user, submit } = await setup(create);
 
     await user.type(screen.getByLabelText('Job title'), 'Backend Engineer');
@@ -103,6 +103,23 @@ describe('AddJobDialog', () => {
 
     // The user has something to correct, so the form must not vanish.
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('names the earlier card when the save looks like a duplicate', async () => {
+    const create = vi.fn<BoardContextValue['create']>(async () => ({
+      error: null,
+      duplicateOf: { id: 'older', title: 'React Developer', company: 'Acme' },
+    }));
+    const { user, submit } = await setup(create);
+
+    await user.type(screen.getByLabelText('Job title'), 'React Developer');
+    await user.type(screen.getByLabelText('Company'), 'Acme');
+    await user.click(submit());
+
+    // The job WAS saved (Spec 18 §2) — the dialog confirms that first, then says
+    // what it noticed. The form is gone, so a second submit is impossible.
+    expect(await screen.findByText(/already on your board/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Job title')).not.toBeInTheDocument();
   });
 
   it('closes on success', async () => {

@@ -203,7 +203,26 @@
       "errorSalaryOrder": "The upper salary must be at least the lower one.",
       "errorSalaryNumber": "Enter a number, or leave it empty.",
       "errorDuplicate": "You have already saved this job — it is on your board.",
-      "errorGeneric": "Could not add the job. Please try again."
+      "errorGeneric": "Could not add the job. Please try again.",
+      "duplicateNotice": "Saved. It looks a lot like “{title}” at {company}, which is already on your board.",
+      "duplicateHint": "Open either card to merge them, keep both, or tell us they are different jobs.",
+      "done": "Got it"
+    },
+    "duplicate": {
+      "badge": "Possible duplicate",
+      "badgeTooltip": "This looks like another job on your board. Open the card to decide.",
+      "title": "Possible duplicate",
+      "body": "This looks like “{title}” at {company}, already on your board.",
+      "bodyMissing": "This looked like another job on your board, but that card is no longer there.",
+      "explainer": "Matched on company and a very similar title. Two separate roles at one company are perfectly normal — you decide.",
+      "explainerHistory": "This card already has its own history, so merging would delete it. Keep both, or tell us they are different jobs.",
+      "merge": "Merge into the earlier one",
+      "keepBoth": "Keep both",
+      "notDuplicate": "Not a duplicate",
+      "merged": "Merged into the earlier card",
+      "dismissed": "Duplicate cleared",
+      "mergeBlocked": "This card has its own history now, so it cannot be merged away.",
+      "error": "Could not save that. Please try again."
     },
     "notAssessed": "Not assessed",
     "notAssessedExplainer": "Ghost risk not assessed — you added this job yourself, so there was no posting to check.",

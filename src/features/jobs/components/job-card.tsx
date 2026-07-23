@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { DuplicateBadge } from './duplicate-panel';
 import { GhostBadge } from './ghost-badge';
 import { SilenceBadge } from './silence-badge';
 import { useBoard } from './board-context';
@@ -183,7 +184,13 @@ export function JobCard({
           unanswered. They share colour semantics and nothing else.
         */}
         <SilenceBadge job={job} />
-        {job.seniority ? <Badge variant="outline">{tSeniority(job.seniority)}</Badge> : null}
+        {/*
+          A third marker, and pointedly not a third *risk* marker: this one is
+          neutral (Spec 18 §4). The two above score the posting and the
+          application; this one only says the board has the same job twice.
+        */}
+        <DuplicateBadge job={job} />
+        {job.seniority ?<Badge variant="outline">{tSeniority(job.seniority)}</Badge> : null}
         {job.work_mode ? <Badge variant="outline">{tWork(job.work_mode)}</Badge> : null}
         {job.contract_type ? <Badge variant="outline">{tContract(job.contract_type)}</Badge> : null}
         {salary ? <span className="text-xs text-muted-foreground">{salary}</span> : null}

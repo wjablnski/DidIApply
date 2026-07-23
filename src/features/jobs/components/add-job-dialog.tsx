@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { CONTRACT_TYPES, JOB_STATUSES, SENIORITIES, WORK_MODES, type JobStatus } from '@/types/job';
+import type { DuplicateNotice } from '@/features/jobs/actions';
 import { DUPLICATE_URL } from '@/features/jobs/lib/create';
 import {
   EMPTY_CREATE_FORM,
@@ -98,6 +99,14 @@ export function AddJobDialog() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<CreateFormState>(EMPTY_CREATE_FORM);
   const [errors, setErrors] = useState<CreateFieldErrors>({});
+  /**
+   * The job was saved and it looks like one already on the board (Spec 18 §6).
+   *
+   * Held in state rather than shown as a toast because the form is replaced by
+   * it: the save succeeded, so leaving the fields in front of the user invites a
+   * second submission of the same job.
+   */
+  const [notice, setNotice] = useState<DuplicateNotice | null>(null);
   const [pending, startTransition] = useTransition();
 
   function set<K extends keyof CreateFormState>(key: K, value: CreateFormState[K]) {
@@ -110,6 +119,7 @@ export function AddJobDialog() {
   function reset() {
     setForm(EMPTY_CREATE_FORM);
     setErrors({});
+    setNotice(null);
   }
 
   function onSubmit() {
@@ -120,7 +130,7 @@ export function AddJobDialog() {
     }
 
     startTransition(async () => {
-      const error = await create(result.value);
+      const { error, duplicateOf } = await create(result.value);
       if (error) {
         // The duplicate is the one failure the user can act on, so it is named
         // and pinned to the field that caused it. Everything else says plainly
@@ -131,6 +141,12 @@ export function AddJobDialog() {
         return;
       }
       toast.success(t('created'));
+      // A fuzzy match is not a failure — the job is on the board either way
+      // (Spec 18 §2). It only changes what the dialog shows on the way out.
+      if (duplicateOf) {
+        setNotice(duplicateOf);
+        return;
+      }
       setOpen(false);
       reset();
     });
@@ -158,6 +174,16 @@ export function AddJobDialog() {
         }
       />
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+        {notice ? (
+          <DuplicateSaved
+            notice={notice}
+            onClose={() => {
+              setOpen(false);
+              reset();
+            }}
+          />
+        ) : (
+          <>
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
@@ -295,8 +321,43 @@ export function AddJobDialog() {
             {pending ? t('submitting') : t('submit')}
           </Button>
         </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * What the dialog becomes after a save that looks like an existing card
+ * (Spec 18 §6).
+ *
+ * It confirms the save first, because that is what happened — a fuzzy match
+ * never blocks the write (§2). The resolution itself lives on the card, not
+ * here: choosing between merge and keep-both needs the other job's history in
+ * front of you, and this dialog does not have it.
+ */
+function DuplicateSaved({
+  notice,
+  onClose,
+}: {
+  notice: DuplicateNotice;
+  onClose: () => void;
+}) {
+  const t = useTranslations('job.create');
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{t('created')}</DialogTitle>
+        <DialogDescription>
+          {t('duplicateNotice', { title: notice.title, company: notice.company })}
+        </DialogDescription>
+      </DialogHeader>
+      <p className="text-sm text-muted-foreground">{t('duplicateHint')}</p>
+      <DialogFooter>
+        <Button onClick={onClose}>{t('done')}</Button>
+      </DialogFooter>
+    </>
   );
 }
 
