@@ -139,6 +139,44 @@ describe('extractFromJsonLd', () => {
       extractFromJsonLd(docWithLd(POSTING), undefined, ' senior  devops ENGINEER '),
     ).not.toBeNull();
   });
+
+  it('decodes the HTML entities boards escape into JSON-LD strings', () => {
+    const draft = extractFromJsonLd(
+      docWithLd({
+        ...POSTING,
+        title: 'Head of Brand &amp; Content',
+        hiringOrganization: { '@type': 'Organization', name: 'Smith &amp; Sons' },
+        description: '<p>R&amp;D&nbsp;team</p>',
+      }),
+    );
+
+    expect(draft?.title).toBe('Head of Brand & Content');
+    expect(draft?.company).toBe('Smith & Sons');
+    expect(draft?.description).toBe('R&D team');
+  });
+
+  it('keeps a fresh block whose title is escaped but the rendered one is not', () => {
+    // RocketJobs writes `"title": "Head of Brand &amp; Content"` for a page whose
+    // h1 reads "Head of Brand & Content". Compared raw the two disagree, so the
+    // stale-block veto discarded a perfectly fresh posting — its dates, its
+    // salary and all — for every job whose title contains an ampersand.
+    const draft = extractFromJsonLd(
+      docWithLd({ ...POSTING, title: 'Head of Brand &amp; Content' }),
+      undefined,
+      'Head of Brand & Content',
+    );
+
+    expect(draft?.title).toBe('Head of Brand & Content');
+    expect(draft?.salary_min).toBe(20000);
+  });
+
+  it('decodes an escaped entity once, not twice', () => {
+    // `&amp;lt;` is the text "&lt;", not a less-than sign — so `&amp;` has to be
+    // the last substitution, or the two passes compound.
+    const draft = extractFromJsonLd(docWithLd({ ...POSTING, title: 'A &amp;lt; B' }));
+
+    expect(draft?.title).toBe('A &lt; B');
+  });
 });
 
 describe('describesOtherPosting', () => {

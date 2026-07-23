@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import bdFixture from './adapters/__fixtures__/bulldogjob.html?raw';
 import nfjFixture from './adapters/__fixtures__/nofluffjobs.html?raw';
+import rjFixture from './adapters/__fixtures__/rocketjobs.html?raw';
 import tpFixture from './adapters/__fixtures__/theprotocol.html?raw';
 import { extract, mergeDrafts, preferRenderedDescription, preferRenderedRange } from './extract';
 
@@ -277,6 +278,58 @@ describe('extract — bulldogjob.pl', () => {
     expect(result?.extractor).toBe('json-ld');
     expect(result?.draft.title).toBe('Senior Backend Engineer (Java, Kotlin, Spring Boot, AWS)');
     expect(result?.draft.salary_min).toBe(13000);
+  });
+});
+
+describe('extract — rocketjobs.pl', () => {
+  const url =
+    'https://rocketjobs.pl/oferta-pracy/blockwise-head-of-brand-content-warszawa-marketing-marketing';
+
+  it('takes the employment facts off the card the block does not state', () => {
+    // Tier 1 is good here — title, company, description, salary and both dates
+    // come from it — but it calls every B2B posting `employmentType: "OTHER"`,
+    // which maps to nothing. The card says "Kontrakt B2B" and "B2B" plainly.
+    const result = extract(doc(rjFixture), url);
+
+    expect(result?.extractor).toBe('json-ld');
+    expect(result?.draft).toMatchObject({
+      title: 'Head of Brand & Content',
+      company: 'Blockwise',
+      salary_min: 16000,
+      salary_max: 22000,
+      currency: 'PLN',
+      contract_type: 'contract',
+      seniority: 'senior',
+      work_mode: 'hybrid',
+      postedAt: '2026-07-23T13:00:23.717Z',
+    });
+  });
+
+  it('does not mistake an escaped title for a stale block', () => {
+    // The board writes `"title": "Head of Brand &amp; Content"` against an h1
+    // that reads "Head of Brand & Content". The §3.1 veto compared the two raw
+    // and threw the whole block away — dates, salary and all — so the posting
+    // fell back to the adapter, which reads no dates at all.
+    const result = extract(doc(rjFixture), url);
+
+    expect(result?.extractor).toBe('json-ld');
+    expect(result?.draft.postedAt).not.toBeNull();
+    expect(result?.draft.validThrough).not.toBeNull();
+  });
+
+  it('falls back to the adapter when the block belongs to another posting', () => {
+    // This board's JSON-LD carries no `url` and no `@id`, exactly like
+    // justjoin.it's, so the rendered title is the only stale-block guard there is.
+    const stale = ldScript({
+      '@type': 'JobPosting',
+      title: 'Kierownik Sklepu',
+      hiringOrganization: { '@type': 'Organization', name: 'Someone Else' },
+      baseSalary: { '@type': 'MonetaryAmount', currency: 'PLN', value: { minValue: 5000, maxValue: 6000 } },
+    });
+    const result = extract(doc(stale + rjFixture), url);
+
+    expect(result?.draft.title).toBe('Head of Brand & Content');
+    expect(result?.draft.salary_min).toBe(16000);
   });
 });
 
