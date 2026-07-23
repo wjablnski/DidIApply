@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import bdFixture from './adapters/__fixtures__/bulldogjob.html?raw';
+import indeedFixture from './adapters/__fixtures__/indeed.html?raw';
 import nfjFixture from './adapters/__fixtures__/nofluffjobs.html?raw';
 import rjFixture from './adapters/__fixtures__/rocketjobs.html?raw';
 import tpFixture from './adapters/__fixtures__/theprotocol.html?raw';
@@ -227,6 +228,53 @@ describe('extract — theprotocol.it', () => {
 
     expect(result?.extractor).toBe('adapter');
     expect(result?.draft.title).toBe('Kotlin Developer (Regular) — AI Forecast');
+  });
+});
+
+describe('extract — indeed.com', () => {
+  const url = 'https://pl.indeed.com/viewjob?jk=69d16671e2106a56';
+
+  it('takes identity, dates and salary from Tier 1, which this posting states in full', () => {
+    const result = extract(doc(indeedFixture), url);
+
+    expect(result?.extractor).toBe('json-ld');
+    expect(result?.draft).toMatchObject({
+      title: 'Programista Presta Shop',
+      company: 'Rise360',
+      salary_min: 7500,
+      salary_max: 12000,
+      currency: 'PLN',
+      work_mode: 'remote',
+      postedAt: '2026-02-27T01:45:10.156Z',
+    });
+  });
+
+  it('falls back to the source url, which Indeed’s JSON-LD never carries', () => {
+    // No `url` in the block is why §3.1's rendered-title veto is the only stale-
+    // block guard on this board — and why the `/jobs?vjk=` side pane is out of
+    // scope rather than shipped unverified.
+    expect(extract(doc(indeedFixture), url)?.draft.url).toBe(url);
+  });
+
+  it('vetoes a block left behind by a client-side navigation', () => {
+    const stale = ldScript({
+      '@type': 'JobPosting',
+      title: 'Java Developer',
+      hiringOrganization: { name: 'Innej Firmy' },
+      datePosted: '2026-01-01',
+    });
+    const result = extract(doc(stale + indeedFixture), url);
+
+    // The stale block is skipped per node, so the page's own block still wins.
+    expect(result?.draft.title).toBe('Programista Presta Shop');
+    expect(result?.draft.company).toBe('Rise360');
+  });
+
+  it('reads nothing off a search page, where the adapter refuses the route', () => {
+    // A real search page carries no JobPosting block, so with the adapter
+    // declining the route both tiers come back empty and nothing is captured.
+    const searchPage = doc('<h1>programista - oferty pracy</h1>');
+    expect(extract(searchPage, 'https://pl.indeed.com/jobs?q=programista')).toBeNull();
   });
 });
 

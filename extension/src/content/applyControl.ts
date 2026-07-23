@@ -27,6 +27,15 @@ const APPLY_SELECTORS: Array<{ matches: (host: string) => boolean; selectors: st
     ],
   },
   {
+    // Indeed labels its off-site apply control "Aplikacja w witrynie firmy" — a
+    // noun phrase that matches none of the apply vocabulary below, and would not
+    // be worth widening the vocabulary for ("aplikacja" alone appears in plenty
+    // of posting prose). Verified on all three sampled postings; the button is a
+    // `<button>` carrying an `href` attribute, so both shapes are listed.
+    matches: (host) => host === 'indeed.com' || host.endsWith('.indeed.com'),
+    selectors: ['#applyButtonLinkContainer button', '#applyButtonLinkContainer a[href]'],
+  },
+  {
     matches: (host) => host === 'linkedin.com' || host.endsWith('.linkedin.com'),
     selectors: [
       '.jobs-apply-button',

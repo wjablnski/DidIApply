@@ -76,7 +76,7 @@ the first two multiply.
 
 | # | Item | Spec | Status |
 | --- | --- | --- | --- |
-| 3.1 | **More site adapters** | [Spec 16](specs/16-site-adapters.md) | 🟡 Phase 19 (one PR per board) — NoFluffJobs ✅, theprotocol.it ✅, Bulldogjob ✅, RocketJobs ✅; Indeed, Glassdoor ⬜ |
+| 3.1 | **More site adapters** | [Spec 16](specs/16-site-adapters.md) | 🟡 Phase 19 (one PR per board) — NoFluffJobs ✅, theprotocol.it ✅, Bulldogjob ✅, RocketJobs ✅, Indeed ✅; Glassdoor ⬜ |
 | 3.2 | **Failed-capture retry queue** | [Spec 17](specs/17-capture-retry-queue.md) | ⬜ Phase 20 |
 | 3.3 | **Duplicate / repost detection** | [Spec 18](specs/18-duplicate-detection.md) | ⬜ Phase 21 |
 
@@ -84,14 +84,18 @@ the first two multiply.
 ([change log](changes/2026-07-22-phase-19-nofluffjobs-adapter.md)), **theprotocol.it**
 ([change log](changes/2026-07-22-phase-19-theprotocol-adapter.md)) and **Bulldogjob**
 ([change log](changes/2026-07-22-phase-19-bulldogjob-adapter.md)) all landed 2026-07-22, and
-**RocketJobs** ([change log](changes/2026-07-23-phase-19-rocketjobs-adapter.md)) on 2026-07-23. What
-remains is **Indeed** and **Glassdoor**, which already have match patterns in the
-manifest and **no adapter behind them**. JSON-LD covers some boards for free, but
-[Spec 16 §3.1](specs/16-site-adapters.md) records why every board still needs a minimal DOM adapter:
-`renderedTitle` is the veto that rejects a stale JSON-LD block after an SPA navigation, and without it
-the second job opened on a client-routed board is captured as the first. theprotocol.it then showed
-the other end of that spectrum — a board with **no `JobPosting` block at all**, where the adapter is
-the whole draft (§3 amendment) and the stale-data risk moves to the framework's own SSR payload (§3.2).
+**RocketJobs** ([change log](changes/2026-07-23-phase-19-rocketjobs-adapter.md)) and **Indeed**
+([change log](changes/2026-07-23-phase-19-indeed-adapter.md)) on 2026-07-23. What remains is
+**Glassdoor**, which already has a match pattern in the manifest and **no adapter behind it** —
+timeboxed and possibly dropped ([Spec 16 §6.3](specs/16-site-adapters.md)). JSON-LD covers some boards
+for free, but [Spec 16 §3.1](specs/16-site-adapters.md) records why every board still needs a minimal
+DOM adapter: `renderedTitle` is the veto that rejects a stale JSON-LD block after an SPA navigation,
+and without it the second job opened on a client-routed board is captured as the first. theprotocol.it
+then showed the other end of that spectrum — a board with **no `JobPosting` block at all**, where the
+adapter is the whole draft (§3 amendment) and the stale-data risk moves to the framework's own SSR
+payload (§3.2). Indeed showed the third: a board whose JSON-LD is good but carries **no `url`**, so
+the rendered title is the *only* stale-block guard — which is why its unsampled side-pane route was
+dropped from the manifest rather than claimed (§5 amendment).
 
 **3.2 — the gap.** [`api.ts`](../extension/src/background/api.ts) returns `network_error` and the
 capture is **gone**. The auto-capture save fires *during a navigation*, possibly offline or with an

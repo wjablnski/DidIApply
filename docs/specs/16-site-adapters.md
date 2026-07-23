@@ -147,6 +147,21 @@ page ("Nowa") appears **only on the recommendation tiles** (§6.5), never on the
 reading it would have dated a stranger's posting. Staleness is scored from JSON-LD's real
 `datePosted` / `validThrough`, which this board does publish.
 
+**Observed 2026-07-23 (Indeed): "none" a third time — but for a different reason, and the reason is
+the interesting part.** Indeed *has* the signals. Its embedded page payload carries
+`"age":"30+ dni temu"` and `"applicants":null` for the posting on screen. Neither reaches the DOM: a
+`TreeWalker` over every text node of all three sampled postings finds no posted-date phrase, no
+applicant count and no repost marker anywhere. So `domScanner` correctly reports nothing, and the
+board still counts as "publishes none" for §4's purposes.
+
+The temptation is to reach into the payload for them, and the answer is no — twice over. §3.2 permits
+an embedded SSR blob only for facts the DOM does not render **and** under an identity check tying the
+blob to the posting in the URL; the age string here is *coarser* than the `datePosted` Indeed already
+publishes in its JSON-LD (`"30+ dni temu"` versus an ISO instant), so it would replace a good fact
+with a worse one. And a signal exists to feed the heuristics on boards with **no** structured date —
+mining one out of a payload on a board that publishes a real `datePosted` is effort spent where §4
+says it is not worth spending.
+
 ---
 
 ## 5. Manifest changes are permission changes
@@ -162,7 +177,8 @@ Adding a board means adding a `content_scripts[].matches` pattern. Two constrain
   already injected into.
 
 Indeed and Glassdoor already have match patterns, so for them this step is a no-op and the adapter is
-the whole change.
+the whole change. *(Superseded for Indeed by the 2026-07-23 amendment below: it was not a no-op, it
+was a narrowing.)*
 
 > **Amendment 2026-07-22 (theprotocol.it): one posting can have more than one URL shape, and the
 > shape you sampled is the one you will miss.**
@@ -205,6 +221,35 @@ the whole change.
 > itself publishes — uncovered. Both domains get a pattern, and the registry maps both hosts to the
 > **same** adapter module, never a copy.
 
+> **Amendment 2026-07-23 (Indeed): a match pattern can be *narrowed*, and dropping a surface you could
+> not verify is the permission-minimising choice, not a regression.**
+>
+> Indeed had `https://*.indeed.com/*` from Phase 5 — a whole-origin claim written when no adapter
+> existed to justify it. Landing the adapter narrowed it to `https://*.indeed.com/viewjob*`, which is
+> the route that was actually verified. This is the first time a board's pattern got *smaller* while
+> its support got *larger*, and it is the shape this section has been arguing for since its first
+> bullet: the pattern describes what we have checked, not what we hope works.
+>
+> What that costs is real and is recorded rather than glossed. Indeed serves the same posting twice:
+> at `/viewjob?jk=<id>`, and inside a **side pane** on the search results page at `/jobs?vjk=<id>`,
+> which swaps postings client-side without a document load. The pane was not sampled (§6.2), and it is
+> the worst case for a blind pattern: the board's JSON-LD carries **no `url`**, so §3.1's
+> `describesOtherPosting` check has nothing to compare and the *only* guard against a stale block
+> after an in-page swap is the rendered-title veto — which needs an adapter whose title anchor has
+> been verified **in the pane**, and ours has not. Claiming the route unverified would mean silently
+> capturing whichever posting the block happened to describe. Losing a capture surface is the cheaper
+> failure.
+>
+> The general rule: **where a board's own structure cannot catch a stale capture, an unverified
+> surface is not claimed.** Restoring it is one line in the manifest once the pane can be sampled, and
+> the manifest comment says so, so this is a deferral with an address rather than a decision to
+> rediscover.
+>
+> A second, smaller point: `*.indeed.com` matches the bare `indeed.com` too, so one pattern covers
+> every country subdomain the board runs (`pl.`, `uk.`, `www.`) — but that is the **manifest's**
+> reach, not the registry's. The registry dispatches on hostname alone, so the adapter re-checks the
+> `/viewjob` + `jk` grammar itself, exactly as Bulldogjob's and RocketJobs' do.
+
 ---
 
 ## 6. The boards, in order
@@ -217,7 +262,7 @@ Ordered by Polish-market share against the effort each one costs, with the hones
 | 2 | ~~**theprotocol.it**~~ ✅ | Pracuj Group's IT board; the pracuj.pl adapter's helpers and vocabulary largely transfer | Shipped 2026-07-22 — and it was **not** thin: the board publishes **no `JobPosting` JSON-LD**, so the adapter is the entire draft (§3 amendment), and its SSR payload gave the repo's first Tier-2 `postedAt` under the §3.2 guard ([change log](../changes/2026-07-22-phase-19-theprotocol-adapter.md)) |
 | 3 | ~~**Bulldogjob**~~ ✅ | Smaller but well-structured; salary and stack are first-class | Shipped 2026-07-22 — "well-structured" held for the *data* and not for the *DOM*: the board ships no `data-test` vocabulary and every class is Tailwind or build-hashed, so only `h1` and the company link are anchorable and everything else comes from `#__NEXT_DATA__` (§3.2). Its JSON-LD commits the blend §6.1 forbids ([change log](../changes/2026-07-22-phase-19-bulldogjob-adapter.md)) |
 | 4 | ~~**RocketJobs**~~ ✅ | Same operator and near-identical shell as justjoin.it | Shipped 2026-07-23 — verified, and the answer was **separate module**: the shell transfers (`h1`, the `?companies=` employer link, build-hashed MUI classes) but the *vocabulary* does not, because this is a non-IT board printing "Pełny etat" / "Starszy specjalista / Senior" / "Praca hybrydowa" where justjoin.it prints "B2B" / "Senior" / "Hybrid". It also renders **other postings' chips on the page** (§6.5) ([change log](../changes/2026-07-23-phase-19-rocketjobs-adapter.md)) |
-| 5 | **Indeed** | Match pattern exists, adapter does not; aggregator, so postings are frequently syndicated | Adapter + §6.2 |
+| 5 | ~~**Indeed**~~ ✅ | Match pattern exists, adapter does not; aggregator, so postings are frequently syndicated | Shipped 2026-07-23 — the match pattern existing turned out to be the problem: it claimed the whole origin, and landing the adapter **narrowed** it to the one route verified (§5 amendment). Verified against **3 postings only** — the board's bot protection ends a sampling run, and that cap is stated rather than papered over. Its JSON-LD is good and needed two board-independent Tier-1 fixes, both of which make Tier 1 *decline* rather than guess ([change log](../changes/2026-07-23-phase-19-indeed-adapter.md)) |
 | 6 | **Glassdoor** | Match pattern exists, adapter does not | **Best-effort, done last** — see §6.3 |
 
 ### 6.1 Salary blocks that differ per contract type
@@ -284,12 +329,69 @@ candidate**: the adapter reads the first *representable* block, whole, contract 
 this matters there is exactly one candidate left, so nothing is being chosen between and nothing is
 mixed.
 
-### 6.2 Aggregators re-host other people's postings
+**Amendment 2026-07-23 (Indeed): the monthly rule was only ever enforced against adapters. Tier 1
+needed it too — and there it is not an exception, it is a decline.**
+
+Three paragraphs above, this section tells adapters to omit a salary quoted on any period but a month,
+because `ExtractedJobDraft` has no period column and an hourly rate in `salary_min` is a number the
+posting never showed. Tier 1 was never held to that rule, and on a board that states the period in
+its JSON-LD (`unitText`) it produces exactly the defect the rule exists to prevent — with the added
+insult that, being a non-gap, it also suppresses the correct figure the adapter read.
+
+So `parseSalary` now **returns nothing when the block states a period other than a month**, currency
+included (a `PLN` code lifted off a yearly figure would otherwise outrank the currency the adapter
+actually read). An unstated period is still taken as monthly, which is what every sampled board meant
+by it.
+
+This is deliberately *not* a third exception to Tier-1 primacy. `preferRenderedRange` and
+`preferRenderedDescription` (§6.4) are exceptions because they let a rendered value **overrule** a
+JSON-LD value that exists. This does the opposite: Tier 1 declines to state a number it cannot
+represent, so the field becomes an ordinary gap and the normal merge fills it. The same shape covers
+the sibling case Indeed provided — a multi-valued `employmentType` naming two contract types the enum
+can tell apart (`["FULL_TIME","CONTRACTOR"]`) yields **no** `contract_type`, because taking the first
+one that maps records a choice the employer did not make. Prefer this shape to a new exception
+whenever the fix can be expressed as "Tier 1 has nothing valid to say here".
 
 On Indeed the `source_url` is Indeed, the company's own careers page is elsewhere, and the same role
 is very likely already on the board from another site. Two consequences, both handled outside this
 spec: `isCompanyDomainMismatch` already skips known job-board hosts (Indeed is in `JOB_BOARD_HOSTS`),
 and the duplicate this creates is [Spec 18](18-duplicate-detection.md)'s problem, not the adapter's.
+
+**Verified 2026-07-23 (Indeed), plus three findings the aggregator model predicts and one it does
+not.**
+
+*The sample is three postings.* Indeed's bot protection interrupts a sampling run, and nothing in this
+repo works around it (§6.3's principle applies to every board, not only Glassdoor). So the anchors
+were verified across three postings and a listing page, and every claim in the adapter header is
+scoped to that. Three is thin, and saying so is part of the finding: the anchors chosen are the ones
+that held on all three (`h1`, `[data-testid="inlineHeader-companyName"]`, `#jobDescriptionText`,
+`#salaryInfoAndJobType`, `#applyButtonLinkContainer`), and the fields that varied were left to Tier 1
+rather than guessed at from one observation.
+
+*The JSON-LD is good, and gets exactly two things wrong — both of which are the aggregator's nature.*
+It carries title, company, description, `datePosted`, a monthly `baseSalary` and `TELECOMMUTE`, so
+Tier 1 owns the draft on this board and the adapter is a gap-filler. What it gets wrong, it gets wrong
+because it syndicates: a posting whose page offers three forms of contract is published as
+`employmentType: ["FULL_TIME","CONTRACTOR"]`, and a salary is published with an explicit
+`unitText` on whatever period the *source* quoted. Both fixes live in Tier 1, not in the adapter, and
+both take the same form — **when JSON-LD states something the draft cannot represent, Tier 1 declines
+the field** rather than picking a value, which turns it into an ordinary gap `mergeDrafts` lets the
+adapter fill. Neither is an exception to Tier-1 primacy; the count stays at the two in §6.1 and §6.4.
+
+*And one finding the model does not predict: `validThrough` can be **generated at render time**.*
+Indeed's three sampled postings each carried a `validThrough` that tracked the page's own load time to
+the second, with a constant +1 h offset — three loads, three different values, the same offset. It is
+not a date the employer set; it is `now + 1h` written into a required field. Consequences: the
+Ghostbuster's expiry heuristic learns nothing from it (a posting fetched today always looks valid),
+and — worse — a *re-*capture of the same job would show a "fresher" expiry than the first. This is
+**recorded, not mechanised.** Detecting a synthesized timestamp needs two observations of one posting
+minutes apart, which the capture pipeline does not have and should not acquire; the existing scoring
+already leans on `datePosted` (real here) and the derived silence timer (Spec 10), neither of which
+this touches. The next author gets the fact instead of the surprise.
+
+*The side pane at `/jobs?vjk=<id>` was not sampled* and is deliberately out of scope — see the §5
+amendment for why the missing `url` in Indeed's block makes that a capture-the-wrong-job risk rather
+than a merely-untested one.
 
 ### 6.3 Glassdoor is best-effort and may be dropped
 

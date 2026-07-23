@@ -26,7 +26,15 @@ export default defineManifest({
     {
       matches: [
         'https://*.linkedin.com/jobs/*',
-        'https://*.indeed.com/*',
+        // Narrowed from `https://*.indeed.com/*` when the adapter landed (Spec 16
+        // §5). `/viewjob` is the route that was verified; the board's other
+        // posting surface — the side pane at `/jobs?vjk=<id>`, which swaps
+        // postings client-side — is deliberately dropped rather than claimed
+        // unverified: Indeed's JSON-LD carries no `url`, so a stale block there
+        // can only be caught by a rendered title no adapter has been checked
+        // against. It costs a capture surface; capturing the wrong job silently
+        // costs more. Restore the pattern when the pane can be sampled.
+        'https://*.indeed.com/viewjob*',
         'https://*.glassdoor.com/*',
         'https://*.pracuj.pl/*',
         'https://*.justjoin.it/*',
