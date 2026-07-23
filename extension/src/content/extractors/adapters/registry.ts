@@ -9,6 +9,7 @@ import { justJoinItAdapter } from './justjoinit';
 import { linkedInAdapter } from './linkedin';
 import { noFluffJobsAdapter } from './nofluffjobs';
 import { pracujPlAdapter } from './pracujpl';
+import { rocketJobsAdapter } from './rocketjobs';
 import { theProtocolAdapter } from './theprotocol';
 
 /**
@@ -31,6 +32,10 @@ const ADAPTERS: Array<{ matches: (host: string) => boolean; adapter: SiteAdapter
     matches: (host) => /^(.+\.)?bulldogjob\.(pl|com)$/.test(host),
     adapter: bulldogjobAdapter,
   },
+  // RocketJobs is justjoin.it's sibling board (same company, same MUI skeleton)
+  // but a different vocabulary, so it gets its own module rather than a second
+  // host match on `justJoinItAdapter` — Spec 16 §6 row 4.
+  { matches: (host) => host === 'rocketjobs.pl' || host.endsWith('.rocketjobs.pl'), adapter: rocketJobsAdapter },
 ];
 
 /** The adapter registered for a hostname, or null. */
