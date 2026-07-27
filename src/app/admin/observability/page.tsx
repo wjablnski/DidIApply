@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/service-role';
+import { requestNow } from '@/lib/now';
 import {
   summarizeFailures,
   type ParseFailureRow,
@@ -42,7 +43,10 @@ export default async function ObservabilityPage() {
   // can see the RLS-locked `parse_failures` table (no select policy exists). It is
   // constructed here, in a Server Component, past the operator gate, and never
   // imported anywhere that reaches the browser. It reads; it never writes.
-  const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  // `requestNow()` is the request's one clock reading (Spec 10's pure, cache()d
+  // instant) — the window floor and the summary's `now` must share it.
+  const nowMs = requestNow();
+  const since = new Date(nowMs - WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
   const service = createSupabaseServiceRoleClient();
   const { data } = await service
     .from('parse_failures')
@@ -51,7 +55,7 @@ export default async function ObservabilityPage() {
     .order('at', { ascending: false });
 
   const summary = summarizeFailures((data ?? []) as ParseFailureRow[], {
-    now: new Date(),
+    now: new Date(nowMs),
     windowDays: WINDOW_DAYS,
   });
 
