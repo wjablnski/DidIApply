@@ -75,6 +75,15 @@ export const ParseJobRequest = z.object({
    * as `applied` with an `applied_at` stamp rather than merely `saved`.
    */
   applied: z.boolean().default(false),
+  /**
+   * The extension build that produced this draft (Spec 21 §4). Optional and
+   * back-compatible by construction: a build from before Spec 21 sends nothing,
+   * the server reads `undefined`, and Spec 20 records `ext_version: null`. It is
+   * recorded, never trusted — a self-reported diagnostic that gates nothing and
+   * is used in no security decision. Length-capped so it cannot be a
+   * storage-abuse vector; otherwise taken as-is.
+   */
+  extensionVersion: z.string().max(32).optional(),
 });
 export type ParseJobRequest = z.infer<typeof ParseJobRequest>;
 

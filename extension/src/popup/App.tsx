@@ -12,6 +12,7 @@ import { DEFAULT_SETTINGS, type ExtensionSettings } from '../shared/settings';
 import { sendMessage } from '../shared/messaging';
 import type { QueueState } from '../shared/messages';
 import { queueReason } from '../shared/queue-copy';
+import { EXTENSION_VERSION } from '../shared/version';
 
 const CATALOGS = { pl, en } as const;
 type Locale = keyof typeof CATALOGS;
@@ -296,6 +297,13 @@ function Popup({ locale, onLocaleChange }: { locale: Locale; onLocaleChange: (ne
           </Button>
         </div>
       )}
+
+      {/* The extension's own version (Spec 21 §3), always visible in both auth
+          branches. Not a catalog entry — a `v` and MAJOR.MINOR.PATCH integers
+          need no translation. Muted mono numerals, per the design system. */}
+      <p className="pt-0.5 text-right font-mono text-[10px] tabular-nums text-muted-foreground">
+        v{EXTENSION_VERSION}
+      </p>
     </main>
   );
 }

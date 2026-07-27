@@ -85,6 +85,24 @@ describe('ParseJobRequest', () => {
     });
     expect(parsed.signals?.repostHint).toBe(true);
   });
+
+  it('records the extension version when the build sends it (Spec 21 §4)', () => {
+    const parsed = ParseJobRequest.parse({ ...base, extensionVersion: '1.0.0' });
+    expect(parsed.extensionVersion).toBe('1.0.0');
+  });
+
+  it('is back-compatible: a build from before Spec 21 sends no version', () => {
+    // The guarantee the field exists for — an older bundle omits it entirely,
+    // and the server reads undefined rather than rejecting the capture.
+    const parsed = ParseJobRequest.parse(base);
+    expect(parsed.extensionVersion).toBeUndefined();
+  });
+
+  it('rejects an over-long extension version (storage-abuse cap)', () => {
+    expect(
+      ParseJobRequest.safeParse({ ...base, extensionVersion: '9'.repeat(33) }).success,
+    ).toBe(false);
+  });
 });
 
 describe('ParsedJobPayload', () => {

@@ -1,16 +1,19 @@
 import { defineManifest } from '@crxjs/vite-plugin';
 
-import pkg from '../package.json';
+import { EXTENSION_VERSION } from './src/shared/version';
 
 /**
  * MV3 manifest (Spec 03). Scoped host permissions (the API origin only), no
  * remote code (CSP), and the three entrypoints: popup, background SW, content
  * script. Job-board match patterns are intentionally conservative.
+ *
+ * `version` is EXTENSION_VERSION, NOT package.json's — the store versions this
+ * artifact on its own cadence (Spec 21 §2). Bump it in `src/shared/version.ts`.
  */
 export default defineManifest({
   manifest_version: 3,
   name: 'DidIApply',
-  version: pkg.version,
+  version: EXTENSION_VERSION,
   description: 'Capture jobs and detect ghost postings.',
   action: {
     default_popup: 'src/popup/index.html',
