@@ -42,6 +42,7 @@ export default defineConfig({
 
         'src/features/**/*actions.ts', // Server Actions need a live session; their judgement lives in pure siblings
         'src/features/security/store.ts', // Supabase RPC glue; the rules are tested in rate-limit.ts
+        'src/features/observability/record-failure.ts', // Supabase RPC glue; the pure logic is tested in lib/record.ts
         'extension/src/background/service-worker.ts', // MV3 SW entry orchestrator (chrome glue)
         'extension/src/content/content-script.ts', // content entry orchestrator (chrome glue)
         'extension/src/shared/messaging.ts', // chrome.runtime/tabs glue

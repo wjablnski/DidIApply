@@ -9,6 +9,7 @@ import { clientIpFrom } from '@/features/security/client-ip';
 import { POLICIES, subjectForEmail, subjectForIp } from '@/features/security/policies';
 import { enforceAll } from '@/features/security/rate-limit';
 import { supabaseRateLimitStore } from '@/features/security/store';
+import { recordRateLimitFailOpen } from '@/features/observability/record-failure';
 import { NewPasswordInput, ResetRequestInput, authErrorMessageKey } from './schema';
 import {
   resetResponseFor,
@@ -60,6 +61,7 @@ export async function requestPasswordReset(
       { policy: POLICIES.passwordResetEmail, subject: subjectForEmail(parsed.data.email) },
     ],
     supabaseRateLimitStore,
+    (policyName) => void recordRateLimitFailOpen(policyName),
   );
   if (!gate.allowed) return resetResponseFor('rate_limited', message);
 

@@ -6,8 +6,15 @@
  * but *which routes are guarded* is exactly the judgement worth pinning down.
  */
 
-/** Routes that require an authenticated session. */
-export const PROTECTED_PREFIXES = ['/dashboard'] as const;
+/**
+ * Routes that require an authenticated session.
+ *
+ * `/admin` is the cheap gate the middleware can do (signed in vs not). The real
+ * operator check — "is this email on the `ADMIN_EMAILS` allowlist" — is a second,
+ * stricter gate that lives in the route and returns `notFound()` (a 404, not a
+ * 403) to a signed-in non-operator (Spec 20 §6).
+ */
+export const PROTECTED_PREFIXES = ['/dashboard', '/admin'] as const;
 
 /** Auth routes an already-authenticated user should be bounced away from. */
 export const AUTH_PREFIXES = ['/login', '/reset-password'] as const;
