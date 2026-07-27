@@ -19,6 +19,7 @@ import { isInboundMessage, isOutboundMessage } from '../shared/messages';
 import { sendMessage } from '../shared/messaging';
 import { DEFAULT_SETTINGS, type ExtensionSettings } from '../shared/settings';
 import { getSettings } from '../shared/settings-store';
+import { EXTENSION_VERSION } from '../shared/version';
 
 const LOCALE_KEY = 'didiapply.locale';
 const TOAST_MS = 3200;
@@ -52,6 +53,10 @@ function buildRequest(): ParseJobRequest | null {
     signals: scan.signals,
     persist: false,
     applied: false,
+    // Stamp the build that extracted this draft (Spec 21 §4). Set at the one
+    // assembly point, so it also travels with a queued payload (Phase 20) and a
+    // cross-build drain attributes the capture to the build whose adapter ran.
+    extensionVersion: EXTENSION_VERSION,
   };
 }
 

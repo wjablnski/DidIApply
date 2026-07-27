@@ -67,7 +67,7 @@ written months early is stale by the time it is read.
 | 18 — Duplicate & Repost Detection | 🔵 Implemented (Phase 21 — migration `0010_duplicates.sql`) |
 | 19 — Data Export, Account Deletion & Privacy Policy | 🟢 Approved (Phase 24) — no migration (existing cascade + Admin API) |
 | 20 — Observability | 🟢 Approved (Phase 23) — migration `0011_parse_failures.sql` |
-| 21 — Extension Versioning & Release Discipline | 🟢 Approved (Phase 22) — first of the Tier 4 build phases |
+| 21 — Extension Versioning & Release Discipline | 🔵 Implemented (Phase 22 — `version.ts` decoupled from `package.json`; first published `1.0.0`) |
 
 ## How to change a spec
 
