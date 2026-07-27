@@ -158,6 +158,44 @@ observability, consumes the version) → Phase 24 (Spec 19, data rights, indepen
 
 ---
 
+## Tier 6 — engagement & momentum analytics (nice-to-have)
+
+**Requested 2026-07-27.** Not a hole anyone falls into — these make an already-working product
+*motivating*. Everything the analytics show today is about the market (Phase 18's response rate) or the
+posting (the ghost score); nothing reflects the user's **own effort** back at them — *am I keeping the
+search up?* That is the gap this tier fills, and it is cheap: all of it is derivable from data already
+kept, no migration, except where noted. Unspecced by design (the tier-start rule at the top of this
+file) — each becomes a `docs/specs/` entry when its phase begins.
+
+**Two rules a builder here must not break.**
+
+1. **Count the right event.** "An application" is the transition into `applied` in the Phase 17
+   `job_events` log — **not** `jobs.created_at`. A saved-but-not-applied card is not an application;
+   this is the rule [`time-stats.ts`](../src/features/analytics/time-stats.ts) already enforces ("a job
+   with no `applied` event is not an application"). Every count below is over `applied` events, so a
+   "today" figure means *applied today*, not *saved today*. Watch the **day boundary**: `requestNow()`
+   is server UTC, and "today" is the user's local day — bucket by the viewer's timezone (client-side, or
+   a stored offset), or a late-evening application lands on tomorrow's bar.
+2. **No ghost colour.** Green/amber/red is ghost risk only (Spec 07, and the explicit Phase 18 rule that
+   *nothing* in the Insights block is coloured — a quiet week is not a failure state). Charts use the
+   `bg-chart-*` palette (cobalt-led), figures are `font-mono tabular-nums`.
+
+| # | Item | Data | Notes |
+| --- | --- | --- | --- |
+| 6.1 | **Applications-today counter** (dashboard) | existing | A small KPI — *N applications today* — near the board summary. The user's core ask: at-a-glance proof the day is (or isn't) moving. Same `applied`-event source as 6.2. |
+| 6.2 | **Applications-per-day chart** (analytics) | existing | A bar/area timeline of applies over the last N days — reveals streaks and dead stretches a single "per week" number hides. Optionally overlay *responses received* on the same axis (a second `bg-chart-*` series) so effort and reply arrive side by side. |
+| 6.3 | **Activity streak + weekly pace-to-target** | existing + a user-set target (small new state) | Consecutive days with ≥1 apply, and this week's count against a goal the user sets (e.g. 5/week). Phase 18 already computes applications/week; this gives it a target to sit against. The only item needing new stored state (the target) — a settings row, not a migration-heavy feature. |
+| 6.4 | **Application → interview → offer funnel** | existing | Counts (and conversion %) across the pipeline: of everything applied, how many reached `interviewing`, then `offer`. Distinct from the Kanban lanes (which show *current* position) — this is cumulative reach, the honest "is any of this working" view. Denominator honesty as in Phase 18: exclude jobs with no `applied` event. |
+| 6.5 | **Response-time distribution** | existing | Phase 18 gives median + p75 days-to-first-reply; a small histogram shows the *shape* — a bimodal "fast or never" is a different world than a steady two-week norm, and the median hides it. |
+| 6.6 | **Source effectiveness** (volume × response rate) | existing | Phase 18 already slices response rate by source, but a 1-of-1 source reads as 100%. Pair the rate with the volume behind it so "LinkedIn: 40 applied, 12% reply" beats a misleading perfect score off one data point (respect `MIN_SAMPLE`). |
+
+**Where it lives.** 6.1 is the dashboard shell (near the existing board/ghost summary); 6.2 and 6.4–6.6
+extend the analytics **Insights** card built in Phase 18; 6.3 spans both (streak on the board, target in
+settings). All of 6.1–6.2 and 6.4–6.6 are pure functions over the event log — colocate them beside
+`time-stats.ts` under the 85% gate, exactly as Phase 18 did.
+
+---
+
 ## Working order
 
 1. ~~**Tier 1** — three phases (14, 15, 16), one PR each, in the listed order.~~ ✅
