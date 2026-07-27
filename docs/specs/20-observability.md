@@ -178,16 +178,31 @@ table exists for:
    silent line in a log.
 
 **Gating — stricter than auth, and it must be.** The middleware only knows *signed in vs not*; "is
-this the operator" is a second gate that lives in the route:
+this the operator" is a second gate that lives in the route.
+
+> **Amendment (Phase 23, implemented).** The gate is **role-based access control**, not the
+> `ADMIN_EMAILS` env allowlist this section originally specified. The allowlist was safe as written
+> (the email came from the server-verified `getUser()`, the var was server-only, it failed closed, and
+> non-operators got a 404), but it coupled authorization to a **mutable identity** (email) and to
+> **deploy-time config** (a var change + redeploy to grant access). RBAC makes a role a piece of
+> **data**, checked in the database against the verified JWT. The rest of the gate — 404 not 403,
+> service-role read, neutral dashboard — is unchanged.
 
 - `/admin` is added to `PROTECTED_PREFIXES` (must be signed in — the cheap gate the middleware can do).
-- The route/layout reads `auth.getUser().email` and compares it against an **`ADMIN_EMAILS`**
-  allowlist — a **server-only** env var (never `NEXT_PUBLIC_`, same rule as `ENABLE_PREVIEW` and the
-  service-role key). A signed-in **non**-operator gets `notFound()` — a **404, not a 403** — so the
-  route does not even confirm it exists (the same enumeration-safety posture as Spec 12's auth flows).
-- The membership check — *"is this email an operator?"* — is a **pure** function
-  (`src/features/observability/lib/operator.ts`: parse the comma-separated allowlist, trim, lowercase,
-  compare) and is tested. The env read and the `notFound()` are glue.
+- Migration `0012_user_roles.sql` adds an `app_role` enum (`'operator'`), a **`user_roles`** table
+  (`user_id` → `auth.users`, `role`, `granted_at`, PK `(user_id, role)`), and a `has_role(app_role)`
+  `security definer` function. The table is **RLS-locked with a read-your-own policy and no write
+  policy** (the `rate_limit_hits` posture): a user can see their own roles but **cannot grant one** —
+  a role is assigned out-of-band (a SQL `insert`), never self-serve.
+- The route reads the operator flag with `supabase.rpc('has_role', { p_role: 'operator' })` on the
+  **user-scoped** client, so the JWT the function sees is the caller's own and `has_role` can only
+  ever report on `auth.uid()`. A signed-in **non**-operator (missing grant, `null`, or an RPC error —
+  all treated as "not an operator", so it **fails closed**) gets `notFound()` — a **404, not a
+  403** — so the route does not even confirm it exists (the same enumeration-safety posture as Spec
+  12's auth flows).
+- The membership judgement now lives **in the database** (`has_role`), not a pure TS function — it is
+  a one-line `exists` against `user_roles` and is exercised by the migration; the RPC call and the
+  `notFound()` around it are glue.
 
 The data query uses the **service-role client** (the only reader that can see an RLS-locked table),
 constructed server-side in the route, never imported anywhere that reaches the browser. It reads;
@@ -246,30 +261,32 @@ failures visible; it does not claim to catch the unanticipated ones.
   a malformed/absent `sourceUrl` yields `null`, never a throw; the full path never appears in the
   built arguments; `completeness`/`extractor`/`ext_version` pass through; a missing `ext_version`
   becomes `null`.
-- `operator.ts`: a listed email (case/space-insensitive) is an operator; an unlisted one is not; an
-  empty/absent allowlist admits **no one** (fails closed — an unset env must not open the dashboard).
+- The operator check is now a database function (`has_role`), not a pure TS module: a granted user is
+  an operator, a user without the grant is not, and a `null`/error is not (fail closed). Its behaviour
+  is fixed by the migration; the route's `has_role` call and the `notFound()` around it are glue.
 - The recorder is best-effort by construction: a rejecting RPC does not propagate (asserted at the
   wrapper's tested seam or via the pure recorder returning arguments the wrapper is documented to
   swallow).
 - Route classifier gains `/admin` (protected).
 
-Route handler and the service-role query are glue, outside the gate — the PII trimming and the
-operator check, which are the judgement, are not.
+Route handler and the service-role query are glue, outside the gate — the PII trimming (`record.ts`),
+which is the judgement, is not.
 
 ---
 
 ## 10. Definition of done
 
-- [ ] `0011_parse_failures.sql` — RLS-locked table + `record_parse_failure` RPC; **dry-run, then applied**
-- [ ] `record.ts` (pure: host reduction + argument build) + colocated tests
-- [ ] `operator.ts` (pure: allowlist membership, fails closed) + colocated tests
-- [ ] Ingress: the three failure exits each fire the best-effort recorder; response unchanged
-- [ ] `rate-limit.ts` fail-open additionally records `rate_limit_store_unavailable`
-- [ ] `/admin/observability` route, `ADMIN_EMAILS`-gated (404 for non-operators), service-role read
-- [ ] `/admin` added to `PROTECTED_PREFIXES` (+ classifier test)
-- [ ] Dashboard: by-board, by-day-and-code, fail-open count; neutral colour, mono numerals, both themes
-- [ ] `npm run typecheck`, `npm run test:coverage` (≥85%), `npm run build` all green
+- [x] `0011_parse_failures.sql` — RLS-locked table + `record_parse_failure` RPC; **dry-run, then applied**
+- [x] `0012_user_roles.sql` — `app_role` enum + RLS-locked `user_roles` (read-own, no-write) + `has_role` RPC; **dry-run, then applied**
+- [x] `record.ts` (pure: host reduction + argument build) + colocated tests
+- [x] Operator gate is the `has_role('operator')` RPC (fails closed on missing grant / null / error)
+- [x] Ingress: the three failure exits each fire the best-effort recorder; response unchanged
+- [x] `rate-limit.ts` fail-open additionally records `rate_limit_store_unavailable`
+- [x] `/admin/observability` route, RBAC-gated (404 for non-operators), service-role read
+- [x] `/admin` added to `PROTECTED_PREFIXES` (+ classifier test)
+- [x] Dashboard: by-board, by-day-and-code, fail-open count; neutral colour, mono numerals, both themes
+- [x] `npm run typecheck`, `npm run test:coverage` (≥85%), `npm run build` all green
 
 **Operator actions (outside the repo):**
 
-- [ ] Set `ADMIN_EMAILS` (server-only) in the deployment environment
+- [ ] Grant the operator role — a SQL `insert into public.user_roles (user_id, role) values ('<id>', 'operator')`, run against the database (SQL console / service-role), never self-serve. No redeploy.

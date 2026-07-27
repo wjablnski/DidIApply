@@ -22,24 +22,37 @@ export type RateLimitStore = (
   subject: string,
 ) => Promise<RateLimitDecision>;
 
+/**
+ * Notified with the policy name when a fail-open happens (Spec 20 §4). Injected —
+ * so this module stays pure and testable, and the observability write it triggers
+ * lives in glue. Defaults to a no-op; a caller that wants the fail-open recorded
+ * passes the best-effort recorder.
+ */
+export type FailOpenReporter = (policyName: string) => void;
+
+const noopReporter: FailOpenReporter = () => {};
+
 const ALLOWED_ON_FAILURE: RateLimitDecision = { allowed: true, remaining: 0, retryAfter: 0 };
 
 /**
  * Count one hit against `policy` for `subject`.
  *
  * **Fails open.** A limiter that cannot reach its store must not become an outage
- * that locks every user out of their own board. The trade is explicit and logged:
- * while the store is down, the limits do not apply.
+ * that locks every user out of their own board. The trade is explicit and logged
+ * — and, since Spec 20, also *recorded* via `reportFailOpen`, so a limiter that is
+ * down for a day is no longer a silent line in a log nobody reads.
  */
 export async function enforce(
   policy: RateLimitPolicy,
   subject: string,
   store: RateLimitStore,
+  reportFailOpen: FailOpenReporter = noopReporter,
 ): Promise<RateLimitDecision> {
   try {
     return await store(policy, subject);
   } catch (error) {
     console.warn(`[rate-limit] ${policy.name} store unavailable, allowing request`, error);
+    reportFailOpen(policy.name);
     return ALLOWED_ON_FAILURE;
   }
 }
@@ -53,10 +66,11 @@ export async function enforce(
 export async function enforceAll(
   checks: ReadonlyArray<{ policy: RateLimitPolicy; subject: string }>,
   store: RateLimitStore,
+  reportFailOpen: FailOpenReporter = noopReporter,
 ): Promise<RateLimitDecision> {
   let last: RateLimitDecision = ALLOWED_ON_FAILURE;
   for (const { policy, subject } of checks) {
-    last = await enforce(policy, subject, store);
+    last = await enforce(policy, subject, store, reportFailOpen);
     if (!last.allowed) return last;
   }
   return last;

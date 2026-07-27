@@ -8,6 +8,7 @@ import { clientIpFrom } from '@/features/security/client-ip';
 import { POLICIES, subjectForEmail, subjectForIp } from '@/features/security/policies';
 import { enforceAll } from '@/features/security/rate-limit';
 import { supabaseRateLimitStore } from '@/features/security/store';
+import { recordRateLimitFailOpen } from '@/features/observability/record-failure';
 import { AuthIntent, LoginInput, authErrorMessageKey } from './schema';
 
 export interface AuthFieldErrors {
@@ -64,6 +65,7 @@ export async function authenticate(
       ...(intent === 'signup' ? [{ policy: POLICIES.signupIp, subject: ip }] : []),
     ],
     supabaseRateLimitStore,
+    (policyName) => void recordRateLimitFailOpen(policyName),
   );
   // Deliberately one message for every policy: saying *which* limit was hit would
   // be an account-existence oracle.

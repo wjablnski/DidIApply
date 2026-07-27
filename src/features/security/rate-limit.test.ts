@@ -55,6 +55,25 @@ describe('enforce', () => {
     expect(warn).toHaveBeenCalledOnce();
     expect(String(warn.mock.calls[0][0])).toContain('auth_ip');
   });
+
+  it('reports the fail-open with the policy name when the store is unreachable (Spec 20)', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const report = vi.fn();
+    const store: RateLimitStore = async () => {
+      throw new Error('connection refused');
+    };
+
+    await enforce(POLICIES.authIp, 'ip:1.2.3.4', store, report);
+    expect(report).toHaveBeenCalledOnce();
+    expect(report).toHaveBeenCalledWith('auth_ip');
+  });
+
+  it('does not report a fail-open on a normal allow or deny', async () => {
+    const report = vi.fn();
+    await enforce(POLICIES.authIp, 'ip:1.2.3.4', fakeStore(), report);
+    await enforce(POLICIES.authIp, 'ip:1.2.3.4', fakeStore({ 'auth_ip|ip:1.2.3.4': DENY }), report);
+    expect(report).not.toHaveBeenCalled();
+  });
 });
 
 describe('enforceAll', () => {
@@ -102,5 +121,27 @@ describe('enforceAll', () => {
 
   it('allows an empty check list', async () => {
     await expect(enforceAll([], fakeStore())).resolves.toMatchObject({ allowed: true });
+  });
+
+  it('threads the fail-open reporter to each policy it evaluates', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const report = vi.fn();
+    const store: RateLimitStore = async () => {
+      throw new Error('connection refused');
+    };
+
+    await enforceAll(
+      [
+        { policy: POLICIES.authIp, subject: 'ip:1.2.3.4' },
+        { policy: POLICIES.authEmail, subject: 'email:abc' },
+      ],
+      store,
+      report,
+    );
+
+    // Both fail open (the store throws for every subject), so both are reported.
+    expect(report).toHaveBeenCalledTimes(2);
+    expect(report).toHaveBeenCalledWith('auth_ip');
+    expect(report).toHaveBeenCalledWith('auth_email');
   });
 });

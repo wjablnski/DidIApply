@@ -134,12 +134,13 @@ and 4.4 is an external store review whose only in-repo part is a small Spec 08 C
 order is 22 → 23 → 21… no:** dependency order is **Phase 22 (Spec 21, versioning) → Phase 23 (Spec 20,
 observability, consumes the version) → Phase 24 (Spec 19, data rights, independent)**. See the
 [change log](changes/2026-07-27-tier-4-specs.md). **Phase 22 shipped 2026-07-27**
-([change log](changes/2026-07-27-phase-22-extension-versioning.md)); Phase 23 (observability) is next.
+([change log](changes/2026-07-27-phase-22-extension-versioning.md)); **Phase 23 shipped 2026-07-27**
+([change log](changes/2026-07-27-phase-23-observability.md)); Phase 24 (data rights) is next.
 
 | # | Item | Spec / Phase | Notes |
 | --- | --- | --- | --- |
 | 4.5 | **Extension versioning & release discipline** | [Spec 21](specs/21-extension-versioning.md) / Phase 22 ✅ | Shipped 2026-07-27 ([change log](changes/2026-07-27-phase-22-extension-versioning.md)). `EXTENSION_VERSION` now lives in [`version.ts`](../extension/src/shared/version.ts), independent of `package.json`; `manifest.config.ts` reads it, the popup surfaces it, and it rides the parse ingress as an **optional, back-compatible** field (older builds send nothing → recorded `null`; recorded, never trusted). First published version pinned at **`1.0.0`** — the one number that cannot be renumbered. It travels with the queued payload by construction (Phase 20), so a cross-build drain attributes to the extracting build. |
-| 4.2 | **Observability** | [Spec 20](specs/20-observability.md) / Phase 23 ⬜ | The limiter **fails open with `console.warn`** ([`rate-limit.ts`](../src/features/security/rate-limit.ts)) — correct, invisible. Same for parse failures, the best early signal *a site redesigned and an adapter broke*. Chosen: an in-repo `parse_failures` table (migration `0011`) + operator dashboard over Sentry — records **host, not URL; no `user_id`**; best-effort so it never changes the response. |
+| 4.2 | **Observability** | [Spec 20](specs/20-observability.md) / Phase 23 ✅ | Shipped 2026-07-27 ([change log](changes/2026-07-27-phase-23-observability.md)). In-repo `parse_failures` table (migration `0011`, RLS-locked, `security definer` writer) + operator-only `/admin/observability` dashboard over Sentry — records **host, not URL; no `user_id`**; best-effort so it never changes the response. The limiter's fail-open now records `rate_limit_store_unavailable` alongside its `console.warn`. Gate is **404 for non-operators** via **RBAC** — migration `0012_user_roles.sql` (`app_role` enum + RLS-locked `user_roles` + `has_role` `security definer` fn), replacing the initial `ADMIN_EMAILS` allowlist after a mid-phase course-correction (authz should be data, not a mutable email in deploy-time config); fails closed. **Operator action:** grant the role with a SQL `insert into public.user_roles`, no redeploy. |
 | 4.1 | **GDPR: export, deletion, privacy policy** | [Spec 19](specs/19-data-rights.md) / Phase 24 ⬜ | Polish-default product, EU users, personal data, **no door for erasure**. `on delete cascade` is already wired in [`0001_init.sql`](../supabase/migrations/0001_init.sql), so deletion is a **privilege** problem (Admin API, id bound to the session), not plumbing. Export is a JSON document + CSV of jobs. Privacy policy is a flagged template; its `/privacy` page is the URL 4.4 must point at. No migration. |
 | 4.3 | **Edge WAF configuration** | **not a spec** — [Spec 09 §8](specs/09-abuse-protection.md) | Already specified; still not applied. **Not a code task** — Vercel/Cloudflare configuration in the hosting platform. Delivered as a platform apply-checklist, not a PR against this repo. |
 | 4.4 | **Chrome Web Store listing + landing page "Add to Chrome" CTA** | **not a spec** — external + Spec 08 amendment | The extension is the entire capture funnel and is not distributed. Needs store assets, a privacy disclosure (Spec 19's `/privacy`), and a review cycle — lead time, so start it before it blocks. **The landing page CTA is the last step of this item, not separate work**: today [Spec 08 §2 row 2](specs/08-landing-page.md) sends the hero's primary CTA to `/login`, and "① install the extension" in how-it-works is prose with no link — there is no `chrome.google.com/webstore/...` URL anywhere in the repo to point a button at. Wiring an "Add to Chrome" button before the listing exists means linking to a placeholder, the same trust cost Spec 16 refuses to pay with a stale adapter. **Order:** submit for review → get the listing URL → then land the CTA (hero secondary action, alongside step ① in how-it-works) as a small Spec 08 amendment, not a new spec. **Depends on 4.5 shipping first** (the first published version). |
@@ -154,6 +155,44 @@ observability, consumes the version) → Phase 24 (Spec 19, data rights, indepen
 | 5.2 | **Extension e2e + popup a11y** | The extension has no end-to-end coverage at all, and the popup is outside the axe gate that covers every web surface. |
 | 5.3 | **Board scale** (incl. the search index) | The board loads every job and filters client-side. Correct at 100 cards, wrong at 2000. Server-side filtering or virtualization — **not urgent**, and premature until someone has 2000 cards. **The text index belongs here, not earlier:** every query the app issues today is already covered (all of them lead with `user_id`, which makes the RLS predicate a seek), and Phase 13 search never reaches the database at all — it filters the loaded array in [`lib/search.ts`](../src/features/jobs/lib/search.ts). A GIN index on `title`/`company` now would index a column no predicate references: pure write amplification on every insert and every status move, and the planner would never open it. **Trigger:** the moment the dashboard stops doing one `select('*')` for the whole board. Then it is `pg_trgm` + `unaccent` over `title`/`company`, with `unaccent` mirroring the folding in `search.ts` (including the manual `ł` case NFD cannot decompose). Also drop `idx_jobs_user_status` whenever `jobs` is next touched — it is a strict prefix of `jobs_user_status_position_idx` and serves nothing that index does not. |
 | 5.4 | **`/preview` upkeep** | Kept alive for the a11y gate ([Spec 05 §6](specs/05-testing-strategy.md)) with a manual keep-in-sync obligation, which is exactly the kind of obligation that gets forgotten. |
+
+---
+
+## Tier 6 — engagement & momentum analytics (nice-to-have)
+
+**Requested 2026-07-27.** Not a hole anyone falls into — these make an already-working product
+*motivating*. Everything the analytics show today is about the market (Phase 18's response rate) or the
+posting (the ghost score); nothing reflects the user's **own effort** back at them — *am I keeping the
+search up?* That is the gap this tier fills, and it is cheap: all of it is derivable from data already
+kept, no migration, except where noted. Unspecced by design (the tier-start rule at the top of this
+file) — each becomes a `docs/specs/` entry when its phase begins.
+
+**Two rules a builder here must not break.**
+
+1. **Count the right event.** "An application" is the transition into `applied` in the Phase 17
+   `job_events` log — **not** `jobs.created_at`. A saved-but-not-applied card is not an application;
+   this is the rule [`time-stats.ts`](../src/features/analytics/time-stats.ts) already enforces ("a job
+   with no `applied` event is not an application"). Every count below is over `applied` events, so a
+   "today" figure means *applied today*, not *saved today*. Watch the **day boundary**: `requestNow()`
+   is server UTC, and "today" is the user's local day — bucket by the viewer's timezone (client-side, or
+   a stored offset), or a late-evening application lands on tomorrow's bar.
+2. **No ghost colour.** Green/amber/red is ghost risk only (Spec 07, and the explicit Phase 18 rule that
+   *nothing* in the Insights block is coloured — a quiet week is not a failure state). Charts use the
+   `bg-chart-*` palette (cobalt-led), figures are `font-mono tabular-nums`.
+
+| # | Item | Data | Notes |
+| --- | --- | --- | --- |
+| 6.1 | **Applications-today counter** (dashboard) | existing | A small KPI — *N applications today* — near the board summary. The user's core ask: at-a-glance proof the day is (or isn't) moving. Same `applied`-event source as 6.2. |
+| 6.2 | **Applications-per-day chart** (analytics) | existing | A bar/area timeline of applies over the last N days — reveals streaks and dead stretches a single "per week" number hides. Optionally overlay *responses received* on the same axis (a second `bg-chart-*` series) so effort and reply arrive side by side. |
+| 6.3 | **Activity streak + weekly pace-to-target** | existing + a user-set target (small new state) | Consecutive days with ≥1 apply, and this week's count against a goal the user sets (e.g. 5/week). Phase 18 already computes applications/week; this gives it a target to sit against. The only item needing new stored state (the target) — a settings row, not a migration-heavy feature. |
+| 6.4 | **Application → interview → offer funnel** | existing | Counts (and conversion %) across the pipeline: of everything applied, how many reached `interviewing`, then `offer`. Distinct from the Kanban lanes (which show *current* position) — this is cumulative reach, the honest "is any of this working" view. Denominator honesty as in Phase 18: exclude jobs with no `applied` event. |
+| 6.5 | **Response-time distribution** | existing | Phase 18 gives median + p75 days-to-first-reply; a small histogram shows the *shape* — a bimodal "fast or never" is a different world than a steady two-week norm, and the median hides it. |
+| 6.6 | **Source effectiveness** (volume × response rate) | existing | Phase 18 already slices response rate by source, but a 1-of-1 source reads as 100%. Pair the rate with the volume behind it so "LinkedIn: 40 applied, 12% reply" beats a misleading perfect score off one data point (respect `MIN_SAMPLE`). |
+
+**Where it lives.** 6.1 is the dashboard shell (near the existing board/ghost summary); 6.2 and 6.4–6.6
+extend the analytics **Insights** card built in Phase 18; 6.3 spans both (streak on the board, target in
+settings). All of 6.1–6.2 and 6.4–6.6 are pure functions over the event log — colocate them beside
+`time-stats.ts` under the 85% gate, exactly as Phase 18 did.
 
 ---
 

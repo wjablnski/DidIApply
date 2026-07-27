@@ -7,6 +7,11 @@ import { clientIpFrom } from '@/features/security/client-ip';
 import { POLICIES, subjectForIp, subjectForUser } from '@/features/security/policies';
 import { enforce } from '@/features/security/rate-limit';
 import { supabaseRateLimitStore } from '@/features/security/store';
+import {
+  recordParseFailure,
+  recordRateLimitFailOpen,
+} from '@/features/observability/record-failure';
+import { sourceUrlFromBody } from '@/features/observability/lib/record';
 import { runHeuristics } from '@/features/ghostbuster/heuristics';
 import { assembleParsedJob, resolveJobUrl, toJobInsert } from '@/features/jobs/assemble';
 import {
@@ -36,11 +41,21 @@ function rateLimited(retryAfter: number) {
   );
 }
 
+/**
+ * Fire-and-forget bridge from the pure limiter (Spec 09) to the best-effort
+ * observability recorder (Spec 20 §4). `recordRateLimitFailOpen` swallows its own
+ * errors, so this can never reject; the request continues awaiting other work, so
+ * the microtask lands before the instance freezes. It never changes the response.
+ */
+const reportFailOpen = (policyName: string) => {
+  void recordRateLimitFailOpen(policyName);
+};
+
 export async function POST(request: Request) {
   // 1. Rate-limit by IP BEFORE auth (Spec 09 §5) — an unauthenticated flood must
   //    not cost a Supabase Auth round trip per request.
   const ip = subjectForIp(clientIpFrom(request.headers));
-  const byIp = await enforce(POLICIES.parseJobIp, ip, supabaseRateLimitStore);
+  const byIp = await enforce(POLICIES.parseJobIp, ip, supabaseRateLimitStore, reportFailOpen);
   if (!byIp.allowed) return rateLimited(byIp.retryAfter);
 
   // 2. Parse + validate the request (before auth, per Spec 02 §6).
@@ -53,6 +68,10 @@ export async function POST(request: Request) {
 
   const parsed = ParseJobRequest.safeParse(body);
   if (!parsed.success) {
+    // Failure exit 1 of 3 (Spec 20 §5): a draft that no longer validates is the
+    // adapter-broke fingerprint. Host only — the body is untrusted, so read it
+    // through the pure `sourceUrlFromBody`. Best-effort; the 400 is unchanged.
+    await recordParseFailure({ code: 'invalid_request', sourceUrl: sourceUrlFromBody(body) });
     return fail('invalid_request', 'Invalid parse-job request.', parsed.error.flatten());
   }
   const req = parsed.data;
@@ -67,7 +86,12 @@ export async function POST(request: Request) {
   }
 
   // 4. Per-account ceiling on DB writes.
-  const byUser = await enforce(POLICIES.parseJobUser, subjectForUser(user.id), supabaseRateLimitStore);
+  const byUser = await enforce(
+    POLICIES.parseJobUser,
+    subjectForUser(user.id),
+    supabaseRateLimitStore,
+    reportFailOpen,
+  );
   if (!byUser.allowed) return rateLimited(byUser.retryAfter);
 
   try {
@@ -153,6 +177,21 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(response, { status: 200 });
   } catch (err) {
+    // Failure exits 2 & 3 of 3 (Spec 20 §5): `unparseable_content` (missing
+    // title/company — the adapter read nothing) and `internal_error` (a save that
+    // failed) both land here. `duplicate_job` is skipped — it is not a failure
+    // (Spec 17 §4 counts it as success) and a healthy board produces it constantly.
+    // Best-effort; the response below is unchanged.
+    const code = err instanceof ApiPipelineError ? err.code : 'internal_error';
+    if (code !== 'duplicate_job') {
+      await recordParseFailure({
+        code,
+        sourceUrl: req.sourceUrl,
+        extractor: req.extractor,
+        completeness: req.completeness,
+        extVersion: req.extensionVersion ?? null,
+      });
+    }
     if (err instanceof ApiPipelineError) {
       return fail(err.code, err.message, err.details);
     }

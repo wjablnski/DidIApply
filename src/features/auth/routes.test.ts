@@ -8,6 +8,11 @@ describe('isProtectedRoute', () => {
     expect(isProtectedRoute('/dashboard/settings')).toBe(true);
   });
 
+  it('guards the operator admin surface (Spec 20 §6 — the cheap signed-in gate)', () => {
+    expect(isProtectedRoute('/admin')).toBe(true);
+    expect(isProtectedRoute('/admin/observability')).toBe(true);
+  });
+
   it('leaves public surfaces alone', () => {
     for (const path of ['/', '/login', '/reset-password', '/preview']) {
       expect(isProtectedRoute(path)).toBe(false);
@@ -16,6 +21,7 @@ describe('isProtectedRoute', () => {
 
   it('is not fooled by a prefix that is not a path segment', () => {
     expect(isProtectedRoute('/dashboard.evil.example')).toBe(false);
+    expect(isProtectedRoute('/admin.evil.example')).toBe(false);
   });
 });
 
