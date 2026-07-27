@@ -2,7 +2,6 @@ import { notFound, redirect } from 'next/navigation';
 
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/service-role';
-import { isOperator } from '@/features/observability/lib/operator';
 import {
   summarizeFailures,
   type ParseFailureRow,
@@ -18,14 +17,14 @@ const WINDOW_DAYS = 30;
  *
  * 1. Signed in — the middleware already enforces this (`/admin` is in
  *    `PROTECTED_PREFIXES`); the `redirect` here is a defensive fallback.
- * 2. Operator — the email is on the server-only `ADMIN_EMAILS` allowlist. A
- *    signed-in non-operator gets `notFound()` — a **404, not a 403** — so the
- *    route does not even confirm it exists (Spec 12's enumeration-safety posture).
- *
- * The failure stream is read with the **service-role client** — the only reader
- * that can see the RLS-locked `parse_failures` table. It is constructed here, in a
- * Server Component, and never imported anywhere that reaches the browser. It reads;
- * it never writes with those privileges.
+ * 2. Operator — a role held **as data**, checked by the `has_role` RPC (a
+ *    `security definer` function that tests the caller's own `auth.uid()` against
+ *    the RLS-locked `user_roles` table). A signed-in non-operator gets
+ *    `notFound()` — a **404, not a 403** — so the route does not even confirm it
+ *    exists (Spec 12's enumeration-safety posture). The check runs on the
+ *    **user-scoped** client, so the JWT the database sees is the caller's own;
+ *    the RPC treats a missing grant, a `null` result, or an error as "not an
+ *    operator" (fail closed).
  */
 export default async function ObservabilityPage() {
   const supabase = await createSupabaseServerClient();
@@ -34,10 +33,15 @@ export default async function ObservabilityPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect('/login');
 
-  if (!isOperator(user.email, process.env.ADMIN_EMAILS)) {
+  const { data: isOperator } = await supabase.rpc('has_role', { p_role: 'operator' });
+  if (isOperator !== true) {
     notFound();
   }
 
+  // The failure stream is read with the service-role client — the only reader that
+  // can see the RLS-locked `parse_failures` table (no select policy exists). It is
+  // constructed here, in a Server Component, past the operator gate, and never
+  // imported anywhere that reaches the browser. It reads; it never writes.
   const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
   const service = createSupabaseServiceRoleClient();
   const { data } = await service

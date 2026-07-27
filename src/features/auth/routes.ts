@@ -10,9 +10,10 @@
  * Routes that require an authenticated session.
  *
  * `/admin` is the cheap gate the middleware can do (signed in vs not). The real
- * operator check — "is this email on the `ADMIN_EMAILS` allowlist" — is a second,
- * stricter gate that lives in the route and returns `notFound()` (a 404, not a
- * 403) to a signed-in non-operator (Spec 20 §6).
+ * operator check — "does this user hold the `operator` role" (the `has_role` RPC
+ * against the RLS-locked `user_roles` table) — is a second, stricter gate that
+ * lives in the route and returns `notFound()` (a 404, not a 403) to a signed-in
+ * non-operator (Spec 20 §6).
  */
 export const PROTECTED_PREFIXES = ['/dashboard', '/admin'] as const;
 

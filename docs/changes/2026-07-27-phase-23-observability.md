@@ -63,16 +63,14 @@ the table from growing without bound — 90 days is plenty to spot a board redes
 
 ### The pure core (under the 85% gate)
 
-The judgement lives in three pure modules, all tested:
+The judgement lives in two pure modules, both tested (the operator check is a **database** function —
+see the RBAC section below):
 
 - [`lib/record.ts`](../../src/features/observability/lib/record.ts) — `boardHostFromUrl` reduces a
   `sourceUrl` to its registrable host (`https://x.nofluffjobs.com/job/…` → `nofluffjobs.com`), a
   malformed/absent URL yields `null` rather than throwing, and the full path **never** appears in the
   built arguments. `buildParseFailureRecord` assembles the RPC arguments; a missing `ext_version`
   becomes `null`.
-- [`lib/operator.ts`](../../src/features/observability/lib/operator.ts) — `isOperator` parses the
-  comma-separated `ADMIN_EMAILS` allowlist (trim, lowercase, compare) and **fails closed**: an
-  empty/absent allowlist admits **no one**. An unset env must never open the dashboard.
 - [`lib/summary.ts`](../../src/features/observability/lib/summary.ts) — windows the raw rows into
   by-board (desc, alpha tie-break), by-code, and a per-UTC-day timeline, separating the
   `rate_limit_store_unavailable` fail-open count from parse failures. `now`-injected, so it is testable
@@ -111,15 +109,30 @@ fires the recorder with `code: 'rate_limit_store_unavailable'`, the policy name 
 ingress, [`auth/actions.ts`](../../src/features/auth/actions.ts), and
 [`reset-actions.ts`](../../src/features/auth/reset-actions.ts)) so the module imports no Supabase.
 
-### The operator dashboard — two gates, neutral colour
+### The operator dashboard — two gates, RBAC not an env allowlist, neutral colour
 
 [`/admin/observability`](../../src/app/admin/observability/page.tsx) is gated twice, in order:
 
 1. **Signed in** — `/admin` is now in
    [`PROTECTED_PREFIXES`](../../src/features/auth/routes.ts), the cheap gate the middleware can do.
-2. **Operator** — the route reads `auth.getUser().email` and checks it against `ADMIN_EMAILS`. A
-   signed-in **non**-operator gets `notFound()` — a **404, not a 403** — so the route does not even
-   confirm it exists, the same enumeration-safety posture as Spec 12's auth flows.
+2. **Operator** — the route calls `supabase.rpc('has_role', { p_role: 'operator' })` on the
+   **user-scoped** client. A signed-in **non**-operator (no grant, `null`, or an RPC error — all
+   "not an operator", so it **fails closed**) gets `notFound()` — a **404, not a 403** — so the route
+   does not even confirm it exists, the same enumeration-safety posture as Spec 12's auth flows.
+
+**Why not `ADMIN_EMAILS`.** This dashboard was first built behind an `ADMIN_EMAILS` env allowlist
+([Spec 20 §6](../specs/20-observability.md), as originally written), and it was safe: the email came
+from the server-verified `getUser()`, the var was server-only, it failed closed, and non-operators
+got a 404. But it coupled authorization to a **mutable identity** (an email) and to **deploy-time
+config** (grant = edit a var + redeploy). RBAC replaces it with a role held **as data**:
+migration [`0012_user_roles.sql`](../../supabase/migrations/0012_user_roles.sql) adds an `app_role`
+enum, a **`user_roles`** table (RLS-locked, read-your-own, **no write policy** — the
+`rate_limit_hits` posture, so a user can read their roles but never grant one), and a
+`has_role(app_role)` `security definer stable` function that tests the caller's own `auth.uid()`
+against the table. Granting an operator is now a SQL `insert`, revoking is a `delete`, and neither
+needs a redeploy — the authorization decision moved out of the app and into the database, checked
+against the verified JWT. The rest of the gate (404 not 403, service-role read, neutral colour) is
+unchanged.
 
 The failure stream is read with the **service-role client** — the only reader that can see the
 RLS-locked table — constructed in the Server Component and never imported anywhere that reaches the
@@ -156,25 +169,26 @@ joins the privacy policy then), and no `user_id` (kept out so Spec 19 has nothin
 | File | Change |
 | --- | --- |
 | `supabase/migrations/0011_parse_failures.sql` | **New.** RLS-locked table + `record_parse_failure` RPC (security definer, granted anon+authenticated, ~1% 90-day sweep). |
+| `supabase/migrations/0012_user_roles.sql` | **New.** RBAC: `app_role` enum + RLS-locked `user_roles` (read-own, no-write) + `has_role(app_role)` `security definer` function. Replaces the `ADMIN_EMAILS` gate. |
 | `src/features/observability/lib/record.ts` | **New.** Pure: `boardHostFromUrl` (host reduction, malformed→null), `sourceUrlFromBody`, `buildParseFailureRecord`. |
-| `src/features/observability/lib/operator.ts` | **New.** Pure: `parseAdminEmails`, `isOperator` (fails closed). |
 | `src/features/observability/lib/summary.ts` | **New.** Pure: `summarizeFailures` (windowed by-board / by-code / timeline; fail-open separated; `now`-injected). |
-| `src/features/observability/lib/{record,operator,summary}.test.ts` | **New.** Colocated tests for all three pure modules. |
+| `src/features/observability/lib/{record,summary}.test.ts` | **New.** Colocated tests for the two pure modules. |
 | `src/features/observability/record-failure.ts` | **New.** Glue: `recordParseFailure` / `recordRateLimitFailOpen` — best-effort, swallows all errors (excluded from the gate). |
 | `src/features/observability/components/observability-dashboard.tsx` | **New.** Presentational: by-board bars, by-day-and-code timeline, fail-open count; neutral colour, mono numerals. |
-| `src/app/admin/observability/page.tsx` | **New.** Server Component: signed-in + operator gate (404 for non-operators), service-role read, 30-day window. |
+| `src/app/admin/observability/page.tsx` | **New.** Server Component: signed-in + `has_role('operator')` gate (404 for non-operators), service-role read, 30-day window. |
 | `src/app/api/parse-job/route.ts` | Records at all three failure exits; threads the fail-open reporter into both `enforce` calls. |
 | `src/features/security/rate-limit.ts` | Takes an injected `FailOpenReporter` (no-op default); reports the fail-open with the policy name. |
 | `src/features/auth/{actions,reset-actions}.ts` | Thread `recordRateLimitFailOpen` into their `enforceAll` calls. |
 | `src/features/auth/routes.ts` | `/admin` added to `PROTECTED_PREFIXES`. |
 | `src/features/security/rate-limit.test.ts` · `src/features/auth/routes.test.ts` | Fail-open reporter assertions + `/admin` classifier test. |
-| `.env.example` | `ADMIN_EMAILS` block (server-only, unset ⇒ fails closed); refreshed service-role reader comment. |
+| `.env.example` | Removed the `ADMIN_EMAILS` block; a note now points at the `user_roles` SQL grant. Refreshed service-role reader comment. |
 
 ## Verification
 
-- `npm run typecheck` ✅ · `npm run test:coverage` ✅ (98.95% statements, well above the 85% gate) ·
+- `npm run typecheck` ✅ · `npm run test:coverage` ✅ (statements well above the 85% gate) ·
   `npm run build` ✅ (`/admin/observability` compiles as a dynamic route).
-- `0011_parse_failures.sql` dry-run, then applied via `npm run db:push`.
-- **Operator, outside the repo:** set `ADMIN_EMAILS` (server-only, never `NEXT_PUBLIC_`) in the
-  deployment environment — until it is set, the dashboard admits no one (fails closed), which is the
-  safe default, not a bug.
+- `0011_parse_failures.sql` and `0012_user_roles.sql` dry-run, then applied via `npm run db:push`.
+- **Operator, outside the repo:** grant the role with a SQL `insert into public.user_roles (user_id,
+  role) values ('<auth.users.id>', 'operator')`, run against the database (SQL console / service-role),
+  never self-serve. Until a user is granted, the dashboard admits no one (fails closed) — the safe
+  default, not a bug. No env var, no redeploy.
