@@ -109,7 +109,22 @@ real captures once Phase 19's boards are live, and moved in one place when it is
 ### 3.3 Finding candidates
 
 At write time, query the user's own jobs — `id, title, company, url, created_at, status` only, never
-`select('*')` — and filter in TypeScript with the pure matcher. Narrow it in SQL by what SQL can do
+`select('*')` — and filter in TypeScript with the pure matcher.
+
+> **Amendment 2026-07-23 (implementation): `alternate_urls` belongs in that column list.** The list
+> above is what the *matcher* needs; it is not what the *repost rule* needs. §5 fires on
+> `sameUrl === false`, and after a merge the winner's own `url` is no longer the only URL that names
+> it — the URLs it absorbed live in `alternate_urls`. Omit the column and re-capturing a merged-away
+> listing reads as a **different** URL at a **31-day-old** card, i.e. exactly the shape §5 scores as
+> `reposted_frequently`: the user would be told that a job they personally merged last month is a
+> ghost signal. The columns are now spelled once, in `DUPLICATE_CANDIDATE_COLUMNS`, so the two
+> writers cannot drift apart on this.
+>
+> The lookup layer around the query (`duplicate-lookup.ts`) also fixes the failure behaviour in one
+> place: **the scan never throws and never rejects.** A candidate query that fails must produce an
+> *unflagged row*, not a lost capture — the check is advisory (§2) and it runs on a path where
+> auto-capture fires unattended during a navigation. A matcher outage that turned into data loss
+> would invert the whole point of §2. Narrow it in SQL by what SQL can do
 cheaply: the user's rows, and the `created_at` window of §5 for the repost path.
 
 This is a client-side scan and it is the right call at board scale today (`idx_jobs_user_created`
@@ -193,6 +208,19 @@ counted twice.
 - **On manual entry** (`createJob`): here a human *is* watching, so the check runs before the write and
   the form says so inline, with the same three choices. Interrupting a person who is typing is
   reasonable; interrupting a navigation is not.
+
+  > **Amendment 2026-07-23 (implementation): the dialog saves first, then says what it noticed — and
+  > offers no choices.** "Runs before the write" survives only in the literal sense that the query
+  > precedes the `INSERT`; what it must **not** mean is a confirmation step, because a form that asks
+  > *"save anyway?"* is a fuzzy match blocking a save, which is §2. So the job is written, the toast
+  > confirms it, and the dialog body is **replaced** by a panel naming the earlier card. Replaced,
+  > not merely annotated: leaving the filled-in form in front of someone who has just been told
+  > "this looks like a duplicate" invites them to submit it a second time.
+  >
+  > The three choices are deliberately **not** offered here. Choosing between merge and keep-both
+  > needs the other card's history in front of you (§4 withholds merge precisely on that basis), and
+  > a creation dialog does not have it. The verdict is asked once, on the card, where the evidence
+  > is — so there is one resolution surface rather than two that can disagree.
 - **Colour:** the marker is **neutral**. Green/amber/red is ghost risk ([Spec 07](07-design-system.md))
   and a duplicate is not a risk band — it is bookkeeping. The one place duplicates *do* touch the trio
   is §5, through the ghost score itself, which is the correct channel.
@@ -234,13 +262,25 @@ counted twice.
 - **Route:** a fuzzy match still returns `201` and saves the row (§2); an exact URL collision still
   returns `duplicate_job`.
 
+> **Amendment 2026-07-23 (implementation): that last bullet is not satisfied, and saying so is the
+> honest close.** `/api/parse-job` has no test file and route handlers are outside the coverage
+> denominator entirely ([Spec 05](05-testing-strategy.md)), so there is nowhere in this repo the two
+> route assertions currently live. What *is* covered is everything the route delegates to: the
+> matcher, the lookup layer's never-throw contract, the flag columns, and the repost rule — plus the
+> `23505 → duplicate_job` mapping, which this phase did not touch and which predates it. The gap is
+> therefore "the wiring between them is unasserted", not "the behaviour is unknown". Closing it
+> properly means an integration test with a real request against a seeded user, which this phase did
+> not build; it is recorded here rather than ticked.
+
 ## 9. Definition of done
 
-- [ ] `0010_duplicates.sql` written, dry-run, applied (`npm run db:push`)
-- [ ] `duplicates.ts` pure + colocated tests; `TITLE_SIMILARITY_THRESHOLD` and `REPOST_MIN_AGE_DAYS`
+- [x] `0010_duplicates.sql` written, dry-run, applied (`npm run db:push`)
+- [x] `duplicates.ts` pure + colocated tests; `TITLE_SIMILARITY_THRESHOLD` and `REPOST_MIN_AGE_DAYS`
       exported constants with tests that pin them
-- [ ] Both writers call it — `/api/parse-job` and `createJob` — with the same definition
-- [ ] `priorPosting` threaded into `runHeuristics` without breaking its purity or its `now` injection
-- [ ] Detail-dialog panel + board marker, neutral-coloured, localised with ICU plurals
-- [ ] Merge/dismiss Server Actions, with the events guard of §4
-- [ ] `npm run typecheck`, `npm run test:coverage` (≥85%), `npm run build` green
+- [x] Both writers call it — `/api/parse-job` and `createJob` — with the same definition
+- [x] `priorPosting` threaded into `runHeuristics` without breaking its purity or its `now` injection
+- [x] Detail-dialog panel + board marker, neutral-coloured, localised with ICU plurals
+- [x] Merge/dismiss Server Actions, with the events guard of §4
+- [x] `npm run typecheck`, `npm run test:coverage` (≥85%), `npm run build` green
+- [ ] **Open:** §8's two route-level assertions — no test file exists for `/api/parse-job`, and the
+      route is outside the coverage denominator. See the §8 amendment.

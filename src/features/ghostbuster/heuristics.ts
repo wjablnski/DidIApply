@@ -7,6 +7,7 @@
  * extracted description. Pure and fully unit-tested.
  */
 
+import { isRepostFromHistory, type PriorPosting } from '@/features/jobs/lib/duplicates';
 import type { GhostReason } from '@/types/job';
 import type { ExtractedJobDraft } from '@/types/parse-job';
 import { type GhostRuleCode, reasonFromCode } from './rules';
@@ -191,6 +192,12 @@ export interface HeuristicInput {
     repostHint?: boolean;
   };
   sourceUrl: string;
+  /**
+   * An earlier card that looks like this posting (Spec 18 §5), supplied by the
+   * writer that just matched it. Absent when nothing matched — which is the
+   * normal case, and is why it is optional rather than nullable-and-required.
+   */
+  priorPosting?: PriorPosting;
   /** Injected for deterministic tests; defaults to now. */
   now?: Date;
 }
@@ -223,7 +230,14 @@ export function runHeuristics(input: HeuristicInput): GhostReason[] {
     reasons.push(reasonFromCode('expired_posting'));
   }
 
-  if (signals.repostHint === true) {
+  // Two independent ways to learn the same thing, and they must produce **one**
+  // reason. The content script reads a repost marker the board itself renders;
+  // the duplicate matcher notices the user already saved this job, elsewhere,
+  // over a month ago (Spec 18 §5). Pushing both would double-count 25 points and
+  // show the user the same sentence twice — `dedupeReasons` covers the merge of
+  // separate lists, not two pushes inside one run.
+  const repostedByHistory = isRepostFromHistory(input.priorPosting, now);
+  if (signals.repostHint === true || repostedByHistory) {
     reasons.push(reasonFromCode('reposted_frequently'));
   }
 

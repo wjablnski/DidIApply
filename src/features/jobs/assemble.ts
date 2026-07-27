@@ -22,6 +22,19 @@ function isHttpUrl(url: string | null): url is string {
   }
 }
 
+/**
+ * The URL the row will be saved under: the posting's own canonical link when it
+ * published a usable one, else the page it was captured from.
+ *
+ * Exported because the duplicate check (Spec 18) has to run *before* the payload
+ * is assembled — it feeds `runHeuristics` — and it must ask about the same URL
+ * the insert will actually carry. Recomputing that rule at the call site is how
+ * the two quietly drift apart.
+ */
+export function resolveJobUrl(extractedUrl: string | null, sourceUrl: string): string {
+  return isHttpUrl(extractedUrl) ? extractedUrl : sourceUrl;
+}
+
 /** Non-fatal notes about extraction gaps, surfaced in the dashboard. */
 export function draftWarnings(extracted: ExtractedJobDraft, extractor: ExtractorKind): string[] {
   const warnings: string[] = [];
@@ -59,7 +72,7 @@ export interface AssembledJob {
 export function assembleParsedJob(input: AssembleInput): AssembledJob {
   const reasons = dedupeReasons(input.heuristicReasons);
   const ghost = summarizeGhost(reasons);
-  const url = isHttpUrl(input.extracted.url) ? input.extracted.url : input.sourceUrl;
+  const url = resolveJobUrl(input.extracted.url, input.sourceUrl);
 
   const payload: ParsedJobPayload = {
     title: input.extracted.title,
@@ -82,10 +95,24 @@ export function assembleParsedJob(input: AssembleInput): AssembledJob {
   return { payload, ghost, warnings: draftWarnings(input.extracted, input.extractor) };
 }
 
-/** Shape a draft payload into a `public.jobs` insert row scoped to the user. */
-export function toJobInsert(payload: ParsedJobPayload, userId: string) {
+/**
+ * Shape a draft payload into a `public.jobs` insert row scoped to the user.
+ *
+ * `duplicate` carries the two Spec 18 §4 columns, already shaped by
+ * `duplicateColumns` — spread rather than branched on, because "matched nothing"
+ * is a pair of nulls and not an absence.
+ */
+export function toJobInsert(
+  payload: ParsedJobPayload,
+  userId: string,
+  duplicate: { duplicate_of: string | null; duplicate_status: 'suspected' | null } = {
+    duplicate_of: null,
+    duplicate_status: null,
+  },
+) {
   return {
     user_id: userId,
+    ...duplicate,
     title: payload.title,
     company: payload.company,
     salary_min: payload.salary_min,

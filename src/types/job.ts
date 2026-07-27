@@ -42,6 +42,20 @@ export const JOB_SOURCES = ['extension', 'manual'] as const;
 export const JobSource = z.enum(JOB_SOURCES);
 export type JobSource = z.infer<typeof JobSource>;
 
+/**
+ * A row's duplicate verdict (migration 0010, Spec 18 §4). `null` — the column's
+ * default — means the row was never flagged, which is the overwhelming majority.
+ *
+ * `dismissed` covers **two** user answers that agree on the outcome and differ in
+ * what they leave behind: "keep both, they're related" clears the suspicion but
+ * keeps `duplicate_of`, while "not a duplicate" also nulls `duplicate_of`, so a
+ * future re-scan does not helpfully re-link two jobs the user has already said
+ * are different.
+ */
+export const DUPLICATE_STATUSES = ['suspected', 'dismissed', 'merged'] as const;
+export const DuplicateStatus = z.enum(DUPLICATE_STATUSES);
+export type DuplicateStatus = z.infer<typeof DuplicateStatus>;
+
 /** Kanban columns, in board order. */
 export const JOB_STATUSES = [
   'saved',
@@ -121,6 +135,20 @@ export const Job = z
      * see `features/jobs/lib/ordering.ts`.
      */
     position: z.number().nullable().default(null),
+    /**
+     * The earlier card this one looks like (migration 0010, Spec 18).
+     *
+     * All three duplicate fields are `.default()`ed because they are read from
+     * rows written before 0010 — and because `Job` parses **egress**, where a
+     * missing column must degrade to "never flagged" rather than fail the whole
+     * board load. None of them appear in `JobUpdate` or `ManualJobUpdate`: they
+     * are written by the two ingress writers and the resolve actions, never by a
+     * client edit.
+     */
+    duplicate_of: z.uuid().nullable().default(null),
+    duplicate_status: DuplicateStatus.nullable().default(null),
+    /** Other URLs this one posting was seen at; grows when a duplicate is merged in. */
+    alternate_urls: z.array(z.string()).default([]),
     created_at: z.string(),
     updated_at: z.string(),
   })

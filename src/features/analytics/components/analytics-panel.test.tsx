@@ -27,7 +27,7 @@ function renderAnalytics(jobs: Job[], events: JobEvent[] = []) {
     move: () => {},
     remove: () => {},
     save: async () => true,
-    create: async () => null,
+    create: async () => ({ error: null }),
   };
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>

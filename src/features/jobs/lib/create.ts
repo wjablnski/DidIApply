@@ -40,10 +40,24 @@ function emptyToNull(value: string | null | undefined): string | null {
  *    (Spec 10) and the analytics still to come both depend on the invariant, and
  *    a row created straight into the column would otherwise be the one hole in it.
  *    `status_changed_at` needs no help: its column default is `now()`.
+ *
+ * `duplicate` carries the Spec 18 §4 columns for a fuzzy match. Note that this
+ * does **not** contradict point 1: a duplicate suspicion is bookkeeping about the
+ * user's own board, not an assessment of the posting, so a flagged manual job
+ * still scores 0 and still reads *not assessed*.
  */
-export function toCreateInsert(payload: JobCreate, userId: string, now: Date = new Date()) {
+export function toCreateInsert(
+  payload: JobCreate,
+  userId: string,
+  now: Date = new Date(),
+  duplicate: { duplicate_of: string | null; duplicate_status: 'suspected' | null } = {
+    duplicate_of: null,
+    duplicate_status: null,
+  },
+) {
   return {
     user_id: userId,
+    ...duplicate,
     title: payload.title.trim(),
     company: payload.company.trim(),
     salary_min: payload.salary_min,
