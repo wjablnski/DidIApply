@@ -27,9 +27,14 @@ written before the relevant spec here exists and is approved.**
 17. **[17 — Failed-capture Retry Queue](17-capture-retry-queue.md)** — a capture that fails offline is saved later, never dropped in silence.
 18. **[18 — Duplicate & Repost Detection](18-duplicate-detection.md)** — one job on four boards is one job; a job that keeps reappearing is a ghost signal.
 
-Specs 10–12 are [Tier 1](../backlog.md) (shipped); 13–15 are Tier 2; 16–18 are Tier 3. Tiers 4–5 stay
-deliberately unspecced until their phase begins — a spec written months early is stale by the time it
-is read.
+19. **[19 — Data Export, Account Deletion & Privacy Policy](19-data-rights.md)** — the door out: a copy of everything we hold, and erasure that actually erases.
+20. **[20 — Observability](20-observability.md)** — make two invisible-by-design failures visible: the fail-open limiter, and an adapter that just broke.
+21. **[21 — Extension Versioning & Release Discipline](21-extension-versioning.md)** — the extension gets a version of its own, so "which build?" has an answer.
+
+Specs 10–12 are [Tier 1](../backlog.md) (shipped); 13–15 are Tier 2; 16–18 are Tier 3. Tier 4's **code**
+items are specced (19–21); its 4.3/4.4 items are **not specs** by design (platform config and an
+external store review — see the backlog). Tier 5 stays unspecced until its phase begins — a spec
+written months early is stale by the time it is read.
 
 ## Spec status legend
 
@@ -57,9 +62,12 @@ is read.
 | 13 — Application Timeline & Notes | 🔵 Implemented (`job_events` + `job_notes`; migration `0009`) |
 | 14 — Time-based Analytics | 🔵 Implemented (Phase 18 — pure `time-stats.ts` over the Phase 13 event log; no migration) |
 | 15 — Follow-up Reminders | 🟡 Draft — blocked on a vendor/domain decision |
-| 16 — More Site Adapters | 🟢 Approved (Phase 19) — one PR per board |
-| 17 — Failed-capture Retry Queue | 🟢 Approved (Phase 20) — depends on 03 |
-| 18 — Duplicate & Repost Detection | 🟢 Approved (Phase 21) — migration `0010_duplicates.sql` |
+| 16 — More Site Adapters | 🔵 Implemented (Phase 19 — 5 boards shipped, Glassdoor dropped §6.3) |
+| 17 — Failed-capture Retry Queue | 🔵 Implemented (Phase 20 — `chrome.storage.local` queue) |
+| 18 — Duplicate & Repost Detection | 🔵 Implemented (Phase 21 — migration `0010_duplicates.sql`) |
+| 19 — Data Export, Account Deletion & Privacy Policy | 🟢 Approved (Phase 24) — no migration (existing cascade + Admin API) |
+| 20 — Observability | 🟢 Approved (Phase 23) — migration `0011_parse_failures.sql` |
+| 21 — Extension Versioning & Release Discipline | 🟢 Approved (Phase 22) — first of the Tier 4 build phases |
 
 ## How to change a spec
 
