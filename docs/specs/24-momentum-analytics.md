@@ -152,7 +152,12 @@ Consequences that must hold:
 the whole of 6.1. It is a separate exported function rather than an inline `.filter` so the
 day-boundary behaviour has somewhere to be tested.
 
-### 3.2 `dailySeries` (6.2)
+### 3.2 `dailySeries` (6.2) — **superseded by §3.7**
+
+> **Superseded.** `dailySeries` was the fourteen-day bar chart's series and had exactly one caller.
+> §3.7's `trendSeries` replaces it — same two rules below, generalised over a selectable range and a
+> chosen granularity — so the function is **deleted** rather than kept alive by its own tests. The two
+> rules survive it and are restated in §3.7; they are what §3.7 is tested against.
 
 `dailySeries(records, now, timeZone, days)` → one row per day for the **last `days` days inclusive of
 today**, in chronological order, each carrying:
@@ -260,6 +265,80 @@ just `source` — the same misleading-perfect-score problem applies to `work_mod
 there is no reason to fix it in one place. No new module, no new threshold, and the change-log says
 plainly that the denominator was computed since Phase 18 and simply not shown.
 
+### 3.7 `trendSeries` (6.2 amendment — ranges, trend, projection)
+
+**Amendment, added after Phase 26 shipped**, on a user request: the fourteen-day bar chart of §3.2
+answers *what did the last fortnight look like* and refuses every other question. Two weeks cannot show
+whether a slow month is a slump or the shape of the whole search, and it cannot say where the current
+pace is heading. This subsection adds a **selectable range**, a **fitted trend**, and a **short
+projection**, in a second pure module [`trend.ts`](../../src/features/analytics/trend.ts).
+
+`trendSeries` **replaces** `dailySeries` rather than sitting beside it. §3.2 had one caller — this
+chart — and a superseded export kept alive only by its own tests is code the gate reports as covered
+and the product never runs. Its two rules are not dropped: every bucket present including the zeros,
+and a response dated by the day it **arrived**, both restated below and both pinned by tests here.
+
+**Ranges.** `7d`, `30d`, `90d`, `365d`, `all`. `all` starts at the earliest application in the record
+set (not at account creation — an empty run-up is noise), and falls back to the 30-day window when
+there are no applications at all.
+
+**Granularity follows the span, it is not a second control.** A year drawn as 365 daily points is a
+noise band, and a week drawn as one weekly point is a single dot:
+
+| span | bucket |
+| --- | --- |
+| ≤ 31 days | day |
+| ≤ 180 days | week (7 day-keys, aligned to the range end so the last bucket is the current one) |
+| otherwise | month (calendar month **in the viewer's zone**, §2.2) |
+
+Weeks are aligned backwards from the range end rather than to a locale week-start: the rightmost
+bucket must be *the one the user is living in*, and an ISO-Monday alignment makes the last bucket one
+day wide every Tuesday.
+
+**Every bucket in the range is present, including the zeros** — §3.2's rule, for the same reason, at
+every granularity.
+
+**The trend is ordinary least squares over the bucketed application counts**, and the honesty rules are
+the substance:
+
+- **The trailing bucket is excluded from the fit.** A week that is one day old always reads as a
+  collapse, and a line fitted through it forecasts zero. It is still *drawn* — it is real data — it just
+  does not get a vote on the slope. (A daily-granularity range has no partial bucket problem in the same
+  sense, but today is still a day in progress, so the rule applies uniformly rather than by special
+  case.)
+- **No fit below `MIN_TREND_BUCKETS = 4` complete buckets.** Two points define a line through anything.
+- **No fit, and no projection, below `MIN_SAMPLE.pace` applications in the range** — the same bar
+  Phase 18 uses before it will quote a weekly pace, and for the identical reason.
+- When a fit is withheld, the surface says **why**, in words, exactly as Phase 18's "—" does. It never
+  renders a flat line and lets it read as *no change*.
+
+**The projection is the fitted line extended by `PROJECTION_BUCKETS = 3` buckets, clamped at zero**
+(a negative number of applications is not a forecast, it is an artefact of a straight line), rounded to
+one decimal, and **it is never a point estimate presented as fact** — it is drawn dashed, in a muted
+colour, labelled as a projection, and the copy calls it a continuation of the current pace rather than a
+prediction of the future. The module exports a `projected` field per future bucket; history buckets
+carry `null` for it, except the **last history bucket, which carries both** — without that shared point
+the dashed line starts floating in space one bucket to the right.
+
+**Responses are drawn but never fitted.** They are a second series on the same axis (§3.2's arrival-day
+bucketing, unchanged); projecting the market's replies from six weeks of a job search would be inventing
+a fact about other people's behaviour.
+
+**Shape.** `trendSeries(records, now, timeZone, range)` returns
+
+```ts
+{ range, bucket: 'day' | 'week' | 'month',
+  points: Array<{ key: string; label: string; applications: number | null;
+                  responses: number | null; trend: number | null; projected: number | null;
+                  future: boolean }>,
+  fit: { slope: number; intercept: number } | null,
+  withheld: 'buckets' | 'sample' | null,
+  totals: { applications: number; responses: number } }
+```
+
+`applications`/`responses` are `null` on future points so the solid lines stop at today rather than
+diving to the axis.
+
 ---
 
 ## 4. The one piece of new state: `users.weekly_application_target`
@@ -320,6 +399,22 @@ application in the window, the funnel needs at least one application, the histog
 `MIN_SAMPLE.responseTime` responses. An empty card is worse than no card — it reads as a broken
 feature rather than as a young account. This mirrors the existing `populatedSlices` filter.
 
+**Amendment (§3.7).** The Activity card's fourteen hand-drawn bars are replaced by a **recharts**
+composed chart over the selectable range, and three things about that are non-negotiable:
+
+- **recharts renders nothing on the server.** The a11y gate reaches the board only through `/preview`'s
+  SSR (Spec 22 §5.4), so the chart's *accessible* content cannot be the SVG. The card renders an
+  `sr-only` data table — one row per bucket, applications, responses, and the projection where there is
+  one — and marks the chart itself `aria-hidden`. The table is the SSR-rendered, audited, screen-reader
+  content; the SVG is decoration over the same numbers. This is also why the range picker's state may
+  live in the client while every figure in it comes from the same pure module.
+- **The range picker is a shadcn `Select`**, labelled, with the range names in both catalogs. It is not
+  a row of unlabelled icon buttons.
+- **Colour is unchanged**: applications `chart-1`, responses `chart-2`, the projection a **dashed**
+  `muted-foreground`. Nothing in this card is green, amber or red (§5.4) — a falling trend line is a
+  fact about a fortnight the user had, and colouring it as a hazard is exactly the scolding §5.4 exists
+  to forbid.
+
 ### 5.3 Settings (6.3's target)
 
 `/settings` gains a **Job search** panel above the data panels: a number input (1–100) plus a "no
@@ -363,9 +458,9 @@ they are the ones that would ship wrong and look right:
 **Momentum**
 - `applicationsToday` counts an application made at 23:00 local as today's, and one made at 00:30
   local as **not** yesterday's.
-- `dailySeries` emits `days` rows, chronological, zeros included, ending on today.
-- `dailySeries` buckets a response on its **arrival** day, including when the application that
-  produced it is outside the window.
+- `trendSeries` emits one row per bucket, chronological, zeros included, ending on today (§3.7).
+- `trendSeries` buckets a response on its **arrival** day, including when the application that
+  produced it is outside the range.
 - `streak` counts a run ending **yesterday** as current (the §3.3 judgement), and a run that ended two
   days ago as `0`.
 - `streak` counts two applications on the same day as one day.

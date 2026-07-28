@@ -26,25 +26,9 @@
 import { dayKey, shiftDayKey } from '@/lib/timezone';
 import type { AppRecord } from './time-stats';
 
-/** Days of history the activity chart shows by default (Spec 24 §3.2). */
-export const DEFAULT_WINDOW_DAYS = 14;
-
 /** The viewer's current calendar day, as a `YYYY-MM-DD` key. */
 export function todayKey(now: number, timeZone: string): string {
   return dayKey(now, timeZone);
-}
-
-/**
- * The day a **response** arrived, or `''` if this record has none.
- *
- * A response is dated by its own arrival — `appliedAt + responseDays` — not by
- * the day the application was sent (§3.2). Bucketing a reply on the application's
- * day would draw a chart in which every response lands on a day the user already
- * has, which is precisely the shape that would hide a quiet fortnight.
- */
-function responseDayKey(record: AppRecord, timeZone: string): string {
-  if (record.outcome !== 'responded' || record.responseDays === null) return '';
-  return dayKey(Date.parse(record.appliedAt) + record.responseDays * 86_400_000, timeZone);
 }
 
 /** How many applications were sent on one calendar day (Spec 24 §3.1, item 6.1). */
@@ -59,51 +43,6 @@ export function countAppliedOn(
     if (dayKey(record.appliedAt, timeZone) === key) count += 1;
   }
   return count;
-}
-
-export interface DayPoint {
-  /** `YYYY-MM-DD` in the viewer's zone — sortable, and the chart's x value. */
-  key: string;
-  applications: number;
-  responses: number;
-}
-
-/**
- * Applications and responses per day over the last `days` days, oldest first
- * (Spec 24 §3.2, item 6.2).
- *
- * **Every day in the window is present, zeros included.** A chart drawn only from
- * days that have data compresses a two-week gap into nothing and shows a flat
- * line of activity that did not happen — the empty days *are* the information
- * this chart exists to show.
- */
-export function dailySeries(
-  records: ReadonlyArray<AppRecord>,
-  now: number,
-  timeZone: string,
-  days: number = DEFAULT_WINDOW_DAYS,
-): DayPoint[] {
-  const today = todayKey(now, timeZone);
-  const span = Math.max(1, Math.floor(days));
-
-  const points: DayPoint[] = [];
-  const index = new Map<string, DayPoint>();
-  for (let back = span - 1; back >= 0; back -= 1) {
-    const point: DayPoint = { key: shiftDayKey(today, back), applications: 0, responses: 0 };
-    points.push(point);
-    index.set(point.key, point);
-  }
-
-  for (const record of records) {
-    const applied = index.get(dayKey(record.appliedAt, timeZone));
-    if (applied) applied.applications += 1;
-    // Bucketed independently: a reply inside the window counts even when the
-    // application that earned it was sent long before it.
-    const responded = index.get(responseDayKey(record, timeZone));
-    if (responded) responded.responses += 1;
-  }
-
-  return points;
 }
 
 export interface StreakSummary {

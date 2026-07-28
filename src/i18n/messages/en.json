@@ -299,11 +299,10 @@
     "appliedToday": "Applied today",
     "streakLabel": "Day streak",
     "weekLabel": "This week's applications",
-    "activityTitle": "Last two weeks",
-    "activityDescription": "Applications you sent and replies that arrived, by day.",
+    "activityTitle": "Applications over time",
+    "activityDescription": "Applications you sent and replies that arrived, with the current pace carried forward.",
     "applicationsLegend": "Applications",
     "responsesLegend": "Replies",
-    "dayAria": "{date}: {applications, plural, one {# application} other {# applications}}, {responses, plural, one {# reply} other {# replies}}",
     "streakHint": "Longest streak: {longest, plural, one {# day} other {# days}}",
     "reachTitle": "How far applications get",
     "reachDescription": "Every application that ever reached each stage, not just the ones sitting there now.",
@@ -322,7 +321,27 @@
       "15-30": "15–30 d",
       "31+": "31+ d"
     },
-    "noData": "Not enough data yet"
+    "noData": "Not enough data yet",
+    "rangeLabel": "Range",
+    "range": {
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "90d": "Last 90 days",
+      "365d": "Last year",
+      "all": "All time"
+    },
+    "projectionLegend": "Projected pace",
+    "tableCaption": "Applications and replies per bucket, with the projected pace.",
+    "tableBucket": "Period",
+    "trend": {
+      "up": "Your pace is rising.",
+      "down": "Your pace is falling.",
+      "flat": "Your pace is steady."
+    },
+    "withheld": {
+      "sample": "Too few applications in this range to draw a trend.",
+      "buckets": "Too short a history to draw a trend."
+    }
   },
   "popup": {
     "signedInAs": "Signed in as {email}",

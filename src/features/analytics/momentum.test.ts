@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Job } from '@/types/job';
-import {
-  DEFAULT_WINDOW_DAYS,
-  countAppliedOn,
-  dailySeries,
-  streak,
-  todayKey,
-  weeklyProgress,
-} from './momentum';
+import { countAppliedOn, streak, todayKey, weeklyProgress } from './momentum';
 import type { AppOutcome, AppRecord } from './time-stats';
 
 const WARSAW = 'Europe/Warsaw';
@@ -96,60 +89,6 @@ describe('countAppliedOn', () => {
 
   it('counts nothing for an empty key', () => {
     expect(countAppliedOn([rec('2026-07-22T08:00:00.000Z')], '', WARSAW)).toBe(0);
-  });
-});
-
-describe('dailySeries', () => {
-  it('includes every day in the window, zeros and all', () => {
-    const series = dailySeries(onDays('2026-07-22'), NOW, WARSAW);
-    expect(series).toHaveLength(DEFAULT_WINDOW_DAYS);
-    expect(series.map((p) => p.key)).toEqual([...series.map((p) => p.key)].sort());
-    expect(series[series.length - 1]).toEqual({
-      key: '2026-07-22',
-      applications: 1,
-      responses: 0,
-    });
-    // The thirteen empty days are the point of the chart, not noise to drop.
-    expect(series.filter((p) => p.applications === 0)).toHaveLength(13);
-  });
-
-  it('ends on today and starts `days - 1` days earlier', () => {
-    const series = dailySeries([], NOW, WARSAW, 3);
-    expect(series.map((p) => p.key)).toEqual(['2026-07-20', '2026-07-21', '2026-07-22']);
-  });
-
-  it('buckets a response on the day it ARRIVED, not the day it was applied for', () => {
-    // Applied 10 days ago, replied after 8 days → the reply lands 2 days ago.
-    const series = dailySeries(
-      [rec('2026-07-12T10:00:00.000Z', { outcome: 'responded', responseDays: 8 })],
-      NOW,
-      WARSAW,
-    );
-    const applied = series.find((p) => p.key === '2026-07-12');
-    const responded = series.find((p) => p.key === '2026-07-20');
-    expect(applied).toMatchObject({ applications: 1, responses: 0 });
-    expect(responded).toMatchObject({ applications: 0, responses: 1 });
-  });
-
-  it('counts a reply inside the window for an application sent before it', () => {
-    const series = dailySeries(
-      [rec('2026-05-01T10:00:00.000Z', { outcome: 'responded', responseDays: 81 })],
-      NOW,
-      WARSAW,
-      DEFAULT_WINDOW_DAYS,
-    );
-    expect(series.reduce((n, p) => n + p.applications, 0)).toBe(0);
-    expect(series.reduce((n, p) => n + p.responses, 0)).toBe(1);
-  });
-
-  it('drops records outside the window entirely', () => {
-    const series = dailySeries(onDays('2026-01-05'), NOW, WARSAW);
-    expect(series.every((p) => p.applications === 0 && p.responses === 0)).toBe(true);
-  });
-
-  it('clamps a nonsensical window to at least one day', () => {
-    expect(dailySeries([], NOW, WARSAW, 0)).toHaveLength(1);
-    expect(dailySeries([], NOW, WARSAW, -5)).toHaveLength(1);
   });
 });
 

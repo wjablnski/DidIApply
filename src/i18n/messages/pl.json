@@ -299,11 +299,10 @@
     "appliedToday": "Aplikacje dzisiaj",
     "streakLabel": "Dni z rzędu",
     "weekLabel": "Aplikacje w tym tygodniu",
-    "activityTitle": "Ostatnie dwa tygodnie",
-    "activityDescription": "Wysłane aplikacje i otrzymane odpowiedzi, dzień po dniu.",
+    "activityTitle": "Aplikacje w czasie",
+    "activityDescription": "Wysłane aplikacje i otrzymane odpowiedzi, wraz z przedłużeniem obecnego tempa.",
     "applicationsLegend": "Aplikacje",
     "responsesLegend": "Odpowiedzi",
-    "dayAria": "{date}: {applications, plural, one {# aplikacja} few {# aplikacje} many {# aplikacji} other {# aplikacji}}, {responses, plural, one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}",
     "streakHint": "Najdłuższa seria: {longest, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
     "reachTitle": "Jak daleko docierają aplikacje",
     "reachDescription": "Każda aplikacja, która kiedykolwiek dotarła do danego etapu — nie tylko te, które są tam teraz.",
@@ -322,7 +321,27 @@
       "15-30": "15–30 dni",
       "31+": "31+ dni"
     },
-    "noData": "Za mało danych"
+    "noData": "Za mało danych",
+    "rangeLabel": "Zakres",
+    "range": {
+      "7d": "Ostatnie 7 dni",
+      "30d": "Ostatnie 30 dni",
+      "90d": "Ostatnie 90 dni",
+      "365d": "Ostatni rok",
+      "all": "Cały okres"
+    },
+    "projectionLegend": "Prognozowane tempo",
+    "tableCaption": "Aplikacje i odpowiedzi w każdym okresie, wraz z prognozowanym tempem.",
+    "tableBucket": "Okres",
+    "trend": {
+      "up": "Twoje tempo rośnie.",
+      "down": "Twoje tempo spada.",
+      "flat": "Twoje tempo jest stałe."
+    },
+    "withheld": {
+      "sample": "Za mało aplikacji w tym zakresie, by wyznaczyć trend.",
+      "buckets": "Za krótka historia, by wyznaczyć trend."
+    }
   },
   "popup": {
     "signedInAs": "Zalogowano jako {email}",

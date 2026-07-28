@@ -1,5 +1,6 @@
 'use client';
 
+import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -9,10 +10,26 @@ import {
   useTimeZone,
 } from '@/features/jobs/components/board-context';
 import { applicationRecords } from '@/features/analytics/time-stats';
-import { dailySeries, streak, type DayPoint } from '@/features/analytics/momentum';
+import { streak } from '@/features/analytics/momentum';
 import { RESPONSE_BUCKETS, reachFunnel, responseTimeHistogram } from '@/features/analytics/outcomes';
+import {
+  DEFAULT_TREND_RANGE,
+  TREND_RANGES,
+  trendSeries,
+  type TrendRange,
+  type TrendSeries,
+} from '@/features/analytics/trend';
+import { TrendChart } from '@/features/analytics/components/trend-chart';
 import { Reveal } from '@/components/shared/motion';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 /**
  * The three momentum cards (Spec 24 §5.3, items 6.2 / 6.4 / 6.5).
@@ -27,39 +44,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
  * histogram of two replies reads as breakage, or worse, as a distribution.
  */
 
-/** Percent height for a bar, with a visible floor so a `1` is not invisible. */
-function barHeight(value: number, max: number): string {
-  if (value <= 0) return '0%';
-  return `${Math.max(8, Math.round((value / max) * 100))}%`;
-}
-
-function ActivityChart({ points, aria }: { points: DayPoint[]; aria: (p: DayPoint) => string }) {
-  const max = Math.max(1, ...points.map((p) => Math.max(p.applications, p.responses)));
-
-  return (
-    <ul className="flex h-28 items-end gap-1" role="list">
-      {points.map((point) => (
-        <li key={point.key} className="flex h-full flex-1 items-end justify-center gap-0.5">
-          {/*
-            The label is on the day, not on each bar: a screen reader hearing
-            "3" and "1" separately learns nothing, whereas "22 July: 3
-            applications, 1 response" is the row of the table this chart is.
-          */}
-          <span className="sr-only">{aria(point)}</span>
-          <span
-            aria-hidden
-            className="w-1/2 max-w-3 rounded-sm bg-chart-1"
-            style={{ height: barHeight(point.applications, max) }}
-          />
-          <span
-            aria-hidden
-            className="w-1/2 max-w-3 rounded-sm bg-chart-2"
-            style={{ height: barHeight(point.responses, max) }}
-          />
-        </li>
-      ))}
-    </ul>
-  );
+/**
+ * Which sentence describes the fitted slope.
+ *
+ * The dead band exists so a line that is flat to within a tenth of an
+ * application per bucket is called flat rather than "rising" — the alternative
+ * reads a rounding artefact back to the user as progress.
+ */
+function trendDirection(fit: TrendSeries['fit']): 'up' | 'down' | 'flat' {
+  if (fit === null || Math.abs(fit.slope) < 0.1) return 'flat';
+  return fit.slope > 0 ? 'up' : 'down';
 }
 
 function LegendDot({ className, label }: { className: string; label: string }) {
@@ -101,9 +95,11 @@ export function MomentumCards() {
   const now = useNow();
   const timeZone = useTimeZone();
   const tm = useTranslations('momentum');
+  const [range, setRange] = useState<TrendRange>(DEFAULT_TREND_RANGE);
+  const rangeId = useId();
 
   const records = applicationRecords(events, jobs);
-  const points = dailySeries(records, now, timeZone);
+  const series = trendSeries(records, now, timeZone, range);
   const runs = streak(records, now, timeZone);
   const funnel = reachFunnel(events, jobs);
   const shape = responseTimeHistogram(records);
@@ -113,12 +109,6 @@ export function MomentumCards() {
   if (records.length === 0) return null;
 
   const asPercent = (value: number) => `${Math.round(value * 100)}%`;
-  const dayAria = (point: DayPoint) =>
-    tm('dayAria', {
-      date: point.key,
-      applications: point.applications,
-      responses: point.responses,
-    });
 
   return (
     <>
@@ -127,18 +117,43 @@ export function MomentumCards() {
           <CardHeader>
             <CardTitle>{tm('activityTitle')}</CardTitle>
             <CardDescription>{tm('activityDescription')}</CardDescription>
+            <div className="flex items-center gap-2 pt-2">
+              <Label htmlFor={rangeId} className="text-xs text-muted-foreground">
+                {tm('rangeLabel')}
+              </Label>
+              <Select value={range} onValueChange={(value) => setRange(value as TrendRange)}>
+                <SelectTrigger id={rangeId} size="sm" className="w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {TREND_RANGES.map((option) => (
+                    <SelectItem key={option} value={option}>
+                      {tm(`range.${option}` as `range.${TrendRange}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <ActivityChart points={points} aria={dayAria} />
+            <TrendChart series={series} />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex gap-4">
                 <LegendDot className="bg-chart-1" label={tm('applicationsLegend')} />
                 <LegendDot className="bg-chart-2" label={tm('responsesLegend')} />
+                {series.fit ? (
+                  <LegendDot className="bg-muted-foreground" label={tm('projectionLegend')} />
+                ) : null}
               </div>
               <span className="text-xs text-muted-foreground">
-                {tm('streakHint', { longest: runs.longest })}
+                {series.withheld === null
+                  ? tm(`trend.${trendDirection(series.fit)}` as 'trend.up')
+                  : tm(`withheld.${series.withheld}` as 'withheld.sample')}
               </span>
             </div>
+            <span className="text-xs text-muted-foreground">
+              {tm('streakHint', { longest: runs.longest })}
+            </span>
           </CardContent>
         </Card>
       </Reveal>

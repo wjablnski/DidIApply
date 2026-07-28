@@ -63,7 +63,9 @@ Two pure modules beside `time-stats.ts`, both `now`-injected and both fully test
   series that omits empty days is a chart that quietly redraws a dead stretch as a busy one. Responses
   are bucketed by the day the reply **arrived**, computed from the application's instant plus its
   `responseDays`, independently of when it was sent — the two series answer different questions and
-  must not be forced onto the same day.
+  must not be forced onto the same day. **Superseded within the phase by `trendSeries` (§7) and
+  deleted**: it had exactly one caller, and an export kept alive only by its own tests is code the
+  coverage gate reports and the product never runs.
 - `streak` — **6.3**, consecutive days with at least one application. The run may be anchored at
   **today or yesterday**: a day is not over until it is over, and a streak that breaks at 00:01 because
   you have not applied yet this morning is a lie told by a clock.
@@ -134,3 +136,52 @@ over the store and event log the board already has.
 `typecheck` ✅ · `eslint .` ✅ · `test:coverage` ✅ (99.0%) · `build` ✅ · `0014` applied ✅.
 
 **Nothing to do outside the repo.**
+
+## 7. Amendment — ranges, trend and projection (Spec 24 §3.7)
+
+Requested by the user against this branch, before the phase merged: the fourteen-day bar chart answers
+*what did the last fortnight look like* and refuses every other question. It cannot say whether a slow
+month is a slump or the shape of the whole search, and it cannot say where the current pace points. So
+the bar chart is replaced by a **recharts line chart** with a **selectable range**, a **fitted trend**
+and a **short projection** — and `dailySeries` is deleted rather than left beside its replacement.
+
+All the arithmetic lives in a second pure, `now`-injected module,
+[`trend.ts`](../../src/features/analytics/trend.ts). Ranges are `7d` / `30d` / `90d` / `365d` / `all`,
+where `all` starts at the **earliest application** (not at account creation — an empty run-up is noise)
+and falls back to the 30-day window when there are none. **Granularity follows the span rather than
+being a second control**: ≤ 31 days is drawn daily, ≤ 180 weekly, beyond that by calendar month. Weeks
+are aligned **backwards from the range end**, not to a locale week start, because the rightmost bucket
+has to be the week the user is living in — an ISO Monday would make it one day wide every Tuesday. All
+of it is day-key arithmetic (`shiftDayKey`, `shiftMonthKey`), never instant arithmetic, for the same
+DST reason as §2.
+
+Four rules keep the forecast honest, all enforced in the module rather than in the component:
+
+1. **The trailing bucket never votes on the slope.** A week that is one day old always reads as a
+   collapse, and a line fitted through it forecasts zero. It is still drawn — it is real data — it just
+   does not get a vote.
+2. **No line at all** below `MIN_TREND_BUCKETS` (4) complete buckets or below `MIN_SAMPLE.pace`
+   applications, which is the bar Phase 18 already clears before it will quote a weekly pace. Below it
+   `withheld` says *which* bar was missed, so the card states a reason instead of drawing a flat line
+   the user would read as "no change".
+3. **Responses are drawn, never fitted.** Projecting other people's replies out of one job search would
+   be inventing a fact about them.
+4. **The projection is clamped at zero.** A negative number of applications is not a forecast, it is an
+   artefact of extending a straight line — and it is three buckets long, dashed and muted, because it
+   is a continuation of the current pace, not a prediction.
+
+The last history point carries the projected value too, so the dashed line **joins** the solid one
+instead of floating a bucket to its right.
+
+**recharts renders nothing on the server**, and the a11y gate reaches the board only through
+`/preview`'s server render (Spec 22 §5.4). So the accessible content of this card is deliberately *not*
+the SVG: [`trend-chart.tsx`](../../src/features/analytics/components/trend-chart.tsx) marks the chart
+`aria-hidden` and puts an `sr-only` **table** of exactly the same numbers beneath it — server-rendered,
+audited, and readable. The range picker is a labelled shadcn `Select` with its option names in both
+catalogs.
+
+Colour is unchanged and still nothing green, amber or red: applications `chart-1`, responses `chart-2`,
+the projection a dashed `muted-foreground`. A falling line is a fact about a fortnight the user had.
+
+Verified again after the amendment: `typecheck` ✅ · `eslint .` ✅ · `test:coverage` ✅ (99.0%) ·
+`build` ✅.
