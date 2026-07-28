@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useId } from 'react';
+import { useActionState, useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { setWeeklyTarget, type WeeklyTargetState } from '@/features/preferences/actions';
@@ -23,12 +23,30 @@ const initialState: WeeklyTargetState = {};
  * input: the column has a `check` constraint, the Server Action re-parses with
  * Zod, and `type="number"` here is an affordance. The `min`/`max` attributes make
  * the browser helpful; they are not what makes the value safe.
+ *
+ * The field is **controlled**, and that is not a style choice. The action calls
+ * `revalidatePath('/settings')`, so a successful save re-renders this page with a
+ * new `target` — which on an uncontrolled input means `defaultValue` changing
+ * under a live DOM node, and no defined answer to whether the box should show
+ * what the user typed or what came back. Controlled state plus the prop-change
+ * reset below makes the answer explicit: the saved value wins, and only when it
+ * actually changes, so typing is never yanked out from under the user.
  */
 export function WeeklyTargetPanel({ target }: { target: number | null }) {
   const t = useTranslations('settings');
   const [state, formAction, pending] = useActionState(setWeeklyTarget, initialState);
   const fieldId = useId();
   const messageId = useId();
+  const [value, setValue] = useState(target === null ? '' : String(target));
+  const [seeded, setSeeded] = useState(target);
+
+  // Re-seed from the server when the stored target changes (React's documented
+  // adjust-state-during-render pattern — an effect here would paint the stale
+  // value first, and clearing the field would visibly flash the old number back).
+  if (target !== seeded) {
+    setSeeded(target);
+    setValue(target === null ? '' : String(target));
+  }
 
   return (
     <Card>
@@ -49,7 +67,8 @@ export function WeeklyTargetPanel({ target }: { target: number | null }) {
               max={100}
               step={1}
               className="max-w-32 font-mono tabular-nums"
-              defaultValue={target ?? ''}
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
               placeholder={t('target.placeholder')}
               aria-describedby={messageId}
               aria-invalid={state.error ? true : undefined}
