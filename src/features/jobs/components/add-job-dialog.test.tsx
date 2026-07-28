@@ -24,6 +24,7 @@ async function setup(create: BoardContextValue['create'] = async () => ({ error:
     move: () => {},
     remove: () => {},
     save: async () => true,
+    loadDescription: async () => null,
     create,
   };
   const user = userEvent.setup();

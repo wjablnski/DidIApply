@@ -1,14 +1,31 @@
 'use client';
 
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslations } from 'next-intl';
 
-import type { Job, JobStatus } from '@/types/job';
+import type { BoardJob, JobStatus } from '@/types/job';
+import { cardWindow, shouldVirtualize } from '@/features/jobs/lib/window';
 import { Badge } from '@/components/ui/badge';
 import { DURATION, EASE_OUT } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { DraggableJobCard } from './job-card';
+
+/**
+ * The column's CSS, as numbers the window arithmetic can use (Spec 23 §4.4).
+ *
+ * `CARD_GAP` is `gap-2`; `ROW_STRIDE` is the drop slot's `h-22` plus that gap —
+ * the height the board itself already treats as "one card". Both are only
+ * starting values: the real stride and viewport are measured from the live
+ * scroller below, because a card with wrapping badges is taller than the slot.
+ * A seeded viewport (rather than 0) matters — a column that measured itself at
+ * zero on first paint would fall back to rendering all 900 cards exactly once,
+ * which is the render this whole branch exists to avoid.
+ */
+const CARD_GAP = 8;
+const ROW_STRIDE = 88 + CARD_GAP;
+const ESTIMATED_VIEWPORT = 640;
 
 /** Pipeline stage hues (Spec 07): a colour marker so status reads at a glance. */
 const STATUS_DOT: Record<JobStatus, string> = {
@@ -46,12 +63,87 @@ export function BoardColumn({
   status: JobStatus;
   count: number;
   /** Already excludes the card currently in the air (see `board.tsx`). */
-  jobs: Job[];
+  jobs: BoardJob[];
   dragActive: boolean;
 }) {
   const tStatus = useTranslations('board.status');
   const { setNodeRef, isOver } = useDroppable({ id: status });
   const showSlot = dragActive && isOver;
+
+  // Above the threshold the column becomes its own scroller and renders only the
+  // cards near the viewport (Spec 23 §4). Below it — every board today — nothing
+  // here engages and the markup is the one that has always shipped.
+  const virtualized = shouldVirtualize(jobs.length);
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [metrics, setMetrics] = useState({ viewport: ESTIMATED_VIEWPORT, row: ROW_STRIDE });
+
+  // dnd-kit owns a ref on this node too, and it is the droppable — merging here
+  // rather than nesting keeps the column the single drop target it has been
+  // since Phase 12, which is also why keyboard drag survives windowing (§4.3).
+  const setScroller = useCallback(
+    (node: HTMLDivElement | null) => {
+      scrollerRef.current = node;
+      setNodeRef(node);
+    },
+    [setNodeRef],
+  );
+
+  useEffect(() => {
+    const node = scrollerRef.current;
+    if (!virtualized || !node) return;
+
+    const onScroll = () => setScrollTop(node.scrollTop);
+    node.addEventListener('scroll', onScroll, { passive: true });
+
+    // Measured, not assumed: a card's height depends on how many fact badges wrap,
+    // and a stride that is wrong by a few pixels drifts the spacers out of step
+    // with the cards over hundreds of rows. Re-measured on resize because the
+    // column narrows with the viewport, which is exactly when badges rewrap.
+    const measure = () => {
+      const card = node.querySelector<HTMLElement>('[data-board-row]');
+      const viewport = node.clientHeight || ESTIMATED_VIEWPORT;
+      const row = card ? card.getBoundingClientRect().height + CARD_GAP : ROW_STRIDE;
+      setMetrics((prev) => (prev.viewport === viewport && prev.row === row ? prev : { viewport, row }));
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+
+    return () => {
+      node.removeEventListener('scroll', onScroll);
+      observer.disconnect();
+    };
+  }, [virtualized]);
+
+  const { start, end, padTop, padBottom } = cardWindow(
+    scrollTop,
+    metrics.viewport,
+    metrics.row,
+    jobs.length,
+  );
+  const visible = virtualized ? jobs.slice(start, end) : jobs;
+
+  const slot = (
+    <AnimatePresence>
+      {showSlot && (
+        <motion.div
+          key="drop-slot"
+          data-motion="drop-slot"
+          aria-hidden
+          className="flex h-22 shrink-0 flex-col gap-2 rounded-xl border-2 border-dashed border-ring/60 bg-accent/50 p-3"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: DURATION.feedback, ease: EASE_OUT }}
+        >
+          {/* Skeleton lines, so the slot reads as "a card appears here". */}
+          <div className="h-3 w-2/3 rounded-sm bg-muted-foreground/25" />
+          <div className="h-2.5 w-2/5 rounded-sm bg-muted-foreground/15" />
+          <div className="mt-auto h-4 w-16 rounded-full bg-muted-foreground/15" />
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
 
   return (
     <section
@@ -70,55 +162,65 @@ export function BoardColumn({
         </Badge>
       </div>
       <div
-        ref={setNodeRef}
+        ref={setScroller}
         className={cn(
           // Tall by default so the board reads as a full workspace (and is an easy
           // drop target) instead of collapsing to the height of a single card.
           'flex min-h-[60vh] flex-1 flex-col gap-2 p-2 transition-colors',
           showSlot && 'bg-accent/40',
+          // A bounded scroller is what makes a window meaningful; without it the
+          // page scrolls and every column is always "in view".
+          virtualized && 'max-h-[70vh] overflow-y-auto',
         )}
       >
-        {/*
-          `popLayout` pops exiting cards out of the flow, so when the search
-          filter removes one (or a drag lifts it) the cards below slide up
-          immediately instead of waiting for the exit fade (Spec 04 §3.5).
-          `initial={false}` keeps first paint quiet — the shell's Reveal already
-          animates the entrance.
-        */}
-        <AnimatePresence mode="popLayout" initial={false}>
-          {jobs.map((job) => (
-            <motion.div
-              key={job.id}
-              layout
-              data-motion="board-card"
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              transition={{ duration: DURATION.feedback, ease: EASE_OUT }}
-            >
-              <DraggableJobCard job={job} />
-            </motion.div>
-          ))}
-        </AnimatePresence>
-        <AnimatePresence>
-          {showSlot && (
-            <motion.div
-              key="drop-slot"
-              data-motion="drop-slot"
-              aria-hidden
-              className="flex h-22 shrink-0 flex-col gap-2 rounded-xl border-2 border-dashed border-ring/60 bg-accent/50 p-3"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: DURATION.feedback, ease: EASE_OUT }}
-            >
-              {/* Skeleton lines, so the slot reads as "a card appears here". */}
-              <div className="h-3 w-2/3 rounded-sm bg-muted-foreground/25" />
-              <div className="h-2.5 w-2/5 rounded-sm bg-muted-foreground/15" />
-              <div className="mt-auto h-4 w-16 rounded-full bg-muted-foreground/15" />
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {virtualized ? (
+          // Spacers as padding on a wrapper rather than as sibling elements: the
+          // flex `gap` applies between children, so two spacer divs would add two
+          // phantom gaps and drift the column by 16px. The wrapper is sized for
+          // **all** the cards, so the scrollbar tells the truth (§4.2, invariant 4).
+          <div
+            className="flex flex-col gap-2"
+            style={{ paddingTop: padTop, paddingBottom: padBottom }}
+          >
+            {/*
+              Plain divs, not `motion` ones: a card leaving the *window* is off
+              screen, and paying for an exit animation — or a layout transform on
+              every one of hundreds of rows — is jank nobody can see (§4.3).
+            */}
+            {visible.map((job) => (
+              <div key={job.id} data-board-row>
+                <DraggableJobCard job={job} />
+              </div>
+            ))}
+            {slot}
+          </div>
+        ) : (
+          <>
+            {/*
+              `popLayout` pops exiting cards out of the flow, so when the search
+              filter removes one (or a drag lifts it) the cards below slide up
+              immediately instead of waiting for the exit fade (Spec 04 §3.5).
+              `initial={false}` keeps first paint quiet — the shell's Reveal already
+              animates the entrance.
+            */}
+            <AnimatePresence mode="popLayout" initial={false}>
+              {visible.map((job) => (
+                <motion.div
+                  key={job.id}
+                  layout
+                  data-motion="board-card"
+                  initial={{ opacity: 0, scale: 0.96 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.96 }}
+                  transition={{ duration: DURATION.feedback, ease: EASE_OUT }}
+                >
+                  <DraggableJobCard job={job} />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+            {slot}
+          </>
+        )}
       </div>
     </section>
   );

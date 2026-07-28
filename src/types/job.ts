@@ -95,68 +95,109 @@ export function ghostBand(score: number): GhostBand {
 
 // --- Job --------------------------------------------------------------------
 
+/** `salary_max >= salary_min`, mirroring the DB CHECK. Shared by every job schema. */
+const salaryOrdered = <T extends { salary_min: number | null; salary_max: number | null }>(
+  value: T,
+) => value.salary_max == null || value.salary_min == null || value.salary_max >= value.salary_min;
+const SALARY_ISSUE = {
+  message: 'salary_max must be ≥ salary_min',
+  path: ['salary_max'],
+};
+
+/**
+ * Every column of `public.jobs`, as a plain object schema.
+ *
+ * Kept unrefined so the two shapes below can be derived from it — `Job` (all of
+ * it) and `BoardJob` (all of it except `description`). Prefer one of those in
+ * application code; this exists to be `.omit()`ed from.
+ */
+export const JobFields = z.object({
+  id: z.uuid(),
+  user_id: z.uuid(),
+  title: z.string().min(1),
+  company: z.string().min(1),
+  salary_min: z.number().nonnegative().nullable(),
+  salary_max: z.number().nonnegative().nullable(),
+  currency: z.string().length(3).nullable(),
+  work_mode: WorkMode.nullable(),
+  contract_type: ContractType.nullable(),
+  /** Defaulted so rows persisted before migration 0003 still parse. */
+  seniority: Seniority.nullable().default(null),
+  /**
+   * The posting's full text — 391–5 231 characters per Spec 16's sampling, and
+   * by far the largest column. It is the ONE field `BoardJob` drops: the board
+   * never renders it, and shipping it for every card is Spec 23 §1's payload
+   * problem. See `BoardJob` below for why "not loaded" is a type, not a `null`.
+   */
+  description: z.string().nullable(),
+  status: JobStatus,
+  url: z.url().nullable(),
+  ghost_score: z.number().int().min(0).max(100),
+  ghost_reasons: z.array(GhostReason),
+  source_url: z.url().nullable(),
+  /** Where the row came from. Defaulted so rows read before 0008 still parse. */
+  source: JobSource.default('extension'),
+  /** When the user applied; null until the job first enters `applied`. */
+  applied_at: z.string().nullable().default(null),
+  /**
+   * When the job last entered its current status (migration 0006). Drives the
+   * derived silence timer — see `features/jobs/lib/silence.ts`.
+   *
+   * Distinct from both neighbours on purpose: `applied_at` is stamped once and
+   * never moves, so it would report weeks of silence the day after a successful
+   * interview; `updated_at` moves on any edit, so a typo fix would reset the
+   * clock. Defaulted to `created_at` for rows read before the backfill lands.
+   */
+  status_changed_at: z.string().nullable().default(null),
+  /**
+   * Manual board order within a status column (migration 0005). Null means the
+   * card has never been dragged and sorts by `-created_at` on the same scale —
+   * see `features/jobs/lib/ordering.ts`.
+   */
+  position: z.number().nullable().default(null),
+  /**
+   * The earlier card this one looks like (migration 0010, Spec 18).
+   *
+   * All three duplicate fields are `.default()`ed because they are read from
+   * rows written before 0010 — and because `Job` parses **egress**, where a
+   * missing column must degrade to "never flagged" rather than fail the whole
+   * board load. None of them appear in `JobUpdate` or `ManualJobUpdate`: they
+   * are written by the two ingress writers and the resolve actions, never by a
+   * client edit.
+   */
+  duplicate_of: z.uuid().nullable().default(null),
+  duplicate_status: DuplicateStatus.nullable().default(null),
+  /** Other URLs this one posting was seen at; grows when a duplicate is merged in. */
+  alternate_urls: z.array(z.string()).default([]),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+
 /** A fully persisted job row (matches `public.jobs`). */
-export const Job = z
-  .object({
-    id: z.uuid(),
-    user_id: z.uuid(),
-    title: z.string().min(1),
-    company: z.string().min(1),
-    salary_min: z.number().nonnegative().nullable(),
-    salary_max: z.number().nonnegative().nullable(),
-    currency: z.string().length(3).nullable(),
-    work_mode: WorkMode.nullable(),
-    contract_type: ContractType.nullable(),
-    /** Defaulted so rows persisted before migration 0003 still parse. */
-    seniority: Seniority.nullable().default(null),
-    description: z.string().nullable(),
-    status: JobStatus,
-    url: z.url().nullable(),
-    ghost_score: z.number().int().min(0).max(100),
-    ghost_reasons: z.array(GhostReason),
-    source_url: z.url().nullable(),
-    /** Where the row came from. Defaulted so rows read before 0008 still parse. */
-    source: JobSource.default('extension'),
-    /** When the user applied; null until the job first enters `applied`. */
-    applied_at: z.string().nullable().default(null),
-    /**
-     * When the job last entered its current status (migration 0006). Drives the
-     * derived silence timer — see `features/jobs/lib/silence.ts`.
-     *
-     * Distinct from both neighbours on purpose: `applied_at` is stamped once and
-     * never moves, so it would report weeks of silence the day after a successful
-     * interview; `updated_at` moves on any edit, so a typo fix would reset the
-     * clock. Defaulted to `created_at` for rows read before the backfill lands.
-     */
-    status_changed_at: z.string().nullable().default(null),
-    /**
-     * Manual board order within a status column (migration 0005). Null means the
-     * card has never been dragged and sorts by `-created_at` on the same scale —
-     * see `features/jobs/lib/ordering.ts`.
-     */
-    position: z.number().nullable().default(null),
-    /**
-     * The earlier card this one looks like (migration 0010, Spec 18).
-     *
-     * All three duplicate fields are `.default()`ed because they are read from
-     * rows written before 0010 — and because `Job` parses **egress**, where a
-     * missing column must degrade to "never flagged" rather than fail the whole
-     * board load. None of them appear in `JobUpdate` or `ManualJobUpdate`: they
-     * are written by the two ingress writers and the resolve actions, never by a
-     * client edit.
-     */
-    duplicate_of: z.uuid().nullable().default(null),
-    duplicate_status: DuplicateStatus.nullable().default(null),
-    /** Other URLs this one posting was seen at; grows when a duplicate is merged in. */
-    alternate_urls: z.array(z.string()).default([]),
-    created_at: z.string(),
-    updated_at: z.string(),
-  })
-  .refine((j) => j.salary_max == null || j.salary_min == null || j.salary_max >= j.salary_min, {
-    message: 'salary_max must be ≥ salary_min',
-    path: ['salary_max'],
-  });
+export const Job = JobFields.refine(salaryOrdered, SALARY_ISSUE);
 export type Job = z.infer<typeof Job>;
+
+/**
+ * A job row as the **board** holds it: every column except `description`.
+ *
+ * The board — cards, columns, search, ordering, counts, analytics — reads none
+ * of the posting text, and `description` is the one column large enough to
+ * matter (Spec 23 §1). Dropping it from the fetch is a two-line change; the
+ * reason it needs a *type* is Spec 23 §3.2:
+ *
+ * If "not loaded" were spelled `description: null`, the detail dialog could take
+ * a store row, hand it to `ManualJobUpdate` (which **does** accept `description`)
+ * and write that `null` over a real posting on the first save. Silent data loss,
+ * one edit away, with nothing to catch it.
+ *
+ * Because the key is *absent* rather than nullable, a component that has not
+ * fetched the description cannot construct a `Job` and therefore cannot submit
+ * an update that clears one. The compiler enforces what a comment would only ask
+ * for. The detail dialog loads the field on demand (§3.3) and works with `Job`
+ * from then on.
+ */
+export const BoardJob = JobFields.omit({ description: true }).refine(salaryOrdered, SALARY_ISSUE);
+export type BoardJob = z.infer<typeof BoardJob>;
 
 /**
  * Fields a user may edit on an **extracted** job (`source = 'extension'`).
@@ -216,15 +257,6 @@ const authoredFields = {
   contract_type: ContractType.nullable().default(null),
   seniority: Seniority.nullable().default(null),
   description: z.string().nullable().default(null),
-};
-
-/** `salary_max >= salary_min`, mirroring the DB CHECK and the `Job` refinement. */
-const salaryOrdered = <T extends { salary_min: number | null; salary_max: number | null }>(
-  value: T,
-) => value.salary_max == null || value.salary_min == null || value.salary_max >= value.salary_min;
-const SALARY_ISSUE = {
-  message: 'salary_max must be ≥ salary_min',
-  path: ['salary_max'],
 };
 
 /**

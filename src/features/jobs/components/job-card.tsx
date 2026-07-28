@@ -4,7 +4,7 @@ import { useDraggable } from '@dnd-kit/core';
 import { GripVerticalIcon, MoreVerticalIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { ghostBand, JOB_STATUSES, type Job } from '@/types/job';
+import { ghostBand, JOB_STATUSES, type BoardJob } from '@/types/job';
 import { formatMoney } from '@/features/jobs/lib/board';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -42,7 +42,7 @@ export function JobCard({
   handleRef,
   handleProps,
 }: {
-  job: Job;
+  job: BoardJob;
   /** This is the floating copy under the pointer. */
   overlay?: boolean;
   /** The draggable node itself (the whole card). */
@@ -206,7 +206,7 @@ export function JobCard({
  * the air, so no transform is applied here either; the `DragOverlay` carries the
  * visuals.
  */
-export function DraggableJobCard({ job }: { job: Job }) {
+export function DraggableJobCard({ job }: { job: BoardJob }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef } = useDraggable({ id: job.id });
 
   return (

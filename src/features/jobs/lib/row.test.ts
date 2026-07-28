@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { jobFromRow, jobsFromRows } from './row';
+import { BOARD_JOB_COLUMNS, boardJobFromRow, jobFromRow, jobsFromRows } from './row';
 
 const baseRow = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -46,6 +46,63 @@ describe('jobFromRow', () => {
 
   it('throws on an invalid row shape', () => {
     expect(() => jobFromRow({ ...baseRow, status: 'not_a_status' })).toThrow();
+  });
+});
+
+describe('BOARD_JOB_COLUMNS', () => {
+  const columns = BOARD_JOB_COLUMNS.split(', ');
+
+  it('omits description and nothing else', () => {
+    expect(columns).not.toContain('description');
+    // A `select('*')` minus one column — the omission is the whole payload win,
+    // so anything else missing here is a board field that silently went blank.
+    const complete = Object.keys(baseRow);
+    expect(complete.filter((c) => c !== 'description').every((c) => columns.includes(c))).toBe(true);
+  });
+
+  it('names every field a board row is parsed against', () => {
+    // Derived from the schema, so a column added to `JobFields` joins the fetch
+    // on its own; this pins that the derivation, not a hand-written list, is what
+    // the query gets.
+    const parsed = boardJobFromRow(baseRow);
+    for (const key of Object.keys(parsed)) expect(columns).toContain(key);
+  });
+
+  it('is a PostgREST select list, not an array', () => {
+    expect(BOARD_JOB_COLUMNS).toContain('id, user_id');
+  });
+});
+
+describe('boardJobFromRow', () => {
+  it('coerces the numeric columns the same way as jobFromRow', () => {
+    const job = boardJobFromRow(baseRow);
+    expect(job.salary_min).toBe(100000);
+    expect(job.ghost_score).toBe(42);
+  });
+
+  it('accepts a projected row that has no description at all', () => {
+    // What the board query actually returns (Spec 23 §3.1) — the column is not
+    // selected, so the key is absent rather than null.
+    const projected = Object.fromEntries(
+      Object.entries(baseRow).filter(([column]) => column !== 'description'),
+    );
+    expect(() => boardJobFromRow(projected)).not.toThrow();
+    expect(boardJobFromRow(projected)).not.toHaveProperty('description');
+  });
+
+  it('strips a description that a query did select', () => {
+    // The mapper — not the query — is what guarantees the store never holds a
+    // posting text (Spec 23 §3.2). Zod drops unknown keys, so a caller that
+    // forgets the projection still cannot smuggle one in.
+    expect(boardJobFromRow(baseRow)).not.toHaveProperty('description');
+  });
+
+  it('still enforces the shared salary refinement', () => {
+    expect(() => boardJobFromRow({ ...baseRow, salary_min: 200000, salary_max: 100 })).toThrow();
+  });
+
+  it('throws on an invalid row shape', () => {
+    expect(() => boardJobFromRow({ ...baseRow, status: 'not_a_status' })).toThrow();
   });
 });
 

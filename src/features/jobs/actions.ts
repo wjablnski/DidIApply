@@ -118,6 +118,41 @@ export async function updateJob(id: string, patch: unknown): Promise<ActionResul
 }
 
 /**
+ * Read one job's posting text on demand (Spec 23 §3.3).
+ *
+ * The board fetch deliberately omits `description` — it is by far the largest
+ * column and the only surface that renders it is this dialog, for one job, after
+ * a click. So the detail dialog asks for it here when it opens.
+ *
+ * Scoped by `user.id` from the verified session on the user's own RLS client, in
+ * the same shape as every other read here: an id-taking read that skipped the
+ * scope would return any user's posting text to anyone who could guess a uuid.
+ *
+ * `description` is nullable, so `null` is a legitimate answer and cannot double
+ * as "failed" — hence a result object rather than `string | null`.
+ */
+export async function getJobDescription(
+  id: string,
+): Promise<ActionResult & { description?: string | null }> {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: 'Not authenticated.' };
+
+  const { data, error } = await supabase
+    .from('jobs')
+    .select('description')
+    .eq('id', id)
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (error) return { error: error.message };
+  if (!data) return { error: 'Job not found.' };
+
+  return { description: typeof data.description === 'string' ? data.description : null };
+}
+
+/**
  * Create a job the user typed in themselves (Spec 11).
  *
  * Deliberately **not** `/api/parse-job`: that route is the extension's ingress —

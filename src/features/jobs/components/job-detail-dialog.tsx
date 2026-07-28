@@ -1,9 +1,15 @@
 'use client';
 
-import { type ReactNode, useState, useTransition } from 'react';
+import { type ReactNode, useCallback, useEffect, useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { ghostBand, JOB_STATUSES, type Job, type JobStatus, type JobUpdate } from '@/types/job';
+import {
+  ghostBand,
+  JOB_STATUSES,
+  type BoardJob,
+  type JobStatus,
+  type JobUpdate,
+} from '@/types/job';
 import { formatMoney } from '@/features/jobs/lib/board';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,6 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { GhostReasonText } from '@/features/ghostbuster/components/ghost-reason-text';
 import { GhostBadge } from './ghost-badge';
@@ -32,19 +39,34 @@ import { SilencePanel } from './silence-panel';
 import { TimelinePanel } from './timeline-panel';
 import { useBoard, useSelectedJob } from './board-context';
 
-interface FormState {
-  status: JobStatus;
-  description: string;
-}
+/**
+ * The posting text's lifecycle inside the dialog (Spec 23 §3.3).
+ *
+ * The board holds `BoardJob`, which has no `description` at all, so the dialog
+ * opens without one and fetches it. The three states stay distinct on purpose:
+ * an empty textarea while the read is in flight is indistinguishable from a
+ * posting that genuinely has no text, and a *failed* read rendered as empty
+ * would be written back over the real description on the next save.
+ */
+type DescriptionState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'ready'; text: string };
 
-function toForm(job: Job): FormState {
-  return { status: job.status, description: job.description ?? '' };
-}
-
-function buildPatch(form: FormState): JobUpdate {
+/**
+ * The patch the save button sends.
+ *
+ * `description` is **omitted entirely** until it has loaded — the runtime half of
+ * the guard `BoardJob` gives at compile time (Spec 23 §3.2/§3.3). `JobUpdate` is
+ * `.partial()`, so an absent key means "leave it alone", whereas `null` means
+ * "erase the posting text"; sending the second because a fetch had not finished
+ * would destroy data the user never even saw.
+ */
+function buildPatch(status: JobStatus, description: DescriptionState): JobUpdate {
+  if (description.status !== 'ready') return { status };
   return {
-    status: form.status,
-    description: form.description.trim() ? form.description : null,
+    status,
+    description: description.text.trim() ? description.text : null,
   };
 }
 
@@ -84,8 +106,8 @@ function ReadOnlyField({ label, value }: { label: string; value: string }) {
 }
 
 /** Editable job detail form (Spec 04 §4). Remounts per job via `key` for a clean reset. */
-function JobDetailForm({ job }: { job: Job }) {
-  const { save, remove, closeDetail } = useBoard();
+function JobDetailForm({ job }: { job: BoardJob }) {
+  const { save, remove, closeDetail, loadDescription } = useBoard();
   const td = useTranslations('job.detail');
   const locale = useLocale();
   const tStatus = useTranslations('board.status');
@@ -93,8 +115,36 @@ function JobDetailForm({ job }: { job: Job }) {
   const tContract = useTranslations('job.contractType');
   const tSeniority = useTranslations('job.seniority');
   const tJob = useTranslations('job');
-  const [form, setForm] = useState<FormState>(() => toForm(job));
+  const [status, setStatus] = useState<JobStatus>(job.status);
+  const [description, setDescription] = useState<DescriptionState>({ status: 'loading' });
   const [pending, startTransition] = useTransition();
+
+  // Bumped by the retry button to re-run the read below. A counter rather than a
+  // call, because the effect owns the request: starting a second one beside it
+  // would leave two in flight with no way to say which answer is current.
+  const [attempt, setAttempt] = useState(0);
+
+  const jobId = job.id;
+  useEffect(() => {
+    // The form is keyed by job id, so this runs once per opened job. The flag
+    // covers the dialog being closed while the read is still in flight.
+    let live = true;
+    loadDescription(jobId)
+      .then((text) => {
+        if (live) setDescription({ status: 'ready', text: text ?? '' });
+      })
+      .catch(() => {
+        if (live) setDescription({ status: 'error' });
+      });
+    return () => {
+      live = false;
+    };
+  }, [jobId, loadDescription, attempt]);
+
+  const retryDescription = useCallback(() => {
+    setDescription({ status: 'loading' });
+    setAttempt((n) => n + 1);
+  }, []);
 
   const { salary_min, salary_max, currency } = job;
   let salary = tJob('salary.notDisclosed');
@@ -120,13 +170,9 @@ function JobDetailForm({ job }: { job: Job }) {
       })
     : td('notAppliedYet');
 
-  function set<K extends keyof FormState>(key: K, value: FormState[K]) {
-    setForm((prev) => ({ ...prev, [key]: value }));
-  }
-
   function onSave() {
     startTransition(async () => {
-      const ok = await save(job.id, buildPatch(form));
+      const ok = await save(job.id, buildPatch(status, description));
       if (ok) closeDetail();
     });
   }
@@ -169,7 +215,7 @@ function JobDetailForm({ job }: { job: Job }) {
         </div>
 
         <Field label={td('statusLabel')} htmlFor="job-status">
-          <Select value={form.status} onValueChange={(v) => set('status', v as JobStatus)}>
+          <Select value={status} onValueChange={(v) => setStatus(v as JobStatus)}>
             <SelectTrigger id="job-status" className="w-full">
               {/* Base UI renders the raw value unless given a formatter, which is
                   why this showed "saved" instead of the translated label. */}
@@ -185,14 +231,41 @@ function JobDetailForm({ job }: { job: Job }) {
           </Select>
         </Field>
 
-        <Field label={td('descriptionLabel')} htmlFor="job-description">
-          <Textarea
-            id="job-description"
-            rows={6}
-            value={form.description}
-            onChange={(e) => set('description', e.target.value)}
-          />
-        </Field>
+        {/* The board fetch omits the posting text (Spec 23 §3.1), so it is read
+            here, on open. A skeleton rather than an empty box and a retry rather
+            than silence: an empty textarea would assert the posting has no text,
+            and saving that assertion would erase the real one. */}
+        {description.status === 'ready' ? (
+          <Field label={td('descriptionLabel')} htmlFor="job-description">
+            <Textarea
+              id="job-description"
+              rows={6}
+              value={description.text}
+              onChange={(e) => setDescription({ status: 'ready', text: e.target.value })}
+            />
+          </Field>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            {/* A plain span, not a <Label>: there is no control to point at yet,
+                and a `htmlFor` aimed at nothing is worse than no label. */}
+            <span className="text-xs text-muted-foreground">{td('descriptionLabel')}</span>
+            {description.status === 'loading' ? (
+              <div role="status" aria-live="polite" className="flex flex-col gap-2 py-1">
+                <span className="sr-only">{td('descriptionLoading')}</span>
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-11/12" />
+                <Skeleton className="h-4 w-3/4" />
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed p-3">
+                <span className="text-sm text-muted-foreground">{td('descriptionError')}</span>
+                <Button variant="outline" size="sm" onClick={retryDescription}>
+                  {td('descriptionRetry')}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Asked first, because it is the only panel whose answer can remove this
             card: deciding "merge" makes everything below it moot (Spec 18 §4). */}

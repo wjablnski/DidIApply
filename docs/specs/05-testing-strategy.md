@@ -25,8 +25,15 @@ This is enforced automatically: `npm run test:coverage` fails the build if any c
 | Coverage | **@vitest/coverage-v8**, thresholds 85% (statements/branches/functions/lines) |
 | DOM env | **jsdom** |
 | Component testing | **@testing-library/react** + `@testing-library/user-event` + `@testing-library/jest-dom` |
-| E2E | **Playwright** (`playwright.config.ts`, tests in `e2e/`) |
+| E2E | **Playwright** (`playwright.config.ts`, tests in `e2e/`), **two projects** — see below |
 | Path alias | `@/*` resolved in `vitest.config.ts` |
+
+Playwright runs **two projects**, and they cannot be one:
+
+| Project | `testDir` | Why it is separate |
+| --- | --- | --- |
+| `chromium` | `e2e/` (ignoring `e2e/extension/**`) | The web app against the built Next server. |
+| `extension` | `e2e/extension/` | An MV3 extension can only be loaded by `chromium.launchPersistentContext` with `--load-extension` — there is no `browser.newContext()` path — so the fixture *replaces* `context` and cannot share the project above. It uses `channel: 'chromium'` (the full build; the default headless shell has no extension support) and requires `npm run build:ext` first, which CI runs. Details in [Spec 22 §4.2](22-closing-the-gate.md). |
 
 Scripts:
 
@@ -94,11 +101,15 @@ moment the next component lands.
 
 - **Tool:** `@axe-core/playwright`, filtered to `wcag2a · wcag2aa · wcag21a · wcag21aa` (the level
   [Spec 04 §8](04-dashboard-ui-ux.md) commits to). Any violation fails the build.
-- **Surfaces:** landing (`/`), login (`/login`), and the board + analytics (`/preview`) — each in
-  **both themes**, driven by Playwright's `colorScheme` (which is what next-themes resolves in its
-  default `system` mode). Half of our colour decisions are theme-scoped, so a single-theme audit
-  misses half the regressions; the light palette's four failing semantic pairs were found exactly
-  this way.
+- **Surfaces:** landing (`/`), login (`/login`), the board + analytics (`/preview`), and — since
+  Phase 25 — the **extension popup** (`e2e/extension/popup.spec.ts`, at its real 400×600 size), each
+  in **both themes**, driven by Playwright's `colorScheme` (which is what next-themes resolves in its
+  default `system` mode, and what the popup's own `prefers-color-scheme` listener reads). Half of our
+  colour decisions are theme-scoped, so a single-theme audit misses half the regressions; the light
+  palette's four failing semantic pairs were found exactly this way.
+- **One tag list, one summariser.** `e2e/axe.ts` holds both, and every audited surface imports them
+  ([Spec 22 §4.4](22-closing-the-gate.md)). Two copies of a WCAG tag list drift, and the day they do,
+  one surface is quietly held to a lower standard than the other.
 - **Interactive state:** the job detail dialog is audited *after* opening it — focus trapping and
   labelling defects only exist post-interaction and are invisible to a static page scan.
 - **Reduced motion:** every context runs with `reducedMotion: 'reduce'`. That is the contract from
@@ -111,16 +122,27 @@ moment the next component lands.
   `ENABLE_PREVIEW=1` (set in `playwright.config.ts`). It is a **404 for every user in every other
   build**, and being server-only the flag can never leak into a client bundle or a deployed build's
   static output.
-- **`/preview` is test infrastructure, not a demo — keep it in step with the UI.** It is the gate's
-  only path to the board, so a board change that is not mirrored here leaves the suite passing
-  against a page the product no longer resembles. Treat it as part of the board's definition of done:
-  new card fields, new columns, new panels go into the mock data and the preview page in the **same
-  PR**. It was briefly deleted in Phase 11 and restored for exactly this reason.
+- **`/preview` is test infrastructure, not a demo.** It is the gate's only path to the board, so a
+  board change that is not mirrored here leaves the suite passing against a page the product no
+  longer resembles. It was briefly deleted in Phase 11 and restored for exactly this reason. Since
+  Phase 25 **most of keeping it in step is a test, not a request**:
+  [`mock-jobs.test.ts`](../../src/app/preview/mock-jobs.test.ts) iterates the exported enum arrays
+  rather than listing values, so **adding** a `JobStatus`, a `ContractType`, a `DuplicateStatus`, a
+  ghost band, a silence stage or a required `Job` column fails a unit test until a fixture covers it
+  ([Spec 22 §5](22-closing-the-gate.md)).
+  **What is still yours to remember:** `/preview` and `/dashboard` render the *same* `DashboardShell`,
+  so a new panel inside it appears in both for free — but a board surface added **outside** that shell
+  has to be added to the preview page as well. That one line is the whole remaining obligation.
 - **Failure output:** violations are asserted as one readable line each (rule, impact, selector,
   element HTML, fix hint) rather than raw axe objects, so a red build says what to change.
-
-> **Known gap.** Drag-and-drop has no keyboard equivalent under audit; the per-card ⋮ menu provides
-> the accessible path for moving a job between columns (Spec 04 §8).
+- **Keyboard drag-and-drop is under test** since Phase 25 —
+  [`e2e/board-keyboard-dnd.spec.ts`](../../e2e/board-keyboard-dnd.spec.ts) drives the grip handle
+  (lift → steer → drop), asserts the count badges follow, that the drop appends, that `Escape`
+  cancels, and that the ⋮ menu produces the same board ([Spec 22 §3](22-closing-the-gate.md)). It
+  replaces this section's former *Known gap* note. **Pointer dragging stays untested on purpose**:
+  synthesising a pointer drag through a real collision-detection pipeline is the classic flaky e2e,
+  and the pointer path is the one a human exercises daily — the keyboard path is the one nobody
+  notices breaking.
 
 ---
 
@@ -147,9 +169,10 @@ GitHub Actions ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) is
   - **`static`** — `typecheck` + `lint`.
   - **`test`** — `test:coverage` (**fails below 85%**); uploads the coverage artifact.
   - **`build`** — `npm run build`, then uploads the `.next` output as an artifact (cache excluded).
-  - **`e2e`** (`needs: build`) — restores the build artifact, installs Playwright Chromium, and runs
-    `test:e2e` via `next start` (**no rebuild**), with **dummy public Supabase env** (no secrets).
-    Uploads the Playwright report.
+  - **`e2e`** (`needs: build`) — restores the build artifact, runs **`npm run build:ext`** (the
+    extension is a separate Vite target, so the restored Next build does not contain it), installs
+    Playwright Chromium, and runs `test:e2e` via `next start` (**no rebuild**), with **dummy public
+    Supabase env** (no secrets). Uploads the Playwright report, which covers both projects.
   - `static`, `test`, and `build` run in parallel; only `e2e` waits on `build`.
 - **Node:** 22 (npm cache). Superseded runs are cancelled. Least-privilege `permissions: contents: read`.
 

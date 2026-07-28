@@ -1,12 +1,12 @@
 import { notFound } from 'next/navigation';
 
-import { DashboardShell } from '@/features/jobs/components/dashboard-shell';
 import { requestNow } from '@/lib/now';
 import { AppHeader } from '@/components/shared/app-header';
 import { LocaleToggle } from '@/components/shared/locale-toggle';
 import { ModeToggle } from '@/components/shared/mode-toggle';
 import { Badge } from '@/components/ui/badge';
-import { MOCK_EVENTS, MOCK_JOBS } from './mock-jobs';
+import { clampPreviewRows, MOCK_EVENTS, previewBoard } from './mock-jobs';
+import { PreviewShell } from './preview-shell';
 
 /**
  * Dev-only UI playground for the dashboard (Spec 04) with mock data — no auth,
@@ -19,9 +19,21 @@ import { MOCK_EVENTS, MOCK_JOBS } from './mock-jobs';
  * Deliberately a server-only variable (not `NEXT_PUBLIC_`): it is read at
  * request time, so it can never be baked into a client bundle or a deployed
  * build's static output.
+ *
+ * `?rows=<n>` (clamped, and gated behind the same 404 as the rest of the route)
+ * repeats the fixtures until every column holds `n` cards, which is the only way
+ * the virtualized branch gets a route to be tested on (Spec 23 §4.5). Absent, the
+ * board is the fixture set exactly as it has always been.
  */
-export default function PreviewPage() {
+export default async function PreviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ rows?: string }>;
+}) {
   if (process.env.NODE_ENV === 'production' && process.env.ENABLE_PREVIEW !== '1') notFound();
+
+  const { rows } = await searchParams;
+  const { jobs, descriptions } = previewBoard(clampPreviewRows(rows));
 
   return (
     <div className="flex flex-1 flex-col">
@@ -31,7 +43,12 @@ export default function PreviewPage() {
         <ModeToggle />
       </AppHeader>
       <main className="mx-auto flex w-full max-w-[100rem] flex-1 flex-col gap-5 p-6">
-        <DashboardShell initialJobs={MOCK_JOBS} events={MOCK_EVENTS} now={requestNow()} preview />
+        <PreviewShell
+          jobs={jobs}
+          events={MOCK_EVENTS}
+          descriptions={descriptions}
+          now={requestNow()}
+        />
       </main>
     </div>
   );

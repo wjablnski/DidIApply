@@ -1,5 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+
+import { analyze, summarize } from './axe';
 
 /**
  * Accessibility gate (Spec 05 §6) — the Phase 6 "a11y + dark/light QA" item as a
@@ -25,26 +26,11 @@ import { expect, test, type Page } from '@playwright/test';
  * on passing against a page the product no longer resembles.
  */
 
-/** WCAG 2.1 A + AA — the level the project commits to (Spec 04 §8). */
-const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
-
-async function analyze(page: Page) {
-  return new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-}
-
 /**
- * One readable line per violation. Asserting on these strings (rather than the
- * raw axe objects) keeps a failure diff to the rule, the element and the fix,
- * instead of hundreds of lines of nested result JSON.
+ * `WCAG_TAGS`, `analyze` and `summarize` live in `./axe` — the extension popup
+ * audit (Spec 22 §4.3) shares them, so the two surfaces cannot drift onto
+ * different conformance levels (§4.4).
  */
-function summarize(violations: Awaited<ReturnType<typeof analyze>>['violations']): string[] {
-  return violations.flatMap((v) =>
-    v.nodes.map(
-      (node) =>
-        `${v.id} [${v.impact}] ${node.target.join(' ')}\n    ${node.html.slice(0, 200)}\n    ${node.failureSummary?.replace(/\n/g, ' ')}`,
-    ),
-  );
-}
 
 const SURFACES = [
   { name: 'landing', path: '/', ready: 'heading' },

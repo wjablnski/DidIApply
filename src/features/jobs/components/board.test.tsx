@@ -20,6 +20,7 @@ function renderBoard(jobs: Job[]) {
     move: () => {},
     remove: () => {},
     save: async () => true,
+    loadDescription: async () => null,
     create: async () => ({ error: null }),
   };
   return render(

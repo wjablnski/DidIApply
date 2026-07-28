@@ -15,6 +15,13 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "extension/dist/**",
   ]),
+  {
+    // Playwright names a fixture's "hand the value to the test" callback `use`,
+    // which the React lint reads as a Hook called outside a component. There is
+    // no React in the e2e suite, so the rule has nothing true to say here.
+    files: ["e2e/**/*.ts"],
+    rules: { "react-hooks/rules-of-hooks": "off" },
+  },
 ]);
 
 export default eslintConfig;

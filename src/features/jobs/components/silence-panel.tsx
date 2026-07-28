@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import type { Job } from '@/types/job';
+import type { BoardJob } from '@/types/job';
 import { silenceOf, type NotableStage } from '@/features/jobs/lib/silence';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -34,7 +34,7 @@ const EXPLAINER: Record<NotableStage, 'explainerQuiet' | 'explainerStale' | 'exp
   ghosted_likely: 'explainerGhosted',
 };
 
-export function SilencePanel({ job }: { job: Job }) {
+export function SilencePanel({ job }: { job: BoardJob }) {
   const now = useNow();
   const t = useTranslations('job.silence');
   const { move, closeDetail } = useBoard();

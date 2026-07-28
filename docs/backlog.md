@@ -151,14 +151,21 @@ complete**; only the two non-spec items (4.3 Edge WAF, 4.4 Chrome Web Store) rem
 
 ---
 
-## Tier 5 — engineering debt (known and tracked)
+## Tier 5 — engineering debt (known and tracked) — ✅ **closed**
+
+**Specced and shipped 2026-07-28 as Phase 25**, all four items in one PR
+([change log](changes/2026-07-28-phase-25-tier-5.md)). Two specs carry it, split along the one line
+the items fall on: [Spec 22 — Closing the Quality Gate](specs/22-closing-the-gate.md) for the three
+*"this works and is proven by nothing"* items (5.1, 5.2, 5.4) and
+[Spec 23 — The Board at Scale](specs/23-board-at-scale.md) for the one *"this does not scale"* item
+(5.3). Migration `0013_board_indexes.sql` (applied).
 
 | # | Item | Notes |
 | --- | --- | --- |
-| 5.1 | **Keyboard-drag e2e** | [Spec 04 §8](specs/04-dashboard-ui-ux.md) records this gap as "untested", not "absent" — the accessible drag path works and nothing proves it stays working. |
-| 5.2 | **Extension e2e + popup a11y** | The extension has no end-to-end coverage at all, and the popup is outside the axe gate that covers every web surface. |
-| 5.3 | **Board scale** (incl. the search index) | The board loads every job and filters client-side. Correct at 100 cards, wrong at 2000. Server-side filtering or virtualization — **not urgent**, and premature until someone has 2000 cards. **The text index belongs here, not earlier:** every query the app issues today is already covered (all of them lead with `user_id`, which makes the RLS predicate a seek), and Phase 13 search never reaches the database at all — it filters the loaded array in [`lib/search.ts`](../src/features/jobs/lib/search.ts). A GIN index on `title`/`company` now would index a column no predicate references: pure write amplification on every insert and every status move, and the planner would never open it. **Trigger:** the moment the dashboard stops doing one `select('*')` for the whole board. Then it is `pg_trgm` + `unaccent` over `title`/`company`, with `unaccent` mirroring the folding in `search.ts` (including the manual `ł` case NFD cannot decompose). Also drop `idx_jobs_user_status` whenever `jobs` is next touched — it is a strict prefix of `jobs_user_status_position_idx` and serves nothing that index does not. |
-| 5.4 | **`/preview` upkeep** | Kept alive for the a11y gate ([Spec 05 §6](specs/05-testing-strategy.md)) with a manual keep-in-sync obligation, which is exactly the kind of obligation that gets forgotten. |
+| 5.1 | **Keyboard-drag e2e** ✅ | [`e2e/board-keyboard-dnd.spec.ts`](../e2e/board-keyboard-dnd.spec.ts) drives the real grip handle (lift → steer → drop) and asserts the badges follow, the drop appends, `Escape` cancels, and the ⋮ menu produces the **same** board. The three risks [Spec 22 §3.1](specs/22-closing-the-gate.md) predicted were all healthy; the one it did not predict made the feature useless — dnd-kit's default coordinate getter moves **25 px** per arrow press, so crossing one column took ~4 presses through no visible state. [`keyboard-drag.ts`](../src/features/jobs/lib/keyboard-drag.ts) makes one press step one column, clamping at the ends rather than wrapping (§3.4). **Pointer dragging stays untested on purpose** — it is the path a human exercises daily, and synthesising it through real collision detection is the classic flaky e2e. |
+| 5.2 | **Extension e2e + popup a11y** ✅ | A second Playwright project (`extension`) loads the **built** `extension/dist` via `chromium.launchPersistentContext` with `channel: 'chromium'` — an extension is a launch flag, so there is no `browser` path and it cannot share the web project's fixtures. **No `chrome.*` stubbing** (§4.4). Four assertions: the worker registers and `version === EXTENSION_VERSION`; the popup renders signed-out with no CSP refusal; the popup passes axe in **both themes** at 400×600 sharing `e2e/axe.ts`; and an Apply click is captured → `401` → **queued, badged, explained**, closing [Spec 17 §10](specs/17-capture-retry-queue.md)'s last box. The save is expected to fail and no test may make it succeed. It found a real defect: a *queued* capture was reported to the page as failed and re-armed `captured = false` (§4.5). |
+| 5.3 | **Board scale** (incl. the search index) ✅ | Filed as *slow*; reading it turned up something **wrong**: PostgREST caps a plain `select()` at 1 000 rows silently, so the board lost cards, undercounted the funnel and computed the response rate over a subset. Now a **paged, complete-but-light** fetch — `description` (the largest column, rendered by nothing on the board) is dropped from the query and fetched on demand by the detail dialog. "Not loaded" is a **type**, not a `null`: `BoardJob` *omits* the key, so a component that has not fetched it cannot construct a `Job` and cannot write a `null` over a real posting. Columns virtualize above 50 cards ([`window.ts`](../src/features/jobs/lib/window.ts), pure + tested — every way this goes wrong is arithmetic). Migration `0013` drops the redundant `idx_jobs_user_status`. **No `pg_trgm` index:** its stated trigger — "the moment the dashboard stops doing one `select('*')`" — meant *the moment search moves to the server*, and it has not; search stays client-side over the complete store ([Spec 23 §2](specs/23-board-at-scale.md)), so a GIN index would serve no query, and the migration says so at length. |
+| 5.4 | **`/preview` upkeep** ✅ | [`mock-jobs.test.ts`](../src/app/preview/mock-jobs.test.ts) is **exhaustive by construction** — it iterates the exported enum arrays rather than listing values, so adding a `JobStatus`, `ContractType`, `DuplicateStatus`, ghost band, silence stage or required `Job` column fails a unit test until a fixture covers it; every row is `Job.parse`d. The remaining human obligation is one line, now written down as such: `/preview` and `/dashboard` share `DashboardShell`, so a panel inside it lands in both for free — a board surface added **outside** that shell still has to be mirrored by hand. |
 
 ---
 
@@ -219,5 +226,12 @@ settings). All of 6.1–6.2 and 6.4–6.6 are pure functions over the event log 
 7. **4.3** and **4.4** have external lead time (platform config, store review) and are **not code**.
    Start them whenever there is idle time; they do not need to wait their turn. 4.4 now has its
    `/privacy` URL (Phase 24) and its first published version (Phase 22) — both blockers cleared.
-8. **Tier 5** (engineering debt) and **Tier 6** (engagement analytics) are what remain in-repo. Re-read
-   this file before starting either — as always, shipping changes what the next tier should be.
+8. ~~**Tier 5** (engineering debt) and **Tier 6** (engagement analytics) are what remain in-repo.~~
+   **Tier 5 closed 2026-07-28** — all four items in one PR as Phase 25 (Specs 22 + 23,
+   [change log](changes/2026-07-28-phase-25-tier-5.md)).
+9. **Tier 6** (engagement analytics) is the only in-repo tier left, alongside the two non-code Tier 4
+   items. Re-read this file before starting it — as always, shipping changes what the next tier
+   should be, and Tier 5 changed two things already: the board's fetch is now **projected and paged**
+   (so a Tier 6 metric must read `BoardJob`, or fetch what it needs itself), and the dashboard no
+   longer does one `select('*')` — which is the trigger the search-index work was waiting on, should
+   search ever move to the server.

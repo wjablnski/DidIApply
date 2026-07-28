@@ -3,7 +3,7 @@
 import { ClockAlertIcon, ClockIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import type { Job } from '@/types/job';
+import type { BoardJob } from '@/types/job';
 import { silenceOf, type NotableStage } from '@/features/jobs/lib/silence';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -28,7 +28,7 @@ const STAGE_CLASS: Record<NotableStage, string> = {
   ghosted_likely: 'bg-risk-soft text-risk border-transparent',
 };
 
-export function SilenceBadge({ job }: { job: Job }) {
+export function SilenceBadge({ job }: { job: BoardJob }) {
   const now = useNow();
   const t = useTranslations('job.silence');
   const silence = silenceOf(job, now);

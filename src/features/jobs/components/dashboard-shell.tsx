@@ -1,15 +1,21 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
-import type { Job, JobCreate } from '@/types/job';
+import { BoardJob, type JobCreate } from '@/types/job';
 import type { JobEvent } from '@/types/timeline';
 import { createBoardStore } from '@/features/jobs/store/board-store';
 import { isOfferWin } from '@/features/jobs/lib/board';
 import { appendPosition, isLastInColumn } from '@/features/jobs/lib/ordering';
-import { createJob, deleteJob, updateJob, updateJobStatus } from '@/features/jobs/actions';
+import {
+  createJob,
+  deleteJob,
+  getJobDescription,
+  updateJob,
+  updateJobStatus,
+} from '@/features/jobs/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Reveal } from '@/components/shared/motion';
 import { AnalyticsPanel } from '@/features/analytics/components/analytics-panel';
@@ -31,8 +37,9 @@ export function DashboardShell({
   initialSelectedId = null,
   now,
   preview = false,
+  loadDescription: loadDescriptionProp,
 }: {
-  initialJobs: Job[];
+  initialJobs: BoardJob[];
   /**
    * The user's status history (Spec 13), feeding the time-based metrics in
    * Spec 14. Defaults to empty so a surface without history — `/preview` before
@@ -48,6 +55,13 @@ export function DashboardShell({
   now: number;
   /** Mock mode: mutate the store optimistically and skip the Server Actions. */
   preview?: boolean;
+  /**
+   * Where a posting's text comes from (Spec 23 §3.3). Defaults to the Server
+   * Action; `/preview` has no server, so it injects a loader that resolves from
+   * the fixtures. One seam, one more injected function — the same shape `preview`
+   * already gives every other mutation.
+   */
+  loadDescription?: (id: string) => Promise<string | null>;
 }) {
   const tTabs = useTranslations('dashboard.tabs');
   const tBoard = useTranslations('board');
@@ -57,6 +71,16 @@ export function DashboardShell({
   // A counter, not a boolean: two offers in a row must each fire, and a boolean
   // that is already `true` cannot re-trigger the effect.
   const [offerWins, setOfferWins] = useState(0);
+  /**
+   * Posting texts fetched on demand (Spec 23 §3.3), keyed by job id.
+   *
+   * A ref, not state: nothing re-renders when it changes — the dialog awaits the
+   * promise and holds the result itself. `undefined` means "never loaded" and
+   * `null` means "loaded, and the posting has no text"; those are different
+   * answers, which is the whole reason `BoardJob` drops the field instead of
+   * carrying it as a nullable one.
+   */
+  const descriptions = useRef(new Map<string, string | null>());
 
   // The store is created once, so a background `router.refresh()` (see
   // <AutoRefresh />) would otherwise re-render the server data into nothing.
@@ -124,12 +148,20 @@ export function DashboardShell({
       const job = store.getState().jobs.find((j) => j.id === id);
       if (!job) return false;
 
+      // `description` is not in the store at all (Spec 23 §3.2) — it lives in the
+      // on-demand cache. Splitting it out here keeps the optimistic board update
+      // from re-introducing the very field the type removed, and keeps the
+      // rollback snapshot honest: `record.description` would be `undefined`, and
+      // restoring that on failure would write `undefined` over nothing.
+      const { description, ...boardPatch } = patch;
       const record = job as unknown as Record<string, unknown>;
       const previous = Object.fromEntries(
-        Object.keys(patch).map((key) => [key, record[key]]),
-      ) as Partial<Job>;
+        Object.keys(boardPatch).map((key) => [key, record[key]]),
+      ) as Partial<BoardJob>;
+      const previousDescription = descriptions.current.get(id);
 
-      store.getState().applyUpdate(id, patch as Partial<Job>);
+      store.getState().applyUpdate(id, boardPatch as Partial<BoardJob>);
+      if (description !== undefined) descriptions.current.set(id, description);
       if (preview) {
         toast.success(tDetail('saved'));
         return true;
@@ -137,6 +169,12 @@ export function DashboardShell({
       const res = await updateJob(id, patch);
       if (res.error) {
         store.getState().applyUpdate(id, previous);
+        if (description !== undefined) {
+          // `undefined` means "never loaded"; deleting restores exactly that, so a
+          // reopened dialog re-fetches instead of showing the edit that failed.
+          if (previousDescription === undefined) descriptions.current.delete(id);
+          else descriptions.current.set(id, previousDescription);
+        }
         toast.error(tDetail('saveError'));
         return false;
       }
@@ -146,13 +184,39 @@ export function DashboardShell({
     [store, tDetail, preview],
   );
 
+  const loadDescription = useCallback<BoardContextValue['loadDescription']>(
+    async (id) => {
+      const cached = descriptions.current.get(id);
+      if (cached !== undefined) return cached;
+
+      if (loadDescriptionProp) {
+        const injected = await loadDescriptionProp(id);
+        descriptions.current.set(id, injected);
+        return injected;
+      }
+
+      const res = await getJobDescription(id);
+      // Reject, never resolve to null: `null` is a posting with no text, and the
+      // dialog must be able to tell that apart from a read that failed.
+      if (res.error) throw new Error(res.error);
+      const text = res.description ?? null;
+      descriptions.current.set(id, text);
+      return text;
+    },
+    [loadDescriptionProp],
+  );
+
   const create = useCallback<BoardContextValue['create']>(
     async (input) => {
       if (preview) {
         // The playground has no session, so it demonstrates the feature against
         // the store instead of failing at the network. Everything the board reads
         // must be present, so the row is synthesized in full rather than partially.
-        store.getState().addJob(synthesizeJob(input));
+        const job = synthesizeJob(input);
+        store.getState().addJob(job);
+        // Seed the cache so reopening the new card shows the text that was just
+        // typed — the injected preview loader only knows about the fixtures.
+        descriptions.current.set(job.id, input.description ?? null);
         return { error: null };
       }
       const res = await createJob(input);
@@ -172,6 +236,7 @@ export function DashboardShell({
     remove,
     save,
     create,
+    loadDescription,
   };
 
   return (
@@ -215,14 +280,20 @@ export function DashboardShell({
 }
 
 /**
- * A complete `Job` for `/preview`, where there is no database to return one.
+ * A complete `BoardJob` for `/preview`, where there is no database to return one.
  *
  * Deliberately fills every field the board reads — a partial object would render
- * fine and then crash the moment something touched a missing timestamp.
+ * fine and then crash the moment something touched a missing timestamp. The typed
+ * `description` is pulled out rather than spread in: the board never holds one
+ * (Spec 23 §3.2), and the caller puts it in the on-demand cache instead.
  */
-function synthesizeJob(input: JobCreate): Job {
+function synthesizeJob(input: JobCreate): BoardJob {
   const now = new Date().toISOString();
-  return {
+  // Parsed rather than asserted: `BoardJob` strips unknown keys, so the typed
+  // `description` the form collected is dropped here by the same mechanism that
+  // drops it from a DB row (`boardJobFromRow`), instead of riding a spread into
+  // the store. The caller puts it in the on-demand cache.
+  return BoardJob.parse({
     ...input,
     id: crypto.randomUUID(),
     user_id: '00000000-0000-4000-8000-000000000000',
@@ -239,5 +310,5 @@ function synthesizeJob(input: JobCreate): Job {
     alternate_urls: [],
     created_at: now,
     updated_at: now,
-  };
+  });
 }

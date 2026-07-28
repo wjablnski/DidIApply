@@ -3,6 +3,7 @@
 import {
   DndContext,
   DragOverlay,
+  KeyboardCode,
   KeyboardSensor,
   PointerSensor,
   pointerWithin,
@@ -11,6 +12,7 @@ import {
   useSensors,
   type CollisionDetection,
   type DragEndEvent,
+  type KeyboardCoordinateGetter,
 } from '@dnd-kit/core';
 import { motion } from 'framer-motion';
 import { SearchIcon, SearchXIcon, XIcon } from 'lucide-react';
@@ -19,6 +21,7 @@ import { useTranslations } from 'next-intl';
 
 import { JOB_STATUSES, type JobStatus } from '@/types/job';
 import { countByStatus, groupJobsByStatus } from '@/features/jobs/lib/board';
+import { nextColumnLeft } from '@/features/jobs/lib/keyboard-drag';
 import { filterJobs } from '@/features/jobs/lib/search';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -53,6 +56,40 @@ import { useBoard, useJobs } from './board-context';
  * the plain `JobCard`, which must never register a draggable of its own — two
  * registrations under one id resolve to the wrong rect.
  */
+/**
+ * One arrow press moves the lifted card **one column** (Spec 22 §3.2).
+ *
+ * dnd-kit's default getter nudges the rect 25px, which on a board whose cards
+ * are as wide as its columns means roughly four presses before anything happens
+ * — the keyboard path working while feeling broken. The arithmetic lives in
+ * `keyboard-drag.ts`, tested; this is the adapter that reads dnd-kit's live
+ * rects and hands back the new position.
+ *
+ * `undefined` means "no move": vertical arrows never change the outcome (a drop
+ * lands at the column's end regardless), and neither does stepping past either
+ * end of the board. Returning it also leaves the key event alone, so the page
+ * can still scroll — dnd-kit calls `preventDefault` only when it actually moves.
+ */
+const columnStepCoordinateGetter: KeyboardCoordinateGetter = (
+  event,
+  { currentCoordinates, context },
+) => {
+  const direction =
+    event.code === KeyboardCode.Right ? 1 : event.code === KeyboardCode.Left ? -1 : 0;
+  if (direction === 0) return undefined;
+
+  const { collisionRect, droppableRects, droppableContainers } = context;
+  if (!collisionRect) return undefined;
+
+  const columns = droppableContainers.getEnabled().flatMap((container) => {
+    const rect = droppableRects.get(container.id);
+    return rect ? [{ id: String(container.id), left: rect.left, width: rect.width }] : [];
+  });
+
+  const left = nextColumnLeft(columns, collisionRect.left, collisionRect.width, direction);
+  return left == null ? undefined : { ...currentCoordinates, x: left };
+};
+
 export function Board() {
   const jobs = useJobs();
   const { move } = useBoard();
@@ -65,9 +102,10 @@ export function Board() {
     // A small distance threshold keeps a plain click on the card — which opens
     // the detail dialog — from being swallowed as a drag.
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    // Grip handle → Space lifts, arrows steer the overlay, Space drops. The ⋮
-    // menu remains the primary accessible path and does exactly what a drop does.
-    useSensor(KeyboardSensor),
+    // Grip handle → Space lifts, arrows steer the overlay one column at a time,
+    // Space drops. The ⋮ menu remains the primary accessible path and does
+    // exactly what a drop does.
+    useSensor(KeyboardSensor, { coordinateGetter: columnStepCoordinateGetter }),
   );
 
   /**

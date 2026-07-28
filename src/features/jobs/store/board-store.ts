@@ -9,10 +9,10 @@
 
 import { createStore } from 'zustand/vanilla';
 
-import type { Job, JobStatus } from '@/types/job';
+import type { BoardJob, JobStatus } from '@/types/job';
 
 export interface BoardState {
-  jobs: Job[];
+  jobs: BoardJob[];
   /**
    * Move a job to another column, and optionally to a spot within it
    * (optimistic). `position` is the manual board order from Spec 04 §3.4.
@@ -31,22 +31,22 @@ export interface BoardState {
     statusChangedAt?: string | null,
   ) => void;
   /** Patch a job's editable fields (optimistic save). */
-  applyUpdate: (id: string, patch: Partial<Job>) => void;
+  applyUpdate: (id: string, patch: Partial<BoardJob>) => void;
   /** Remove a job (optimistic delete). */
   removeJob: (id: string) => void;
   /** Re-insert a job (rollback of a failed delete), newest-first. */
-  addJob: (job: Job) => void;
+  addJob: (job: BoardJob) => void;
   /**
    * Replace the list with authoritative server data after a background refresh
    * (e.g. the extension saved a job from another tab). Server state wins, so any
    * still-unconfirmed optimistic edit is superseded.
    */
-  syncJobs: (jobs: Job[]) => void;
+  syncJobs: (jobs: BoardJob[]) => void;
 }
 
 export type BoardStore = ReturnType<typeof createBoardStore>;
 
-export function createBoardStore(initialJobs: Job[]) {
+export function createBoardStore(initialJobs: BoardJob[]) {
   return createStore<BoardState>((set) => ({
     jobs: initialJobs,
     setStatus: (id, status, position, statusChangedAt) =>

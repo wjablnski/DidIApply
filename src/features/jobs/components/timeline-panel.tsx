@@ -5,7 +5,7 @@ import { CircleDotIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
-import type { Job } from '@/types/job';
+import type { BoardJob } from '@/types/job';
 import type { JobEvent, JobNote } from '@/types/timeline';
 import { buildTimeline, eventMessageKey, hasHistory } from '@/features/jobs/lib/timeline';
 import { addNote, deleteNote, loadTimeline, updateNote } from '@/features/jobs/timeline-actions';
@@ -24,7 +24,7 @@ import { useNow } from './board-context';
  * no update policy on `job_events` — and the UI must not offer an affordance the
  * database will refuse.
  */
-export function TimelinePanel({ job }: { job: Job }) {
+export function TimelinePanel({ job }: { job: BoardJob }) {
   const t = useTranslations('job.timeline');
   const tStatus = useTranslations('board.status');
   const format = useFormatter();

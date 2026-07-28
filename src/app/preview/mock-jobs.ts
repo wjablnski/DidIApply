@@ -1,10 +1,17 @@
-import type { GhostReason, Job, JobStatus } from '@/types/job';
+import { BoardJob, type GhostReason, type Job, type JobStatus } from '@/types/job';
 import type { JobEvent } from '@/types/timeline';
 
 /**
  * Mock jobs for the `/preview` UI playground (dev only). Deliberately spans every
  * scenario: all statuses, all ghost bands, salary variants + currencies, every
- * work mode / contract type (incl. nulls), long titles, and 0..many ghost reasons.
+ * work mode / contract type / seniority / source (incl. nulls), every duplicate
+ * verdict, long titles, and 0..many ghost reasons.
+ *
+ * That claim used to be a comment. It is now **enforced** by
+ * `mock-jobs.test.ts`, which iterates the exported enum arrays in
+ * `@/types/job` rather than listing values — so adding a new enum member or a
+ * new required column fails the suite here, in this file, instead of silently
+ * shrinking what the a11y gate audits (Spec 22 §5).
  */
 
 const r = (code: string, label: string, weight: number, severity: GhostReason['severity']): GhostReason => ({
@@ -16,6 +23,15 @@ const r = (code: string, label: string, weight: number, severity: GhostReason['s
 
 const USER = '00000000-0000-4000-8000-000000000000';
 let seq = 0;
+
+/**
+ * A mock job's id, derived from its position in `MOCK_JOBS`.
+ *
+ * Exposed as a function rather than inlined because the duplicate fixtures have
+ * to point `duplicate_of` at another row, and a hand-typed uuid there would rot
+ * the moment a row is inserted above it.
+ */
+const jobId = (n: number): string => `11111111-1111-4111-8111-${String(n).padStart(12, '0')}`;
 
 /**
  * A timestamp `days` before now, for the silence timer (Spec 10).
@@ -51,7 +67,7 @@ function mock(overrides: Partial<Job>, history?: MockHistory): Job {
   seq += 1;
   const created = new Date(Date.UTC(2026, 6, 9, 12, 0, 0) - seq * 3_600_000).toISOString();
   const job = {
-    id: `11111111-1111-4111-8111-${String(seq).padStart(12, '0')}`,
+    id: jobId(seq),
     user_id: USER,
     title: 'Software Engineer',
     company: 'Acme Corp',
@@ -76,6 +92,18 @@ function mock(overrides: Partial<Job>, history?: MockHistory): Job {
   } as Job;
 
   if (history) {
+    // The trigger's opening row. Dated a day before the application rather than
+    // at `created_at`, which is a fixed instant and would land *after* an
+    // application made 70 days ago — an out-of-order timeline in the one place
+    // the timeline is on display.
+    EVENTS.push({
+      id: eventId(),
+      job_id: job.id,
+      type: 'created',
+      from_status: null,
+      to_status: 'saved',
+      created_at: daysAgo(history.appliedDaysAgo + 1),
+    });
     EVENTS.push({
       id: eventId(),
       job_id: job.id,
@@ -371,6 +399,77 @@ export const MOCK_JOBS: Job[] = [
     },
     { appliedDaysAgo: 9 },
   ),
+
+  // --- Duplicates (Spec 18) + the seniorities nothing above reaches -----------
+  //
+  // All four sit in `saved` with no history on purpose: they exist to render the
+  // duplicate panel and the remaining `Seniority` badges, and a status of
+  // `applied` without an `applied` event is not an application at all (Spec 14
+  // §3) — it would quietly move the metrics this fixture set also has to pin.
+  //
+  // The pairs read newer → older, which is the direction `duplicate_of` points:
+  // `mock()` ages each row by an hour, so a row appended *below* another is the
+  // older card.
+
+  // suspected — the only state that renders the panel and its three verdicts.
+  mock({
+    title: 'Frontend Developer (React)',
+    company: 'Netguru',
+    status: 'saved',
+    seniority: 'junior',
+    work_mode: 'remote',
+    contract_type: 'full_time',
+    salary_min: 12000,
+    salary_max: 17000,
+    currency: 'PLN',
+    url: 'https://boards.example/jobs/17',
+    ghost_score: 14,
+    duplicate_of: jobId(18),
+    duplicate_status: 'suspected',
+  }),
+  mock({
+    title: 'Frontend Developer',
+    company: 'Netguru sp. z o.o.',
+    status: 'saved',
+    seniority: 'intern',
+    work_mode: 'hybrid',
+    contract_type: 'internship',
+    url: 'https://nofluff.example/jobs/17',
+    ghost_score: 11,
+  }),
+
+  // dismissed, "keep both" — the verdict that clears the suspicion and KEEPS the
+  // link, as distinct from "not a duplicate", which also nulls `duplicate_of`.
+  mock({
+    title: 'Head of Engineering',
+    company: 'Comarch',
+    status: 'saved',
+    seniority: 'lead',
+    // Explicitly unknown: the "no work mode" badge treatment had no coverage at
+    // all until the drift guard asked for it.
+    work_mode: null,
+    contract_type: 'full_time',
+    salary_min: 30000,
+    currency: 'PLN',
+    ghost_score: 6,
+    duplicate_of: jobId(20),
+    duplicate_status: 'dismissed',
+  }),
+
+  // merged — the surviving winner, which is the only row that carries a second
+  // URL. Without one, nothing in the preview renders `alternate_urls` at all.
+  mock({
+    title: 'Head of Engineering (Kraków)',
+    company: 'Comarch S.A.',
+    status: 'saved',
+    seniority: 'lead',
+    work_mode: 'on_site',
+    contract_type: 'full_time',
+    url: 'https://boards.example/jobs/20',
+    alternate_urls: ['https://theprotocol.example/jobs/20-duplicate'],
+    duplicate_status: 'merged',
+    ghost_score: 9,
+  }),
 ];
 
 /**
@@ -381,3 +480,101 @@ export const MOCK_JOBS: Job[] = [
  * rather than three dashes.
  */
 export const MOCK_EVENTS: JobEvent[] = EVENTS;
+
+/* -------------------------------------------------------------------------- */
+/* The large-board path (Spec 23 §4.5)                                        */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The most cards `?rows=` will build per column.
+ *
+ * A ceiling rather than a validation error: the knob exists to exercise the
+ * virtualized branch, and a mistyped `?rows=999999` should give a big board, not
+ * a hung dev server building six million objects.
+ */
+export const MAX_PREVIEW_ROWS = 500;
+
+/**
+ * Read the `?rows=` knob. `null` means "leave the fixtures alone", which is what
+ * every other visit to `/preview` gets — including the a11y gate's.
+ */
+export function clampPreviewRows(raw: string | string[] | undefined): number | null {
+  if (typeof raw !== 'string' || raw.trim() === '') return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 1) return null;
+  return Math.min(Math.floor(n), MAX_PREVIEW_ROWS);
+}
+
+/**
+ * Repeat the mock set until **every column** holds `perColumn` cards.
+ *
+ * Per column rather than in total, because the thing under test is a *column*
+ * long enough to virtualize (Spec 23 §4.5 asks for a 400-card column, and a
+ * total spread over six statuses would give six short ones).
+ *
+ * The copies are filler and say so: a numbered title (so an e2e can name the
+ * last card), a fresh id, no duplicate verdict — a copy must not claim to be a
+ * duplicate of a row that was itself copied — and no `job_events`, so the Spec 14
+ * metrics stay the fixture's rather than being diluted by 2 400 non-applications.
+ *
+ * `created_at` walks backwards from older than every original, and `position`
+ * is null, so the board's own comparator lays the column out in exactly this
+ * order: originals first, then copy 1, 2, 3… That is what makes "scroll to the
+ * bottom and find the last card" a stable assertion.
+ */
+export function inflateJobs(jobs: Job[], perColumn: number): Job[] {
+  const out: Job[] = [];
+  const byStatus = new Map<JobStatus, Job[]>();
+  for (const job of jobs) {
+    const group = byStatus.get(job.status);
+    if (group) group.push(job);
+    else byStatus.set(job.status, [job]);
+  }
+
+  let copy = 0;
+  for (const group of byStatus.values()) {
+    out.push(...group.slice(0, perColumn));
+    for (let i = group.length; i < perColumn; i += 1) {
+      const source = group[i % group.length];
+      copy += 1;
+      // Older than every original (the oldest sits at base − 20 h) and older with
+      // each step, so `effectivePosition`'s `-created_at` scale keeps them in
+      // order without inventing a `position`.
+      const at = new Date(Date.UTC(2026, 6, 8, 12, 0, 0) - copy * 60_000).toISOString();
+      out.push({
+        ...source,
+        id: jobId(1000 + copy),
+        title: `${source.title} #${i + 1}`,
+        position: null,
+        duplicate_of: null,
+        duplicate_status: null,
+        alternate_urls: [],
+        created_at: at,
+        updated_at: at,
+      });
+    }
+  }
+
+  return out;
+}
+
+/**
+ * What `/preview` hands the shell: the board's rows and the posting texts, split
+ * the way the real dashboard splits them (Spec 23 §3.2/§3.3).
+ *
+ * `BoardJob.parse` is the same call that strips `description` off a database row,
+ * so the playground holds exactly what the product holds — otherwise the a11y
+ * gate and the e2e suite would be auditing a board that renders nowhere else.
+ * Both halves are plain serializable data because they cross the RSC boundary;
+ * the loader itself is built on the client, since a function cannot.
+ */
+export function previewBoard(rows: number | null): {
+  jobs: BoardJob[];
+  descriptions: Record<string, string | null>;
+} {
+  const source = rows == null ? MOCK_JOBS : inflateJobs(MOCK_JOBS, rows);
+  return {
+    jobs: source.map((job) => BoardJob.parse(job)),
+    descriptions: Object.fromEntries(source.map((job) => [job.id, job.description])),
+  };
+}
