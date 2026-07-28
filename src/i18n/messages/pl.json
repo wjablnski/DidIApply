@@ -285,14 +285,44 @@
     "pace": "Aplikacje tygodniowo",
     "paceHint": "Przez {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
     "slicesTitle": "Wskaźnik odpowiedzi według",
-    "slicesHint": "Wskaźnik, potem mediana dni do odpowiedzi. Grupy z niewystarczającymi danymi pokazują —.",
+    "slicesHint": "Aplikacje, wskaźnik, potem mediana dni do odpowiedzi. Grupy z niewystarczającymi danymi pokazują —.",
     "sliceDays": "{value} dni",
+    "sliceCount": "n={count}",
     "noData": "Za mało danych",
     "dimension": {
       "work_mode": "Tryb pracy",
       "seniority": "Poziom",
       "source": "Skąd pochodzi"
     }
+  },
+  "momentum": {
+    "appliedToday": "Aplikacje dzisiaj",
+    "streakLabel": "Dni z rzędu",
+    "weekLabel": "Aplikacje w tym tygodniu",
+    "activityTitle": "Ostatnie dwa tygodnie",
+    "activityDescription": "Wysłane aplikacje i otrzymane odpowiedzi, dzień po dniu.",
+    "applicationsLegend": "Aplikacje",
+    "responsesLegend": "Odpowiedzi",
+    "dayAria": "{date}: {applications, plural, one {# aplikacja} few {# aplikacje} many {# aplikacji} other {# aplikacji}}, {responses, plural, one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}",
+    "streakHint": "Najdłuższa seria: {longest, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+    "reachTitle": "Jak daleko docierają aplikacje",
+    "reachDescription": "Każda aplikacja, która kiedykolwiek dotarła do danego etapu — nie tylko te, które są tam teraz.",
+    "appliedLabel": "Aplikacje",
+    "interviewedLabel": "Rozmowy",
+    "offeredLabel": "Oferty",
+    "reachRates": "{toInterview} dociera do rozmowy; {toOffer} z nich kończy się ofertą.",
+    "shapeTitle": "Ile trwa odpowiedź",
+    "shapeDescription": "Kiedy przyszła odpowiedź, liczone w dniach od dnia aplikacji.",
+    "shapeHint": "Na podstawie {samples, plural, one {# odpowiedzi} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}.",
+    "bucket": {
+      "0-1": "0–1 dni",
+      "2-3": "2–3 dni",
+      "4-7": "4–7 dni",
+      "8-14": "8–14 dni",
+      "15-30": "15–30 dni",
+      "31+": "31+ dni"
+    },
+    "noData": "Za mało danych"
   },
   "popup": {
     "signedInAs": "Zalogowano jako {email}",
@@ -374,9 +404,21 @@
   },
   "settings": {
     "title": "Konto i dane",
-    "subtitle": "Pobierz wszystko, co o Tobie przechowujemy, albo trwale usuń swoje konto.",
+    "subtitle": "Ustaw swój cel tygodniowy, pobierz wszystko, co o Tobie przechowujemy, albo trwale usuń swoje konto.",
     "backToDashboard": "Powrót do tablicy",
     "signedInAs": "Zalogowano jako {email}",
+    "target": {
+      "title": "Cel tygodniowy",
+      "description": "Ile aplikacji chcesz wysyłać w tygodniu. Pasek postępu pojawi się nad tablicą — dopóki nie ustawisz celu, nie pokazujemy go wcale.",
+      "label": "Aplikacje tygodniowo",
+      "placeholder": "brak celu",
+      "hint": "Od 1 do 100. Zostaw puste, aby usunąć cel.",
+      "button": "Zapisz cel",
+      "saving": "Zapisywanie…",
+      "saved": "Cel zapisany.",
+      "invalid": "Podaj liczbę całkowitą od 1 do 100 albo zostaw pole puste.",
+      "error": "Nie udało się zapisać celu. Spróbuj ponownie."
+    },
     "export": {
       "title": "Eksport danych",
       "description": "Pobierz pełną kopię wszystkiego, co DidIApply o Tobie przechowuje — Twój profil, każdą zapisaną ofertę i całą jej historię. Plik JSON to kopia do odczytu maszynowego; CSV to widok ofert wygodny do arkusza kalkulacyjnego.",

@@ -14,6 +14,8 @@ function renderBoard(jobs: Job[]) {
     store,
     selectedId: null,
     now: Date.now(),
+    timeZone: 'UTC',
+    weeklyTarget: null,
     events: [],
     openDetail: () => {},
     closeDetail: () => {},

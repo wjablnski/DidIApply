@@ -18,6 +18,8 @@ async function setup(create: BoardContextValue['create'] = async () => ({ error:
     store: createBoardStore([]),
     selectedId: null,
     now: Date.now(),
+    timeZone: 'UTC',
+    weeklyTarget: null,
     events: [],
     openDetail: () => {},
     closeDetail: () => {},

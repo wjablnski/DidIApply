@@ -22,6 +22,8 @@ function renderBadge(subject: Job, locale: 'en' | 'pl' = 'en') {
     store: createBoardStore([subject]),
     selectedId: null,
     now: NOW,
+    timeZone: 'UTC',
+    weeklyTarget: null,
     events: [],
     openDetail: () => {},
     closeDetail: () => {},

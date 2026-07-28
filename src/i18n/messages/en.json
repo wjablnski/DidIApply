@@ -285,14 +285,44 @@
     "pace": "Applications per week",
     "paceHint": "Over {days, plural, one {# day} other {# days}}",
     "slicesTitle": "Response rate by",
-    "slicesHint": "Rate, then median days to a reply. Groups with too little data show —.",
+    "slicesHint": "Applications, rate, then median days to a reply. Groups with too little data show —.",
     "sliceDays": "{value} d",
+    "sliceCount": "n={count}",
     "noData": "Not enough data yet",
     "dimension": {
       "work_mode": "Work mode",
       "seniority": "Seniority",
       "source": "Where it came from"
     }
+  },
+  "momentum": {
+    "appliedToday": "Applied today",
+    "streakLabel": "Day streak",
+    "weekLabel": "This week's applications",
+    "activityTitle": "Last two weeks",
+    "activityDescription": "Applications you sent and replies that arrived, by day.",
+    "applicationsLegend": "Applications",
+    "responsesLegend": "Replies",
+    "dayAria": "{date}: {applications, plural, one {# application} other {# applications}}, {responses, plural, one {# reply} other {# replies}}",
+    "streakHint": "Longest streak: {longest, plural, one {# day} other {# days}}",
+    "reachTitle": "How far applications get",
+    "reachDescription": "Every application that ever reached each stage, not just the ones sitting there now.",
+    "appliedLabel": "Applied",
+    "interviewedLabel": "Interviewed",
+    "offeredLabel": "Offer",
+    "reachRates": "{toInterview} reach an interview; {toOffer} of those reach an offer.",
+    "shapeTitle": "How long replies take",
+    "shapeDescription": "When an answer came, counted in days from the day you applied.",
+    "shapeHint": "Based on {samples, plural, one {# reply} other {# replies}}.",
+    "bucket": {
+      "0-1": "0–1 d",
+      "2-3": "2–3 d",
+      "4-7": "4–7 d",
+      "8-14": "8–14 d",
+      "15-30": "15–30 d",
+      "31+": "31+ d"
+    },
+    "noData": "Not enough data yet"
   },
   "popup": {
     "signedInAs": "Signed in as {email}",
@@ -374,9 +404,21 @@
   },
   "settings": {
     "title": "Account & data",
-    "subtitle": "Export everything we hold about you, or delete your account for good.",
+    "subtitle": "Set your weekly goal, export everything we hold about you, or delete your account for good.",
     "backToDashboard": "Back to the board",
     "signedInAs": "Signed in as {email}",
+    "target": {
+      "title": "Weekly goal",
+      "description": "How many applications you're aiming to send each week. A progress bar appears above the board — until you set a goal, none is shown at all.",
+      "label": "Applications per week",
+      "placeholder": "no goal",
+      "hint": "Between 1 and 100. Leave it empty to remove the goal.",
+      "button": "Save goal",
+      "saving": "Saving…",
+      "saved": "Goal saved.",
+      "invalid": "Enter a whole number between 1 and 100, or leave it empty.",
+      "error": "Couldn't save your goal. Please try again."
+    },
     "export": {
       "title": "Export your data",
       "description": "Download a complete copy of everything DidIApply holds about you — your profile, every saved job, and its full history. The JSON file is the machine-readable copy; the CSV is a spreadsheet-friendly view of your jobs.",

@@ -21,6 +21,8 @@ function renderAnalytics(jobs: Job[], events: JobEvent[] = []) {
     store,
     selectedId: null,
     now: NOW,
+    timeZone: 'UTC',
+    weeklyTarget: null,
     events,
     openDetail: () => {},
     closeDetail: () => {},

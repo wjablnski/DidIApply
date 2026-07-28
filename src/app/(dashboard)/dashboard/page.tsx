@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { SlidersHorizontalIcon } from 'lucide-react';
@@ -6,6 +7,9 @@ import { SlidersHorizontalIcon } from 'lucide-react';
 import { JobEvent } from '@/types/timeline';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { requestNow } from '@/lib/now';
+import { TIMEZONE_COOKIE, resolveTimeZone } from '@/lib/timezone';
+import { resolveWeeklyTarget } from '@/features/preferences/schema';
+import { TimeZoneSync } from '@/features/preferences/components/timezone-sync';
 import { signOut } from '@/features/auth/actions';
 import { fetchAllPages } from '@/features/jobs/lib/paging';
 import { BOARD_JOB_COLUMNS, jobsFromRows } from '@/features/jobs/lib/row';
@@ -49,7 +53,7 @@ export default async function DashboardPage({
   // built for this query. Newest-first is now required rather than merely
   // preferred: paging over an unordered read can return one row twice and miss
   // another.
-  const [rows, eventRows] = await Promise.all([
+  const [rows, eventRows, profile] = await Promise.all([
     fetchAllPages<Record<string, unknown>>(async (from, to) => {
       const { data } = await supabase
         .from('jobs')
@@ -72,9 +76,21 @@ export default async function DashboardPage({
         .range(from, to);
       return data ?? [];
     }),
+    // The weekly target (Spec 24 §4). One row, RLS-scoped by `users_self_select`
+    // — no `user_id` we chose. Unset is the common case and a real state: with no
+    // target, the board renders no target surface at all.
+    supabase.from('users').select('weekly_application_target').maybeSingle(),
   ]);
   const jobs = jobsFromRows(rows);
   const events = JobEvent.array().parse(eventRows);
+  const weeklyTarget = resolveWeeklyTarget(profile.data?.weekly_application_target);
+
+  // "Today" is the viewer's day, not the host's (Spec 24 §2): an application at
+  // 23:00 in Warsaw has to count today, and a UTC server would put it tomorrow.
+  // Read on the server so the first paint is already correct — reading the
+  // browser's zone during render is a hydration mismatch, and deferring it to an
+  // effect leaves the server render (which the a11y gate audits) empty.
+  const timeZone = resolveTimeZone((await cookies()).get(TIMEZONE_COOKIE)?.value);
 
   return (
     <div className="flex flex-1 flex-col">
@@ -103,11 +119,14 @@ export default async function DashboardPage({
 
       <main className="mx-auto flex w-full max-w-[100rem] flex-1 flex-col gap-5 p-6">
         <AutoRefresh />
+        <TimeZoneSync current={timeZone} />
         <DashboardShell
           initialJobs={jobs}
           events={events}
           initialSelectedId={selectedId ?? null}
           now={requestNow()}
+          timeZone={timeZone}
+          weeklyTarget={weeklyTarget}
         />
       </main>
     </div>

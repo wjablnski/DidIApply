@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { BoardJob, type JobCreate } from '@/types/job';
+import { defaultTimeZone } from '@/lib/timezone';
 import type { JobEvent } from '@/types/timeline';
 import { createBoardStore } from '@/features/jobs/store/board-store';
 import { isOfferWin } from '@/features/jobs/lib/board';
@@ -36,6 +37,8 @@ export function DashboardShell({
   events = [],
   initialSelectedId = null,
   now,
+  timeZone = defaultTimeZone,
+  weeklyTarget = null,
   preview = false,
   loadDescription: loadDescriptionProp,
 }: {
@@ -53,6 +56,14 @@ export function DashboardShell({
    * hydration; see the note on `BoardContextValue.now`.
    */
   now: number;
+  /**
+   * The viewer's IANA zone, resolved on the server from the `DIA_TZ` cookie
+   * (Spec 24 §2). Defaults to UTC, which is what a first-time visitor gets for
+   * one render before `<TimeZoneSync />` corrects the cookie.
+   */
+  timeZone?: string;
+  /** The user's weekly application target; `null` (the default) means unset. */
+  weeklyTarget?: number | null;
   /** Mock mode: mutate the store optimistically and skip the Server Actions. */
   preview?: boolean;
   /**
@@ -229,6 +240,8 @@ export function DashboardShell({
     store,
     selectedId,
     now,
+    timeZone,
+    weeklyTarget,
     events,
     openDetail: (id) => setSelectedId(id),
     closeDetail: () => setSelectedId(null),
