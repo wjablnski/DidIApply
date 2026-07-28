@@ -1,5 +1,7 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import { SlidersHorizontalIcon } from 'lucide-react';
 
 import { JobEvent } from '@/types/timeline';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -62,6 +64,16 @@ export default async function DashboardPage({
         </span>
         <LocaleToggle />
         <ModeToggle />
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t('settings')}
+          title={t('settings')}
+          nativeButton={false}
+          render={<Link href="/settings" />}
+        >
+          <SlidersHorizontalIcon aria-hidden />
+        </Button>
         <form action={signOut}>
           <Button type="submit" variant="outline">
             {t('signOut')}

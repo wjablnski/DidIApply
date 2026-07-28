@@ -34,6 +34,14 @@ export const POLICIES = {
    * mailbox can still use this to harass its owner (Spec 12 §5).
    */
   passwordResetEmail: { name: 'password_reset_email', limit: 3, windowSeconds: 900 },
+  /**
+   * Account deletion — an authenticated, irreversible, service-role-backed
+   * endpoint (Spec 19 §4.3). Limited by IP *and* by user: the user limit caps a
+   * hijacked session hammering the Admin API, the IP limit catches a distributed
+   * source. Deliberately low — a person deletes their own account at most once.
+   */
+  accountDeleteIp: { name: 'account_delete_ip', limit: 10, windowSeconds: 3600 },
+  accountDeleteUser: { name: 'account_delete_user', limit: 5, windowSeconds: 3600 },
 } as const satisfies Record<string, RateLimitPolicy>;
 
 /**

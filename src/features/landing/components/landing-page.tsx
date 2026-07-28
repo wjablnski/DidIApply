@@ -28,7 +28,15 @@ import { LiftOnHover, Reveal } from '@/components/shared/motion';
  * on text, so the AA contrast the a11y gate enforces is never in question.
  */
 
-export async function LandingPage({ authed }: { authed: boolean }) {
+export async function LandingPage({
+  authed,
+  deleted = false,
+}: {
+  authed: boolean;
+  /** Arrived here from a completed account deletion (Spec 19 §4) — show a
+   * one-line confirmation, since the account they'd expect to see is gone. */
+  deleted?: boolean;
+}) {
   const t = await getTranslations('landing');
   const ctaHref = authed ? '/dashboard' : '/login';
 
@@ -75,6 +83,17 @@ export async function LandingPage({ authed }: { authed: boolean }) {
           {authed ? t('header.goToDashboard') : t('header.signIn')}
         </Button>
       </AppHeader>
+
+      {deleted ? (
+        <div className="border-b bg-muted/50">
+          <p
+            role="status"
+            className="mx-auto w-full max-w-6xl px-6 py-3 text-sm text-muted-foreground"
+          >
+            {t('deletedNotice')}
+          </p>
+        </div>
+      ) : null}
 
       <main className="flex-1">
         <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-6 py-16 lg:grid-cols-2 lg:py-24">
@@ -204,9 +223,14 @@ export async function LandingPage({ authed }: { authed: boolean }) {
             <Logomark />
             DidIApply — {t('footer.tagline')}
           </span>
-          <Link href="/login" className="hover:text-foreground">
-            {t('header.signIn')}
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link href="/privacy" className="hover:text-foreground">
+              {t('footer.privacy')}
+            </Link>
+            <Link href="/login" className="hover:text-foreground">
+              {t('header.signIn')}
+            </Link>
+          </div>
         </div>
       </footer>
     </div>

@@ -51,6 +51,7 @@
   "dashboard": {
     "signedInAs": "Signed in as {email}",
     "signOut": "Sign out",
+    "settings": "Account & data",
     "tabs": {
       "board": "Board",
       "analytics": "Analytics"
@@ -363,7 +364,63 @@
       "extensionBody": "Extraction happens locally in your browser (JSON-LD + per-site adapters) — no LLM, and page content never goes to third parties."
     },
     "footer": {
-      "tagline": "Order in your job hunt — and less of your time for ghosts."
+      "tagline": "Order in your job hunt — and less of your time for ghosts.",
+      "privacy": "Privacy"
+    },
+    "deletedNotice": "Your account and all of its data have been permanently deleted."
+  },
+  "settings": {
+    "title": "Account & data",
+    "subtitle": "Export everything we hold about you, or delete your account for good.",
+    "backToDashboard": "Back to the board",
+    "signedInAs": "Signed in as {email}",
+    "export": {
+      "title": "Export your data",
+      "description": "Download a complete copy of everything DidIApply holds about you — your profile, every saved job, and its full history. The JSON file is the machine-readable copy; the CSV is a spreadsheet-friendly view of your jobs.",
+      "json": "Download JSON",
+      "csv": "Download CSV (jobs)",
+      "preparing": "Preparing…",
+      "error": "Couldn't prepare your export. Please try again."
+    },
+    "danger": {
+      "title": "Delete your account",
+      "description": "Permanently delete your account and everything in it — every job, note, and event. This is immediate and cannot be undone.",
+      "confirmLabel": "Type your email address to confirm",
+      "confirmPlaceholder": "you@example.com",
+      "confirmHint": "Enter {email} to enable the button below.",
+      "button": "Delete my account",
+      "deleting": "Deleting…",
+      "confirmMismatch": "That doesn't match your account email.",
+      "rateLimited": "Too many attempts. Wait a moment and try again.",
+      "error": "Couldn't delete your account. Please try again."
     }
+  },
+  "privacy": {
+    "title": "Privacy Policy",
+    "lastUpdated": "Last updated {date}",
+    "reviewFlag": "⚠️ Template pending legal review — placeholders in [brackets] must be completed and the whole document checked by a qualified adviser before this is relied upon. It is not yet legal advice.",
+    "backHome": "Back to home",
+    "intro": "This policy explains what DidIApply collects, why, and the choices you have over it. DidIApply is a job-application tracker and ghost-posting detector.",
+    "controllerTitle": "Who is responsible",
+    "controllerBody": "The data controller is [COMPANY / CONTROLLER NAME], [ADDRESS]. For any question about this policy or your data, contact [CONTACT EMAIL].",
+    "dataTitle": "What we hold",
+    "dataBody": "Your account (email address and, if set, a display name); the jobs you save (title, company, link, salary, work mode, description and the ghost-risk score computed for them); and the history you build on the board (status changes and the notes you write). We do not sell your data or share it with advertisers.",
+    "extensionTitle": "The browser extension",
+    "extensionBody": "The extension reads the job posting locally in your browser (structured data and per-site adapters — no AI, no third parties) and sends only a structured draft of the posting to our server when you save it. Page content is never sent anywhere else.",
+    "useTitle": "How we use it",
+    "useBody": "To run the service: to show your board, compute ghost-risk scores, and produce your analytics. We limit request rates to protect the service from abuse, keeping only a one-way hash of the identifiers involved, never plaintext.",
+    "processorsTitle": "Who processes your data",
+    "processorsBody": "We use Supabase (database, authentication and hosting) and [HOSTING PROVIDER] (application hosting) to run the service, under data-processing terms. These are the only third parties that handle your data on our behalf; they do not use it for their own purposes. We do not sell your data or share it with advertisers.",
+    "retentionTitle": "How long we keep it",
+    "retentionBody": "For as long as your account exists. When you delete your account, your profile, jobs, notes and history are removed immediately (see “Your rights”).",
+    "rightsTitle": "Your rights",
+    "rightsBody": "You can download a complete copy of your data at any time, and you can delete your account and everything in it, both from your account settings. Under the GDPR you also have the rights of access, rectification, erasure, restriction, portability and objection; to exercise any of these, contact [CONTACT EMAIL]. You may also lodge a complaint with your data-protection authority.",
+    "securityTitle": "Security",
+    "securityBody": "Your data is stored with our infrastructure provider under access controls, and each account can only ever read its own rows. Privileged access is limited to operating the service.",
+    "cookiesTitle": "Cookies",
+    "cookiesBody": "We use two first-party cookies: one keeps you signed in (your session), the other remembers your language. There are no advertising or third-party tracking cookies.",
+    "changesTitle": "Changes to this policy",
+    "changesBody": "If this policy changes materially we will update the date above and, where appropriate, notify you.",
+    "manageCta": "Manage or delete your data"
   }
 }
