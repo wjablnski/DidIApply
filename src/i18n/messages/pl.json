@@ -51,6 +51,7 @@
   "dashboard": {
     "signedInAs": "Zalogowano jako {email}",
     "signOut": "Wyloguj się",
+    "settings": "Konto i dane",
     "tabs": {
       "board": "Tablica",
       "analytics": "Analityka"
@@ -363,7 +364,63 @@
       "extensionBody": "Dane wyciągane lokalnie w przeglądarce (JSON-LD + adaptery per portal) — bez LLM i bez wysyłania treści stron osobom trzecim."
     },
     "footer": {
-      "tagline": "Porządek w szukaniu pracy — i mniej czasu dla duchów."
+      "tagline": "Porządek w szukaniu pracy — i mniej czasu dla duchów.",
+      "privacy": "Prywatność"
+    },
+    "deletedNotice": "Twoje konto i wszystkie jego dane zostały trwale usunięte."
+  },
+  "settings": {
+    "title": "Konto i dane",
+    "subtitle": "Pobierz wszystko, co o Tobie przechowujemy, albo trwale usuń swoje konto.",
+    "backToDashboard": "Powrót do tablicy",
+    "signedInAs": "Zalogowano jako {email}",
+    "export": {
+      "title": "Eksport danych",
+      "description": "Pobierz pełną kopię wszystkiego, co DidIApply o Tobie przechowuje — Twój profil, każdą zapisaną ofertę i całą jej historię. Plik JSON to kopia do odczytu maszynowego; CSV to widok ofert wygodny do arkusza kalkulacyjnego.",
+      "json": "Pobierz JSON",
+      "csv": "Pobierz CSV (oferty)",
+      "preparing": "Przygotowywanie…",
+      "error": "Nie udało się przygotować eksportu. Spróbuj ponownie."
+    },
+    "danger": {
+      "title": "Usuń konto",
+      "description": "Trwale usuń swoje konto i wszystko, co się w nim znajduje — każdą ofertę, notatkę i zdarzenie. Działanie jest natychmiastowe i nieodwracalne.",
+      "confirmLabel": "Wpisz swój adres e-mail, aby potwierdzić",
+      "confirmPlaceholder": "ty@example.com",
+      "confirmHint": "Wpisz {email}, aby odblokować przycisk poniżej.",
+      "button": "Usuń moje konto",
+      "deleting": "Usuwanie…",
+      "confirmMismatch": "To nie zgadza się z adresem e-mail Twojego konta.",
+      "rateLimited": "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.",
+      "error": "Nie udało się usunąć konta. Spróbuj ponownie."
     }
+  },
+  "privacy": {
+    "title": "Polityka prywatności",
+    "lastUpdated": "Ostatnia aktualizacja {date}",
+    "reviewFlag": "⚠️ Szablon przed weryfikacją prawną — placeholdery w [nawiasach] należy uzupełnić, a całość skonsultować z wykwalifikowanym doradcą przed wykorzystaniem. To jeszcze nie jest porada prawna.",
+    "backHome": "Powrót na stronę główną",
+    "intro": "Ta polityka wyjaśnia, jakie dane zbiera DidIApply, w jakim celu i jaki masz nad nimi wybór. DidIApply to tracker aplikacji o pracę i wykrywacz ogłoszeń widm.",
+    "controllerTitle": "Kto odpowiada za dane",
+    "controllerBody": "Administratorem danych jest [NAZWA FIRMY / ADMINISTRATORA], [ADRES]. W sprawach dotyczących tej polityki lub Twoich danych pisz na [ADRES E-MAIL KONTAKTOWY].",
+    "dataTitle": "Co przechowujemy",
+    "dataBody": "Twoje konto (adres e-mail oraz, jeśli ustawisz, nazwę wyświetlaną); zapisane oferty (tytuł, firma, link, wynagrodzenie, tryb pracy, opis i wyliczony dla nich wynik ryzyka ghostingu); oraz historię budowaną na tablicy (zmiany statusów i pisane przez Ciebie notatki). Nie sprzedajemy Twoich danych ani nie udostępniamy ich reklamodawcom.",
+    "extensionTitle": "Rozszerzenie przeglądarki",
+    "extensionBody": "Rozszerzenie czyta ogłoszenie lokalnie w Twojej przeglądarce (dane strukturalne i adaptery per portal — bez AI, bez osób trzecich) i wysyła na nasz serwer wyłącznie strukturalny szkic oferty, gdy ją zapisujesz. Treść stron nie trafia nigdzie indziej.",
+    "useTitle": "Jak wykorzystujemy dane",
+    "useBody": "Aby świadczyć usługę: pokazywać Twoją tablicę, wyliczać wyniki ryzyka ghostingu i tworzyć analitykę. Ograniczamy liczbę żądań, by chronić usługę przed nadużyciami, przechowując przy tym wyłącznie jednokierunkowy skrót identyfikatorów, nigdy tekst jawny.",
+    "processorsTitle": "Kto przetwarza Twoje dane",
+    "processorsBody": "Do świadczenia usługi korzystamy z Supabase (baza danych, uwierzytelnianie i hosting) oraz [DOSTAWCA HOSTINGU] (hosting aplikacji), na podstawie umów powierzenia przetwarzania. To jedyne podmioty trzecie, które przetwarzają Twoje dane w naszym imieniu; nie wykorzystują ich do własnych celów. Nie sprzedajemy Twoich danych ani nie udostępniamy ich reklamodawcom.",
+    "retentionTitle": "Jak długo przechowujemy dane",
+    "retentionBody": "Tak długo, jak istnieje Twoje konto. Po usunięciu konta Twój profil, oferty, notatki i historia są usuwane natychmiast (zob. „Twoje prawa”).",
+    "rightsTitle": "Twoje prawa",
+    "rightsBody": "W każdej chwili możesz pobrać pełną kopię swoich danych oraz usunąć konto wraz ze wszystkim, co w nim jest — obie opcje znajdziesz w ustawieniach konta. Zgodnie z RODO przysługują Ci również prawa dostępu, sprostowania, usunięcia, ograniczenia, przenoszenia i sprzeciwu; aby z nich skorzystać, napisz na [ADRES E-MAIL KONTAKTOWY]. Masz też prawo wnieść skargę do organu ochrony danych.",
+    "securityTitle": "Bezpieczeństwo",
+    "securityBody": "Twoje dane są przechowywane u naszego dostawcy infrastruktury pod kontrolą dostępu, a każde konto może odczytać wyłącznie własne wiersze. Dostęp uprzywilejowany jest ograniczony do obsługi usługi.",
+    "cookiesTitle": "Pliki cookie",
+    "cookiesBody": "Używamy dwóch własnych plików cookie: jeden utrzymuje Twoje zalogowanie (sesję), drugi zapamiętuje wybrany język. Nie stosujemy plików cookie reklamowych ani śledzących podmiotów trzecich.",
+    "changesTitle": "Zmiany w tej polityce",
+    "changesBody": "Jeśli polityka zmieni się istotnie, zaktualizujemy datę powyżej i w uzasadnionych przypadkach Cię powiadomimy.",
+    "manageCta": "Zarządzaj danymi lub usuń je"
   }
 }

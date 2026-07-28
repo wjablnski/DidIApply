@@ -75,7 +75,9 @@ and duplicate detection cleans up what the first two multiply. That ordering hel
 repost floor exists *because* 3.1 shipped, and 3.2's "`duplicate_job` counts as success" is what kept
 3.3 from having to invent a second meaning for that code.
 
-**Tier 4 is next, and is unspecced by design** (see the rule at the top of this file).
+**Tier 4's code half is now complete** — Specs 19/20/21 shipped as Phases 24/23/22; only the two
+non-spec items (4.3 Edge WAF, 4.4 Chrome Web Store) remain. Full status is in the
+[Tier 4 table below](#tier-4--things-a-real-saas-cannot-skip).
 
 | # | Item | Spec | Status |
 | --- | --- | --- | --- |
@@ -135,13 +137,15 @@ order is 22 → 23 → 21… no:** dependency order is **Phase 22 (Spec 21, vers
 observability, consumes the version) → Phase 24 (Spec 19, data rights, independent)**. See the
 [change log](changes/2026-07-27-tier-4-specs.md). **Phase 22 shipped 2026-07-27**
 ([change log](changes/2026-07-27-phase-22-extension-versioning.md)); **Phase 23 shipped 2026-07-27**
-([change log](changes/2026-07-27-phase-23-observability.md)); Phase 24 (data rights) is next.
+([change log](changes/2026-07-27-phase-23-observability.md)); **Phase 24 shipped 2026-07-28**
+([change log](changes/2026-07-27-phase-24-data-rights.md)) — **the code half of Tier 4 is now
+complete**; only the two non-spec items (4.3 Edge WAF, 4.4 Chrome Web Store) remain.
 
 | # | Item | Spec / Phase | Notes |
 | --- | --- | --- | --- |
 | 4.5 | **Extension versioning & release discipline** | [Spec 21](specs/21-extension-versioning.md) / Phase 22 ✅ | Shipped 2026-07-27 ([change log](changes/2026-07-27-phase-22-extension-versioning.md)). `EXTENSION_VERSION` now lives in [`version.ts`](../extension/src/shared/version.ts), independent of `package.json`; `manifest.config.ts` reads it, the popup surfaces it, and it rides the parse ingress as an **optional, back-compatible** field (older builds send nothing → recorded `null`; recorded, never trusted). First published version pinned at **`1.0.0`** — the one number that cannot be renumbered. It travels with the queued payload by construction (Phase 20), so a cross-build drain attributes to the extracting build. |
 | 4.2 | **Observability** | [Spec 20](specs/20-observability.md) / Phase 23 ✅ | Shipped 2026-07-27 ([change log](changes/2026-07-27-phase-23-observability.md)). In-repo `parse_failures` table (migration `0011`, RLS-locked, `security definer` writer) + operator-only `/admin/observability` dashboard over Sentry — records **host, not URL; no `user_id`**; best-effort so it never changes the response. The limiter's fail-open now records `rate_limit_store_unavailable` alongside its `console.warn`. Gate is **404 for non-operators** via **RBAC** — migration `0012_user_roles.sql` (`app_role` enum + RLS-locked `user_roles` + `has_role` `security definer` fn), replacing the initial `ADMIN_EMAILS` allowlist after a mid-phase course-correction (authz should be data, not a mutable email in deploy-time config); fails closed. **Operator action:** grant the role with a SQL `insert into public.user_roles`, no redeploy. |
-| 4.1 | **GDPR: export, deletion, privacy policy** | [Spec 19](specs/19-data-rights.md) / Phase 24 ⬜ | Polish-default product, EU users, personal data, **no door for erasure**. `on delete cascade` is already wired in [`0001_init.sql`](../supabase/migrations/0001_init.sql), so deletion is a **privilege** problem (Admin API, id bound to the session), not plumbing. Export is a JSON document + CSV of jobs. Privacy policy is a flagged template; its `/privacy` page is the URL 4.4 must point at. No migration. |
+| 4.1 | **GDPR: export, deletion, privacy policy** | [Spec 19](specs/19-data-rights.md) / Phase 24 ✅ | Shipped 2026-07-28 ([change log](changes/2026-07-27-phase-24-data-rights.md)). Export = JSON document + CSV of jobs, assembled from four RLS-scoped selects (the pure `export.ts` under the gate; escaping + BOM tested). Deletion = the **one** sanctioned service-role write (`auth.admin.deleteUser`), id **always** from `auth.getUser()` never the body, typed-email confirm, rate-limited, cascade does the children. New authenticated `/settings` page (in `PROTECTED_PREFIXES`) + public `/privacy` (pl/en `privacy` namespace, controller/contact/host **placeholders** flagged, legal-review banner). Footer `/privacy` link on landing + app. **No migration** — the cascade was already wired. |
 | 4.3 | **Edge WAF configuration** | **not a spec** — [Spec 09 §8](specs/09-abuse-protection.md) | Already specified; still not applied. **Not a code task** — Vercel/Cloudflare configuration in the hosting platform. Delivered as a platform apply-checklist, not a PR against this repo. |
 | 4.4 | **Chrome Web Store listing + landing page "Add to Chrome" CTA** | **not a spec** — external + Spec 08 amendment | The extension is the entire capture funnel and is not distributed. Needs store assets, a privacy disclosure (Spec 19's `/privacy`), and a review cycle — lead time, so start it before it blocks. **The landing page CTA is the last step of this item, not separate work**: today [Spec 08 §2 row 2](specs/08-landing-page.md) sends the hero's primary CTA to `/login`, and "① install the extension" in how-it-works is prose with no link — there is no `chrome.google.com/webstore/...` URL anywhere in the repo to point a button at. Wiring an "Add to Chrome" button before the listing exists means linking to a placeholder, the same trust cost Spec 16 refuses to pay with a stale adapter. **Order:** submit for review → get the listing URL → then land the CTA (hero secondary action, alongside step ① in how-it-works) as a small Spec 08 amendment, not a new spec. **Depends on 4.5 shipping first** (the first published version). |
 
@@ -205,8 +209,15 @@ settings). All of 6.1–6.2 and 6.4–6.6 are pure functions over the event log 
    is blocked on a decision, not on work**, so it does not hold the queue.
 4. **Tier 3** — Phases 19 → 20 → 21 in that order. Phase 19 is **one PR per board**, so it is the
    easiest work here to pick up and put down.
-5. Re-read this file before starting Tier 4 — as above, shipping Tier 3 will change what it should be.
-   [Spec 16 §7](specs/16-site-adapters.md) already flags one such change: every adapter added raises
-   the value of **4.2 observability**, because adapters rot invisibly and nothing reads `completeness`.
-6. **4.3** and **4.4** have external lead time (platform config, store review). Start them whenever
-   there is idle time; they do not need to wait their turn.
+5. ~~Re-read this file before starting Tier 4 — as above, shipping Tier 3 will change what it should
+   be. [Spec 16 §7](specs/16-site-adapters.md) already flags one such change: every adapter added
+   raises the value of **4.2 observability**, because adapters rot invisibly and nothing reads
+   `completeness`.~~ ✅ (it did — observability was built first, Phase 23, for exactly that reason.)
+6. ~~**Tier 4's code half** — Phases 22 → 23 → 24 in **dependency** order (versioning feeds
+   observability; data rights is independent). Each its own PR.~~ ✅ (22 + 23 + 24 shipped 2026-07-27
+   / 07-28.)
+7. **4.3** and **4.4** have external lead time (platform config, store review) and are **not code**.
+   Start them whenever there is idle time; they do not need to wait their turn. 4.4 now has its
+   `/privacy` URL (Phase 24) and its first published version (Phase 22) — both blockers cleared.
+8. **Tier 5** (engineering debt) and **Tier 6** (engagement analytics) are what remain in-repo. Re-read
+   this file before starting either — as always, shipping changes what the next tier should be.

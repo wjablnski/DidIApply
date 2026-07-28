@@ -13,8 +13,15 @@ describe('isProtectedRoute', () => {
     expect(isProtectedRoute('/admin/observability')).toBe(true);
   });
 
+  it('guards account settings — export and deletion are session-only (Spec 19 §6)', () => {
+    expect(isProtectedRoute('/settings')).toBe(true);
+    expect(isProtectedRoute('/settings/danger')).toBe(true);
+  });
+
   it('leaves public surfaces alone', () => {
-    for (const path of ['/', '/login', '/reset-password', '/preview']) {
+    // `/privacy` must stay public — a logged-out visitor and 4.4's store review
+    // both need to read the policy without a session (Spec 19 §6).
+    for (const path of ['/', '/login', '/reset-password', '/preview', '/privacy']) {
       expect(isProtectedRoute(path)).toBe(false);
     }
   });
@@ -22,6 +29,7 @@ describe('isProtectedRoute', () => {
   it('is not fooled by a prefix that is not a path segment', () => {
     expect(isProtectedRoute('/dashboard.evil.example')).toBe(false);
     expect(isProtectedRoute('/admin.evil.example')).toBe(false);
+    expect(isProtectedRoute('/settings.evil.example')).toBe(false);
   });
 });
 
@@ -41,7 +49,7 @@ describe('isAuthRoute', () => {
   });
 
   it('does not treat unrelated paths as auth routes', () => {
-    for (const path of ['/', '/dashboard', '/loginx', '/reset-passwordx']) {
+    for (const path of ['/', '/dashboard', '/settings', '/privacy', '/loginx', '/reset-passwordx']) {
       expect(isAuthRoute(path)).toBe(false);
     }
   });
