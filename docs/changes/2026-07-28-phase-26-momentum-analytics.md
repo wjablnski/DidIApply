@@ -1,0 +1,136 @@
+# Phase 26 — Momentum analytics (Tier 6, items 6.1–6.6)
+
+**Date:** 2026-07-28
+**Spec:** [24 — Momentum & Engagement Analytics](../specs/24-momentum-analytics.md)
+**Tier:** 6 — engagement & momentum analytics — **closes the last in-repo tier**
+**Migration:** [`0014_weekly_target.sql`](../../supabase/migrations/0014_weekly_target.sql) (applied)
+
+---
+
+## 1. Why
+
+Everything the product measures is about **someone else**. The ghost score describes the posting.
+Phase 18's response rate, median time-to-reply and slices describe the market's behaviour toward the
+user. Both are honest and neither answers the question a job seeker actually asks themselves on a
+Tuesday evening: *am I keeping this up?*
+
+That gap is Tier 6, and it is cheap by construction — every figure here is derivable from the Phase 17
+event log, which is why the tier carried exactly one piece of new stored state (a target) and one small
+migration.
+
+## 2. The governing decision — what "today" means
+
+Every metric in this phase buckets by **calendar day**, and a calendar day is not a fact about the
+data. It is a fact about the **viewer**. An application sent at 23:00 in Warsaw is *today's*; on a UTC
+host it is tomorrow's, and the counter the user is watching reads `0` at the moment they most want it
+to read `1`.
+
+Three ways to get the viewer's zone, and two of them are wrong here:
+
+- **Read `Intl.DateTimeFormat().resolvedOptions().timeZone` during render** — it resolves to the host's
+  zone on the server and the user's in the browser. That is a hydration mismatch by construction, the
+  same class of bug as Phase 12's dnd-kit id.
+- **Defer to an effect** — correct, and it means the server render is empty. The board's a11y gate
+  reaches the board only through `/preview`'s server render, and a figure that does not exist at SSR is
+  a figure nothing audits. It also flickers.
+- **Resolve it on the server from a cookie** — which is precisely the architecture `NEXT_LOCALE`
+  already uses in this repo, so it introduces no new idea.
+
+So: [`src/lib/timezone.ts`](../../src/lib/timezone.ts) owns a `DIA_TZ` cookie, the page reads it, and
+`<TimeZoneSync />` writes it once per mount **only when the browser disagrees** with what the server
+used — a user already in the stored zone pays nothing, and an `attempted` ref means a zone the platform
+normalises differently can never become a refresh loop.
+
+`resolveTimeZone` is treated as a **security boundary**, not a convenience: the value arrives in an
+attacker-controlled cookie, and `Intl.DateTimeFormat` throws `RangeError` on an unknown zone. An
+unguarded read is a self-inflicted 500 on the dashboard, triggerable by anyone who can set a cookie in
+their own browser and then send someone a link. It is a length cap, a charset allowlist, a `try`/`catch`
+construction probe, a UTC fallback, and **it never throws**.
+
+`dayKey` formats **in the zone** via `Intl.DateTimeFormat('en-CA')` rather than adding an offset. The
+difference is the entire DST correctness story: an offset is a property of an *instant*, not of a zone,
+and a fixed one is wrong twice a year. `shiftDayKey` walks the **key** in UTC for the same reason —
+stepping a *timestamp* by 86 400 000 ms lands on the same local day twice across a spring-forward.
+
+## 3. What shipped
+
+Two pure modules beside `time-stats.ts`, both `now`-injected and both fully tested.
+
+**[`momentum.ts`](../../src/features/analytics/momentum.ts)** — items 6.1–6.3:
+
+- `todayKey` / `countAppliedOn` — **6.1**, the applications-today counter.
+- `dailySeries` — **6.2**, fourteen days, **oldest first, every day present including the zeros**. A
+  series that omits empty days is a chart that quietly redraws a dead stretch as a busy one. Responses
+  are bucketed by the day the reply **arrived**, computed from the application's instant plus its
+  `responseDays`, independently of when it was sent — the two series answer different questions and
+  must not be forced onto the same day.
+- `streak` — **6.3**, consecutive days with at least one application. The run may be anchored at
+  **today or yesterday**: a day is not over until it is over, and a streak that breaks at 00:01 because
+  you have not applied yet this morning is a lie told by a clock.
+- `weeklyProgress` — **6.3**, a **rolling** seven day-keys, not a calendar week (a Monday reset would
+  wipe a Sunday burst). `ratio` is `null` with no target and is deliberately **uncapped** — the data
+  stays truthful and only the drawn bar is clamped, so beating a target of five by double reads
+  `10 / 5` rather than as a full bar and no more.
+
+**[`outcomes.ts`](../../src/features/analytics/outcomes.ts)** — items 6.4–6.5:
+
+- `reachFunnel` — **6.4**, and the reason it exists at all is that `pipelineFunnel` cannot answer this.
+  That one counts **current lanes**, so a user with four interviews behind them and four rejections in
+  front of them is told they have interviewed **zero** times. Reach is **cumulative and read from the
+  event log**: every application that *ever* entered `interviewing` counts, an offer need not have
+  passed through `interviewing` at all, and a stage re-entered twice counts once. Denominator honesty
+  is Phase 18's: events belonging to jobs that were never applications are ignored, and both rates are
+  withheld below `MIN_SAMPLE`.
+- `responseTimeHistogram` — **6.5**, six buckets (`0-1`, `2-3`, `4-7`, `8-14`, `15-30`, `31+`). The
+  median and p75 Phase 18 already reports cannot distinguish a steady two-week norm from a bimodal
+  *fast-or-never* market, and those are different worlds to job-hunt in. Days are floored, so `1.9`
+  lands in `0-1`, and a negative skew clamps to day zero rather than falling out of every bucket.
+
+**6.6 is not a new metric at all.** `sliceBy` has always computed the volume behind each slice — it is
+what the groups are *sorted* by — and the panel threw it away, so `100%` off one application looked
+exactly like `12%` off forty. The slice row now carries `n=…`. One number stopped being hidden.
+
+### Surfaces
+
+- **Board summary** — the today counter and the streak sit beside the existing pipeline tiles, and a
+  weekly progress bar renders **only when a target exists**. With none set there is no greyed-out row
+  inviting the user to set a goal: a dashboard that nags is a dashboard people stop opening.
+- **Analytics** — three cards ([`momentum-cards.tsx`](../../src/features/analytics/components/momentum-cards.tsx)),
+  each rendering only when it has something to say. No applications at all ⇒ no cards, because three
+  empty ones say only that the feature exists. The histogram additionally waits for `MIN_SAMPLE`, since
+  a "distribution" over two replies is not one.
+- **Settings** — the target field, where **empty is a supported value**, not an error.
+
+### Migration `0014`
+
+One nullable, bounded `smallint` on `public.users`. It goes there rather than on a new table because
+`users_self_select` / `users_self_update` from `0001_init.sql` are already exactly the policies this
+needs — RLS scoped to `auth.uid()`, no `user_id` passed by us anywhere. `NULL` is a real choice, not a
+missing value, and the bound lives in the column **and** in Zod: the `check` constraint is what makes
+it true, `WeeklyTarget` is what makes the Server Action reject it politely first.
+
+The column also joins `ExportProfile`. A preference stored on the profile row is the user's own data,
+so an Art. 15 copy that dropped it would be quietly incomplete — the kind of GDPR regression that ships
+because nobody thought of the export while adding a column, which is why the test asserts it explicitly.
+
+## 4. Colour
+
+**Nothing in this phase is green, amber or red.** That trio is ghost risk and only ghost risk
+(Spec 07 §4), and the temptation here is stronger than anywhere else in the product: a red streak
+counter at zero, an amber week at 40% of target. A fortnight with three applications in it is a fact
+about a week the user had — sometimes a week with an illness or an interview in it — not a hazard, and
+colouring it as one is the product scolding someone for their own job search. Applications wear
+`chart-1`, replies `chart-2`, the funnel wears the pipeline hues it already means, and the progress bar
+is `bg-primary`.
+
+## 5. Out of scope
+
+No notifications, no reminders (Spec 15 is still blocked on the vendor decision), no goal history, no
+"you're on a roll!" copy, and no server-side aggregation — every figure here is computed client-side
+over the store and event log the board already has.
+
+## 6. Verification
+
+`typecheck` ✅ · `eslint .` ✅ · `test:coverage` ✅ (99.0%) · `build` ✅ · `0014` applied ✅.
+
+**Nothing to do outside the repo.**

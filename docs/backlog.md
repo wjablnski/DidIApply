@@ -169,7 +169,15 @@ the items fall on: [Spec 22 — Closing the Quality Gate](specs/22-closing-the-g
 
 ---
 
-## Tier 6 — engagement & momentum analytics (nice-to-have)
+## Tier 6 — engagement & momentum analytics — ✅ **closed**
+
+**Specced and shipped 2026-07-28 as Phase 26**, all six items in one PR
+([Spec 24](specs/24-momentum-analytics.md), [change log](changes/2026-07-28-phase-26-momentum-analytics.md)).
+Migration `0014_weekly_target.sql` (applied) — one nullable bounded `smallint` on `public.users` for
+6.3's target, the tier's only new stored state, exactly as this file predicted. Both rules below were
+held: every count is over `applied` events, and **nothing in the tier is green, amber or red**.
+The day-boundary warning in rule 1 turned out to be the phase's governing decision — see
+[Spec 24 §2](specs/24-momentum-analytics.md).
 
 **Requested 2026-07-27.** Not a hole anyone falls into — these make an already-working product
 *motivating*. Everything the analytics show today is about the market (Phase 18's response rate) or the
@@ -193,12 +201,12 @@ file) — each becomes a `docs/specs/` entry when its phase begins.
 
 | # | Item | Data | Notes |
 | --- | --- | --- | --- |
-| 6.1 | **Applications-today counter** (dashboard) | existing | A small KPI — *N applications today* — near the board summary. The user's core ask: at-a-glance proof the day is (or isn't) moving. Same `applied`-event source as 6.2. |
-| 6.2 | **Applications-per-day chart** (analytics) | existing | A bar/area timeline of applies over the last N days — reveals streaks and dead stretches a single "per week" number hides. Optionally overlay *responses received* on the same axis (a second `bg-chart-*` series) so effort and reply arrive side by side. |
-| 6.3 | **Activity streak + weekly pace-to-target** | existing + a user-set target (small new state) | Consecutive days with ≥1 apply, and this week's count against a goal the user sets (e.g. 5/week). Phase 18 already computes applications/week; this gives it a target to sit against. The only item needing new stored state (the target) — a settings row, not a migration-heavy feature. |
-| 6.4 | **Application → interview → offer funnel** | existing | Counts (and conversion %) across the pipeline: of everything applied, how many reached `interviewing`, then `offer`. Distinct from the Kanban lanes (which show *current* position) — this is cumulative reach, the honest "is any of this working" view. Denominator honesty as in Phase 18: exclude jobs with no `applied` event. |
-| 6.5 | **Response-time distribution** | existing | Phase 18 gives median + p75 days-to-first-reply; a small histogram shows the *shape* — a bimodal "fast or never" is a different world than a steady two-week norm, and the median hides it. |
-| 6.6 | **Source effectiveness** (volume × response rate) | existing | Phase 18 already slices response rate by source, but a 1-of-1 source reads as 100%. Pair the rate with the volume behind it so "LinkedIn: 40 applied, 12% reply" beats a misleading perfect score off one data point (respect `MIN_SAMPLE`). |
+| 6.1 | **Applications-today counter** (dashboard) ✅ | existing | Shipped in the board summary (`countAppliedOn`), bucketed by the **viewer's** day, not the server's — [`timezone.ts`](../src/lib/timezone.ts) resolves a `DIA_TZ` cookie on the server (the `NEXT_LOCALE` architecture) so the figure exists at SSR and the a11y gate can see it; the resolver treats the cookie as attacker-controlled and never throws. A small KPI — *N applications today* — near the board summary. The user's core ask: at-a-glance proof the day is (or isn't) moving. Same `applied`-event source as 6.2. |
+| 6.2 | **Applications-per-day chart** (analytics) ✅ | existing | `dailySeries` — 14 days, oldest first, **every day present including the zeros** (a series that omits empty days redraws a dead stretch as a busy one). The optional overlay was taken: responses ride a second `bg-chart-2` series bucketed by the day the reply **arrived**, not the day the application was sent. A bar/area timeline of applies over the last N days — reveals streaks and dead stretches a single "per week" number hides. Optionally overlay *responses received* on the same axis (a second `bg-chart-*` series) so effort and reply arrive side by side. |
+| 6.3 | **Activity streak + weekly pace-to-target** ✅ | existing + a user-set target (migration `0014`) | `streak` anchors at **today or yesterday** — a day is not over until it is over, and a streak that breaks at 00:01 is a lie told by a clock. `weeklyProgress` is a **rolling** seven days (a Monday reset would wipe a Sunday burst) and its `ratio` is uncapped, so 10 against a target of 5 reads as 10/5; only the drawn bar clamps. The target is nullable and **absent means no row renders** — a dashboard that nags is one people stop opening. Consecutive days with ≥1 apply, and this week's count against a goal the user sets (e.g. 5/week). Phase 18 already computes applications/week; this gives it a target to sit against. The only item needing new stored state (the target) — a settings row, not a migration-heavy feature. |
+| 6.4 | **Application → interview → offer funnel** ✅ | existing | `reachFunnel` reads the **event log**, not the lanes — which is the whole point: by current lane, a user with four interviews behind them and four rejections in front of them has interviewed **zero** times. A stage re-entered twice counts once; an offer need not have passed through `interviewing`. Counts (and conversion %) across the pipeline: of everything applied, how many reached `interviewing`, then `offer`. Distinct from the Kanban lanes (which show *current* position) — this is cumulative reach, the honest "is any of this working" view. Denominator honesty as in Phase 18: exclude jobs with no `applied` event. |
+| 6.5 | **Response-time distribution** ✅ | existing | `responseTimeHistogram` — six buckets (`0-1` … `31+`), gap-free and open-ended (pinned by a test that walks every whole day 0–60), days **floored** so `1.9` is a day-one reply, a negative skew clamped to day zero rather than dropped, and the card withheld entirely below `MIN_SAMPLE`. Phase 18 gives median + p75 days-to-first-reply; a small histogram shows the *shape* — a bimodal "fast or never" is a different world than a steady two-week norm, and the median hides it. |
+| 6.6 | **Source effectiveness** (volume × response rate) ✅ | existing | **Not a new metric** — `sliceBy` has always computed the volume behind each slice (it is what the groups are sorted by) and the panel discarded it, so `100%` off one application looked exactly like `12%` off forty. The row now carries `n=…`. One number stopped being hidden. Phase 18 already slices response rate by source, but a 1-of-1 source reads as 100%. Pair the rate with the volume behind it so "LinkedIn: 40 applied, 12% reply" beats a misleading perfect score off one data point (respect `MIN_SAMPLE`). |
 
 **Where it lives.** 6.1 is the dashboard shell (near the existing board/ghost summary); 6.2 and 6.4–6.6
 extend the analytics **Insights** card built in Phase 18; 6.3 spans both (streak on the board, target in
@@ -229,9 +237,17 @@ settings). All of 6.1–6.2 and 6.4–6.6 are pure functions over the event log 
 8. ~~**Tier 5** (engineering debt) and **Tier 6** (engagement analytics) are what remain in-repo.~~
    **Tier 5 closed 2026-07-28** — all four items in one PR as Phase 25 (Specs 22 + 23,
    [change log](changes/2026-07-28-phase-25-tier-5.md)).
-9. **Tier 6** (engagement analytics) is the only in-repo tier left, alongside the two non-code Tier 4
+9. ~~**Tier 6** (engagement analytics) is the only in-repo tier left, alongside the two non-code Tier 4
    items. Re-read this file before starting it — as always, shipping changes what the next tier
    should be, and Tier 5 changed two things already: the board's fetch is now **projected and paged**
    (so a Tier 6 metric must read `BoardJob`, or fetch what it needs itself), and the dashboard no
    longer does one `select('*')` — which is the trigger the search-index work was waiting on, should
-   search ever move to the server.
+   search ever move to the server.~~ **Tier 6 closed 2026-07-28** — all six items in one PR as Phase
+   26 ([Spec 24](specs/24-momentum-analytics.md),
+   [change log](changes/2026-07-28-phase-26-momentum-analytics.md)). The Tier 5 warning held: the
+   momentum modules read `BoardJob` and the event log, and none of them needs `description`.
+10. **Every in-repo tier is now closed.** What remains on this file is **4.3** (Edge WAF — platform
+   config, written out in [Spec 09 §8](specs/09-abuse-protection.md)) and **4.4** (Chrome Web Store
+   listing + the landing CTA that follows the listing URL) — both external, neither a spec. Anything
+   new starts a Tier 7, and the tier-start rule at the top of this file applies to it: re-read this
+   file, then spec it before building it.
