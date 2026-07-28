@@ -54,7 +54,11 @@ export async function exportUserData(): Promise<ExportResult> {
   if (!user) return { ok: false, error: t('export.error') };
 
   const [profileRes, jobsRes, eventsRes, notesRes] = await Promise.all([
-    supabase.from('users').select('id, email, display_name, created_at').eq('id', user.id).single(),
+    supabase
+      .from('users')
+      .select('id, email, display_name, weekly_application_target, created_at')
+      .eq('id', user.id)
+      .single(),
     supabase.from('jobs').select('*').eq('user_id', user.id).order('created_at', { ascending: true }),
     supabase
       .from('job_events')
@@ -74,6 +78,7 @@ export async function exportUserData(): Promise<ExportResult> {
     id: user.id,
     email: user.email ?? '',
     display_name: null,
+    weekly_application_target: null,
     created_at: user.created_at,
   };
 

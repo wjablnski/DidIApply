@@ -23,6 +23,13 @@ export interface ExportProfile {
   id: string;
   email: string;
   display_name: string | null;
+  /**
+   * The weekly application target (Spec 24 §4). It is the user's own data held on
+   * their profile row, so an export that omitted it would be an incomplete Art. 15
+   * copy — a column added to `public.users` joins this interface or the export
+   * silently stops being complete.
+   */
+  weekly_application_target: number | null;
   created_at: string;
 }
 
