@@ -59,7 +59,22 @@ read-your-own, **no write policy**, so nobody can self-grant a role (Spec 20 §6
   unlocks `/admin/observability`; `operator` is currently the only value of `app_role`, so it is the
   highest privilege the application defines.
 
-## 5. Verification
+## 5. A way in for operators (Spec 20 §6 amendment)
+
+Granting the role exposed the other half of the problem: `/admin/observability` had **no link anywhere
+in the product**, so an operator reached it by remembering a URL, and a dashboard nobody can find is a
+dashboard nobody reads — which was the whole complaint Phase 23 set out to fix. The dashboard header
+now shows an activity-icon link to it **only when `has_role('operator')` returns `true`** for the
+signed-in user.
+
+The link is **convenience, never the gate.** The route re-runs the identical RPC server-side and still
+answers `notFound()` — a 404, not a 403 — to anyone who is not an operator, so nothing about access
+depends on whether a control was rendered. The check runs on the **user-scoped** client in both places,
+so the database sees the caller's own JWT and `has_role` can only ever report on `auth.uid()`; anything
+but `true` (missing grant, `null`, RPC error) means "not an operator" and the link is simply absent,
+which is the same answer the route gives, told in the UI.
+
+## 6. Verification
 
 Dry-run first (`npm run db:push -- --dry-run`), then applied. No application code changed, so the gate
 is unaffected; `typecheck` · `eslint .` · `test:coverage` · `build` were green on the same commit range.

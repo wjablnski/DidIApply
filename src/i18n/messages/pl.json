@@ -52,6 +52,7 @@
     "signedInAs": "Zalogowano jako {email}",
     "signOut": "Wyloguj się",
     "settings": "Konto i dane",
+    "observability": "Błędy parsowania i limiter",
     "tabs": {
       "board": "Tablica",
       "analytics": "Analityka"

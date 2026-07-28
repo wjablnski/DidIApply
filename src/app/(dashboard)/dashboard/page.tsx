@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { SlidersHorizontalIcon } from 'lucide-react';
+import { ActivityIcon, SlidersHorizontalIcon } from 'lucide-react';
 
 import { JobEvent } from '@/types/timeline';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -53,7 +53,7 @@ export default async function DashboardPage({
   // built for this query. Newest-first is now required rather than merely
   // preferred: paging over an unordered read can return one row twice and miss
   // another.
-  const [rows, eventRows, profile] = await Promise.all([
+  const [rows, eventRows, profile, operator] = await Promise.all([
     fetchAllPages<Record<string, unknown>>(async (from, to) => {
       const { data } = await supabase
         .from('jobs')
@@ -80,6 +80,14 @@ export default async function DashboardPage({
     // — no `user_id` we chose. Unset is the common case and a real state: with no
     // target, the board renders no target surface at all.
     supabase.from('users').select('weekly_application_target').maybeSingle(),
+    // Does this user hold the `operator` role (Spec 20 §6)? Only to decide
+    // whether the header shows a link — the route re-checks the same RPC and
+    // still answers `notFound()` to anyone else, so this is convenience, never
+    // the gate. It runs on the **user-scoped** client, so the database sees the
+    // caller's own JWT, and anything but `true` (missing grant, `null`, error)
+    // means "not an operator": the link is absent, which is also what keeps the
+    // route unenumerable for everybody else.
+    supabase.rpc('has_role', { p_role: 'operator' }),
   ]);
   const jobs = jobsFromRows(rows);
   const events = JobEvent.array().parse(eventRows);
@@ -100,6 +108,18 @@ export default async function DashboardPage({
         </span>
         <LocaleToggle />
         <ModeToggle />
+        {operator.data === true ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('observability')}
+            title={t('observability')}
+            nativeButton={false}
+            render={<Link href="/admin/observability" />}
+          >
+            <ActivityIcon aria-hidden />
+          </Button>
+        ) : null}
         <Button
           variant="ghost"
           size="icon"

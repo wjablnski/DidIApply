@@ -52,6 +52,7 @@
     "signedInAs": "Signed in as {email}",
     "signOut": "Sign out",
     "settings": "Account & data",
+    "observability": "Parse failures & limiter",
     "tabs": {
       "board": "Board",
       "analytics": "Analytics"
