@@ -20,7 +20,24 @@ export default defineConfig({
     baseURL,
     trace: 'on-first-retry',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'chromium',
+      // `testDir: './e2e'` recurses, so the extension specs would otherwise also
+      // run here — where the `context` fixture is a plain browser context with no
+      // extension loaded, and every one of them fails.
+      testIgnore: '**/extension/**',
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      // The MV3 harness (Spec 22 §4.2). Separate because an extension can only be
+      // loaded through `chromium.launchPersistentContext`, which the fixture
+      // overrides — there is no `browser` path, so it cannot share the project
+      // above. Needs a built `extension/dist` (`npm run build:ext`).
+      name: 'extension',
+      testDir: './e2e/extension',
+    },
+  ],
   webServer: {
     // In CI the build is produced by a prior job and restored, so just start it.
     // Locally, build first for convenience.

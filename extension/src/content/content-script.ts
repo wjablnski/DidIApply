@@ -107,7 +107,7 @@ async function applySettings(settings: ExtensionSettings): Promise<void> {
   }
 }
 
-type CaptureOutcome = 'saved' | 'failed' | 'no-posting';
+type CaptureOutcome = 'saved' | 'queued' | 'failed' | 'no-posting';
 
 /** Localized toast copy for an auto-capture attempt (shared i18n catalogs). */
 async function showCaptureToast(outcome: CaptureOutcome): Promise<void> {
@@ -116,9 +116,11 @@ async function showCaptureToast(outcome: CaptureOutcome): Promise<void> {
   const text =
     outcome === 'saved'
       ? popup.autoCaptured
-      : outcome === 'failed'
-        ? popup.autoCaptureFailed
-        : popup.noPosting;
+      : outcome === 'queued'
+        ? popup.queue.queuedForLater
+        : outcome === 'failed'
+          ? popup.autoCaptureFailed
+          : popup.noPosting;
   removeAllToasts(document);
   injectToast(document, text);
   window.setTimeout(() => removeAllToasts(document), TOAST_MS);
@@ -148,9 +150,26 @@ function captureNow(): void {
   // recorded as applied (with a timestamp) rather than merely saved.
   void sendMessage({ type: 'SAVE_JOB', payload: { ...request, applied: true } })
     .then((reply) => {
-      const ok = reply.type === 'SAVE_RESULT' && reply.payload.ok;
-      if (!ok) captured = false; // let a retry click try again
-      void showCaptureToast(ok ? 'saved' : 'failed');
+      if (reply.type !== 'SAVE_RESULT') {
+        captured = false;
+        void showCaptureToast('failed');
+        return;
+      }
+      // A queued capture is not a failed one (Spec 17 §6). The background kept
+      // it and will send it, so the page must say so — "couldn't save this job"
+      // over a capture that is safely stored is the same silent-loss feeling the
+      // queue exists to end, told backwards. It also stays `captured`: a retry
+      // click on a posting already in the queue would enqueue it twice.
+      if (reply.payload.ok) {
+        void showCaptureToast('saved');
+        return;
+      }
+      if (reply.payload.queued) {
+        void showCaptureToast('queued');
+        return;
+      }
+      captured = false; // genuinely lost — let a retry try again
+      void showCaptureToast('failed');
     })
     .catch(() => {
       captured = false;

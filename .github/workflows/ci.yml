@@ -91,6 +91,14 @@ jobs:
           name: next-build
       - name: Restore build
         run: tar -xzf next-build.tar.gz
+      # The `extension` project loads `extension/dist` — a real build, not a mock
+      # (Spec 22 §4.2). It is a separate Vite target, so the restored Next build
+      # does not contain it.
+      - name: Build the extension
+        run: npm run build:ext
+      # Installs the headless shell *and* the full Chromium build. The extension
+      # project needs the latter (`channel: 'chromium'`) — the shell has no
+      # extension support at all.
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
       # webServer runs `next start` (no rebuild) — see playwright.config.ts.
