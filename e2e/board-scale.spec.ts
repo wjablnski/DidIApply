@@ -61,12 +61,23 @@ test('a 400-card column renders a window, counts the whole column, and reaches i
 
   // Find the scroller by behaviour rather than by class name: it is the element
   // inside the column that actually overflows.
-  await column(page, COLUMN).evaluate((section) => {
-    const scroller = [...section.querySelectorAll<HTMLElement>('div')].find(
-      (el) => el.scrollHeight > el.clientHeight + 1,
-    );
-    if (scroller) scroller.scrollTop = scroller.scrollHeight;
-  });
+  const scrollToBottom = () =>
+    column(page, COLUMN).evaluate((section) => {
+      const scroller = [...section.querySelectorAll<HTMLElement>('div')].find(
+        (el) => el.scrollHeight > el.clientHeight + 1,
+      );
+      if (scroller) scroller.scrollTop = scroller.scrollHeight;
+    });
+
+  // Scroll repeatedly rather than once. Cards are not all the same height, so the
+  // measured row height is an estimate and the modelled content height moves as
+  // new rows mount — one jump to `scrollHeight` can land short of the real end.
+  // That is what a wheel does anyway, and the assertion still fails if the tail
+  // is genuinely unreachable rather than merely a scroll away.
+  await expect(async () => {
+    await scrollToBottom();
+    await expect(last).toHaveCount(1, { timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
 
   await expect(last).toBeVisible();
 });
