@@ -123,7 +123,14 @@ export function MomentumCards() {
               </Label>
               <Select value={range} onValueChange={(value) => setRange(value as TrendRange)}>
                 <SelectTrigger id={rangeId} size="sm" className="w-40">
-                  <SelectValue />
+                  {/*
+                    Base UI renders the raw value unless the label is derived
+                    here, so an empty `<SelectValue />` reads "all" in every
+                    locale — a key leaking into the UI.
+                  */}
+                  <SelectValue>
+                    {(value: TrendRange) => tm(`range.${value}` as `range.${TrendRange}`)}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {TREND_RANGES.map((option) => (
@@ -141,8 +148,16 @@ export function MomentumCards() {
               <div className="flex gap-4">
                 <LegendDot className="bg-chart-1" label={tm('applicationsLegend')} />
                 <LegendDot className="bg-chart-2" label={tm('responsesLegend')} />
+                {/*
+                  The fit and its continuation share the accent hue, at the same
+                  reduced opacity the chart draws them with: the projection is
+                  this trend extended, not a third measurement.
+                */}
                 {series.fit ? (
-                  <LegendDot className="bg-muted-foreground" label={tm('projectionLegend')} />
+                  <>
+                    <LegendDot className="bg-chart-1/55" label={tm('trendLegend')} />
+                    <LegendDot className="bg-chart-1/55" label={tm('projectionLegend')} />
+                  </>
                 ) : null}
               </div>
               <span className="text-xs text-muted-foreground">

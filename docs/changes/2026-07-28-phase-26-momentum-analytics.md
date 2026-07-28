@@ -180,8 +180,35 @@ the SVG: [`trend-chart.tsx`](../../src/features/analytics/components/trend-chart
 audited, and readable. The range picker is a labelled shadcn `Select` with its option names in both
 catalogs.
 
-Colour is unchanged and still nothing green, amber or red: applications `chart-1`, responses `chart-2`,
-the projection a dashed `muted-foreground`. A falling line is a fact about a fortnight the user had.
+Colour is still nothing green, amber or red: applications `chart-1`, responses `chart-2`. A falling line
+is a fact about a fortnight the user had.
 
-Verified again after the amendment: `typecheck` ✅ · `eslint .` ✅ · `test:coverage` ✅ (99.0%) ·
+### 7.1 Follow-up — the chart was unreadable, and the trend was computed but never drawn
+
+Reported by the user against the same branch, and both defects are worth writing down because one of
+them is a trap the next chart in this repo would fall into identically.
+
+**Every label painted black, in both themes.** The component read its colours as `var(--color-chart-1)`,
+`var(--color-muted-foreground)` and so on — the names the Tailwind utilities use. Those aliases are
+declared in [`globals.css`](../../src/app/globals.css) inside **`@theme inline`**, and that is precisely
+the Tailwind v4 directive that does *not* emit them as runtime custom properties: it inlines their
+values into the generated utilities instead. From a `class` they work; read from an inline `style` or an
+SVG presentation attribute — which is the only way a recharts axis tick can be coloured — they resolve
+to nothing, and an SVG with an unresolvable fill paints **black**. The fix is to read the **base**
+tokens (`--chart-1`, `--muted-foreground`, `--border`, `--popover`), which *are* emitted on `:root` and
+`.dark` and therefore follow the theme. Still tokens, never hex — the rule did not bend, the indirection
+did. **The rule for any future chart: inside an SVG, use `var(--token)`, not `var(--color-token)`.**
+
+**No trend line.** `trend.ts` computed a fitted value for every history bucket and the component
+rendered `applications`, `responses` and `projected` only — so the whole point of the amendment was
+invisible even on `/preview`, whose fixtures clear `MIN_SAMPLE.pace` comfortably. The fit is now drawn
+as its own `<Line>`, `type="linear"` **on purpose**: it is an OLS fit, and drawing a regression as a
+smooth curve would claim a shape the fit does not have (the two measured series stay `monotone`, since
+those are real observations being connected, not a model). The projection was restyled to the **same
+hue at the same reduced opacity** so it reads as this trend continued rather than as a third
+measurement — the dashes are what say "not observed yet" — and the legend follows suit. The `sr-only`
+table gained the matching `Trend` column, so the audited content and the SVG still carry exactly the
+same numbers.
+
+Verified again after the follow-up: `typecheck` ✅ · `eslint .` ✅ · `test:coverage` ✅ (99.0%) ·
 `build` ✅.

@@ -29,7 +29,13 @@ import type { TrendSeries } from '@/features/analytics/trend';
 export function TrendChart({ series }: { series: TrendSeries }) {
   const tm = useTranslations('momentum');
 
-  const stroke = (token: string) => `var(--color-${token})`;
+  // The **base** token, not the `--color-*` alias. `globals.css` declares those
+  // aliases inside `@theme inline`, which is exactly the Tailwind v4 directive
+  // that does NOT emit them as runtime custom properties — it inlines them into
+  // the utilities instead. Read from an inline `style`/SVG attribute they resolve
+  // to nothing, and an SVG with no resolvable fill paints **black**, in both
+  // themes. These are still tokens, never hex.
+  const stroke = (token: string) => `var(--${token})`;
 
   return (
     <>
@@ -82,11 +88,31 @@ export function TrendChart({ series }: { series: TrendSeries }) {
               connectNulls={false}
               isAnimationActive={false}
             />
+            {/*
+              The fitted line over history. Straight by construction (it is an
+              OLS fit, not a smoothing of the data), so `linear` — drawing a
+              regression as a curve would claim a shape the fit does not have.
+            */}
             <Line
-              type="monotone"
+              type="linear"
+              dataKey="trend"
+              name={tm('trendLegend')}
+              stroke={stroke('chart-1')}
+              strokeWidth={1.5}
+              strokeOpacity={0.55}
+              dot={false}
+              connectNulls
+              isAnimationActive={false}
+            />
+            <Line
+              type="linear"
               dataKey="projected"
               name={tm('projectionLegend')}
-              stroke={stroke('muted-foreground')}
+              // The same hue as the trend it continues — a projection in another
+              // colour reads as a third measurement rather than as this one,
+              // extended. The dashes are what say "not observed yet".
+              stroke={stroke('chart-1')}
+              strokeOpacity={0.55}
               strokeWidth={2}
               strokeDasharray="5 4"
               dot={false}
@@ -108,6 +134,7 @@ export function TrendChart({ series }: { series: TrendSeries }) {
             <th scope="col">{tm('tableBucket')}</th>
             <th scope="col">{tm('applicationsLegend')}</th>
             <th scope="col">{tm('responsesLegend')}</th>
+            <th scope="col">{tm('trendLegend')}</th>
             <th scope="col">{tm('projectionLegend')}</th>
           </tr>
         </thead>
@@ -117,6 +144,7 @@ export function TrendChart({ series }: { series: TrendSeries }) {
               <th scope="row">{point.key}</th>
               <td>{point.applications ?? '—'}</td>
               <td>{point.responses ?? '—'}</td>
+              <td>{point.trend ?? '—'}</td>
               <td>{point.projected ?? '—'}</td>
             </tr>
           ))}

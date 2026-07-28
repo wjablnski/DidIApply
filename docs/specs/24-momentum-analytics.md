@@ -404,14 +404,18 @@ composed chart over the selectable range, and three things about that are non-ne
 
 - **recharts renders nothing on the server.** The a11y gate reaches the board only through `/preview`'s
   SSR (Spec 22 §5.4), so the chart's *accessible* content cannot be the SVG. The card renders an
-  `sr-only` data table — one row per bucket, applications, responses, and the projection where there is
-  one — and marks the chart itself `aria-hidden`. The table is the SSR-rendered, audited, screen-reader
+  `sr-only` data table — one row per bucket, applications, responses, the fitted trend, and the
+  projection where there is one — and marks the chart itself `aria-hidden`. The table is the SSR-rendered, audited, screen-reader
   content; the SVG is decoration over the same numbers. This is also why the range picker's state may
   live in the client while every figure in it comes from the same pure module.
 - **The range picker is a shadcn `Select`**, labelled, with the range names in both catalogs. It is not
   a row of unlabelled icon buttons.
-- **Colour is unchanged**: applications `chart-1`, responses `chart-2`, the projection a **dashed**
-  `muted-foreground`. Nothing in this card is green, amber or red (§5.4) — a falling trend line is a
+- **Colour is unchanged**: applications `chart-1`, responses `chart-2`, and the fitted trend plus its
+  **dashed** projection in the same `chart-1` at reduced opacity — a projection in a colour of its own
+  reads as a third measurement rather than as this trend extended, and the dashes are what say "not
+  observed yet". Tokens are read as `var(--chart-1)`, the **base** token: the `--color-*` aliases live
+  in `@theme inline`, which Tailwind v4 inlines into utilities and never emits at runtime, so inside an
+  SVG they resolve to nothing and paint black. Nothing in this card is green, amber or red (§5.4) — a falling trend line is a
   fact about a fortnight the user had, and colouring it as a hazard is exactly the scolding §5.4 exists
   to forbid.
 

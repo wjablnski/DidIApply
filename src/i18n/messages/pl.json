@@ -330,8 +330,9 @@
       "365d": "Ostatni rok",
       "all": "Cały okres"
     },
+    "trendLegend": "Trend",
     "projectionLegend": "Prognozowane tempo",
-    "tableCaption": "Aplikacje i odpowiedzi w każdym okresie, wraz z prognozowanym tempem.",
+    "tableCaption": "Aplikacje i odpowiedzi w każdym okresie, wraz z trendem i prognozowanym tempem.",
     "tableBucket": "Okres",
     "trend": {
       "up": "Twoje tempo rośnie.",

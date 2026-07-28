@@ -330,8 +330,9 @@
       "365d": "Last year",
       "all": "All time"
     },
+    "trendLegend": "Trend",
     "projectionLegend": "Projected pace",
-    "tableCaption": "Applications and replies per bucket, with the projected pace.",
+    "tableCaption": "Applications and replies per bucket, with the trend and the projected pace.",
     "tableBucket": "Period",
     "trend": {
       "up": "Your pace is rising.",
