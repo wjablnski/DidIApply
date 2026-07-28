@@ -247,3 +247,96 @@ npm run test:e2e       # Playwright e2e (auto-builds + starts the app)
 ```
 
 The same checks run in CI on every push/PR — see [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+---
+
+## 8. Operating rules for AI sessions (auto-followed)
+
+> **This is the behavioral contract every Claude session follows without being re-told.** It exists so
+> the standing directives no longer have to be typed into chat each time. Three tooling folders back it
+> up: **conventions** for a *kind of change* live in [`.claude/skills/`](.claude/skills/README.md),
+> reusable **routines** in [`.claude/commands/`](.claude/commands/README.md) (invoked as `/name`), and
+> read-only **reviewers** in [`.claude/agents/`](.claude/agents/README.md). This section is the
+> always-loaded set of musts; the exhaustive per-domain checklists live in the auditors.
+
+### 8.1 Default mode — momentum with judgment
+
+- **Work the backlog top-down, one phase per PR.** Across clearly-queued, **specced** items, proceed
+  without stopping for confirmation — run the full branch→commit→PR flow at the end of each logical
+  block **by default** (don't ask "shall I open the PR?").
+- **Re-read [`docs/backlog.md`](docs/backlog.md) before starting a tier** — shipping the last phase
+  changes what the next should be (the file says so itself).
+- **Pause and ask only at a genuine seam:** a decision that is the user's to make (vendor, product
+  direction, a spec that's ambiguous on a load-bearing point), the first item of an **unspecced** tier
+  where direction is open, or anything hard to reverse / outward-facing.
+- Act when you have enough information; don't narrate options you won't pursue.
+
+### 8.2 Spec-Driven Design (non-negotiable)
+
+- **No production code before its approved spec** in [`docs/specs/`](docs/specs/). The tier being
+  started gets full specs; later tiers stay backlog entries until their phase begins.
+- Every major change ships a `docs/changes/<date>-<slug>.md` entry **linked in the
+  [Architecture Log](#5-architecture-log)**, with the roadmap (§6) and backlog status moved.
+
+### 8.3 Quality gate (every PR — green before it opens)
+
+- **typecheck · `eslint .` · `test:coverage` (≥85%) · build**, all green. `tsc` and `build` do **not**
+  run eslint — the lint step is the *only* thing that catches `react-hooks/purity` (no `new Date()` /
+  `Date.now()` **during render**, Server Components included; it's fine inside an async Server Action).
+  Run [`/preflight`](.claude/commands/preflight.md) to check the whole gate at once.
+- **All new business logic ships colocated `*.test.ts`.** Logic that is hard to test belongs in a
+  `features/**` module, not a component ("thin pages, fat features" is what keeps it testable).
+- **After any `npm install`, regenerate the lockfile with npm 10** (`npx --yes npm@10.9.2 install` then
+  `npx --yes npm@10.9.2 ci --dry-run` must exit 0) — local npm 11 writes a lock CI's npm 10 rejects,
+  failing every job in ~9s.
+
+### 8.4 Git / PR flow
+
+- Short-lived branch off `main` (`feat/…`, `fix/…`, `spec/…`, `docs/…`); atomic Conventional Commits;
+  commit trailer `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`. Open the PR **autonomously**
+  with a detailed body, a review checklist, and the change-log link.
+- **The user squash-merges and deletes the branch** — do **not** blind-merge to `main` unless they say
+  so this session. After a merge, `git checkout main && git pull` before the next phase.
+- **Branch each phase from `main` — avoid stacking** (deleting a base branch closes its child PR
+  permanently and cannot be reopened). Migrations go through `npm run db:push -- --dry-run` **first**;
+  watch for history drift and `migration repair` rather than let a live migration re-run.
+
+### 8.5 Security invariants (never violate — the `security-auditor` enforces these)
+
+- **Service-role client:** exactly **two** sanctioned uses — account erasure (Admin API) and the
+  observability read. **Never** DDL, **never** a `jobs` insert. `SUPABASE_SERVICE_ROLE_KEY` never gains
+  a `NEXT_PUBLIC_` prefix.
+- **Account-deletion id is ALWAYS `auth.getUser().id` from the session — never the request body** (an
+  id-taking deletion is an oracle for the whole user table).
+- **Never print a secret value** — only its variable name.
+- **Zod at every boundary; RLS is the trust boundary** — never pass a `user_id` you chose to scope a
+  query; rely on `auth.uid()`.
+- **Password-reset returns a byte-identical response for every outcome**; `/reset-password/confirm`
+  stays exempt from the signed-in redirect.
+- **The extension holds no secrets** and talks to no third party.
+- **`parse_failures`:** host not URL, no `user_id`, no content, best-effort, **never changes the
+  response**. **`user_roles`** is RLS-locked with no write policy; `has_role` is `security definer`
+  pinned to `auth.uid()`.
+
+### 8.6 Design system, i18n, figures
+
+- **The green/amber/red trio is STRICTLY ghost risk** (Spec 07); the `destructive` token is the only
+  red allowed outside it, on a genuinely destructive control. No gradients/mesh; **tokens, never raw
+  hex**; both themes legible; figures `font-mono tabular-nums`. (`design-system-auditor`)
+- **All user-facing copy lives in `next-intl` catalogs, added to BOTH `en.json` and `pl.json`** with
+  full key parity; Polish is the default. (`i18n-auditor`)
+
+### 8.7 Context & cost hygiene
+
+- **Compact only at a genuine seam** (feature landed, PR opened, gate green) — never mid-implementation.
+  **Proactively tell the user to `/clear`** on a real topic switch (new phase, unrelated bug). Avoid
+  self-inflicted bloat: don't re-read files already in context, prefer targeted reads and tailed output
+  over whole-file reads and full command dumps.
+
+### 8.8 Parallel work & audits
+
+- Work that needs its own branch and could run alongside another session → isolate it with
+  [`/worktree <slug>`](.claude/commands/worktree.md) (or an Agent with `isolation: "worktree"` for a
+  spawned subagent). Pre-merge review → [`/audit`](.claude/commands/audit.md) (parallel auditors,
+  cross-checked). A codebase question worth doing carefully → [`/research`](.claude/commands/research.md)
+  (cross-checked fan-out).
