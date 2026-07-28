@@ -3,7 +3,7 @@
 import { createContext, useContext } from 'react';
 import { useStore } from 'zustand';
 
-import type { Job, JobCreate, JobStatus, JobUpdate } from '@/types/job';
+import type { BoardJob, JobCreate, JobStatus, JobUpdate } from '@/types/job';
 import type { JobEvent } from '@/types/timeline';
 import type { BoardStore } from '@/features/jobs/store/board-store';
 import type { DuplicateNotice } from '@/features/jobs/actions';
@@ -46,6 +46,19 @@ export interface BoardContextValue {
   save: (id: string, patch: JobUpdate) => Promise<boolean>;
   /** Add a job the user typed in (Spec 11). */
   create: (input: JobCreate) => Promise<CreateOutcome>;
+  /**
+   * Fetch a job's posting text (Spec 23 §3.3).
+   *
+   * The store holds `BoardJob`, which has no `description` at all — the board
+   * fetch omits the column, because it is the largest one and no card renders it.
+   * The detail dialog calls this when it opens.
+   *
+   * **Rejects** on failure rather than resolving to `null`: the column is
+   * nullable, so `null` is a real posting with no text and must not be
+   * indistinguishable from a read that did not happen. The dialog shows a
+   * retryable error for the second and an empty field for the first.
+   */
+  loadDescription: (id: string) => Promise<string | null>;
 }
 
 /**
@@ -82,13 +95,13 @@ export function useJobEvents(): JobEvent[] {
 }
 
 /** Subscribe to the current job list. */
-export function useJobs(): Job[] {
+export function useJobs(): BoardJob[] {
   const { store } = useBoard();
   return useStore(store, (state) => state.jobs);
 }
 
 /** Subscribe to the currently-selected job (or null). */
-export function useSelectedJob(): Job | null {
+export function useSelectedJob(): BoardJob | null {
   const { store, selectedId } = useBoard();
   return useStore(store, (state) => state.jobs.find((job) => job.id === selectedId) ?? null);
 }

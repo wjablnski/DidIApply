@@ -6,7 +6,7 @@
  * and the component stays presentational.
  */
 
-import type { Job } from '@/types/job';
+import type { BoardJob } from '@/types/job';
 
 /**
  * Fold a string for matching: lowercase, trimmed, diacritics stripped.
@@ -26,7 +26,7 @@ export function normalizeForSearch(text: string): string {
     .trim();
 }
 
-type Searchable = Pick<Job, 'title' | 'company'>;
+type Searchable = Pick<BoardJob, 'title' | 'company'>;
 
 /** Does the job match an already-normalized query? Empty query matches everything. */
 export function jobMatchesQuery(job: Searchable, normalizedQuery: string): boolean {
@@ -43,7 +43,7 @@ export function jobMatchesQuery(job: Searchable, normalizedQuery: string): boole
  * Returns the input array **by reference** when the query is blank, so the
  * memoized grouping downstream sees an unchanged value and skips work.
  */
-export function filterJobs(jobs: Job[], query: string): Job[] {
+export function filterJobs(jobs: BoardJob[], query: string): BoardJob[] {
   const normalized = normalizeForSearch(query);
   if (!normalized) return jobs;
   return jobs.filter((job) => jobMatchesQuery(job, normalized));

@@ -17,7 +17,7 @@
  * from `applied` is recoverable no matter where the card sits now.
  */
 
-import type { Job, JobStatus, WorkMode, Seniority, JobSource } from '@/types/job';
+import type { BoardJob, JobStatus, WorkMode, Seniority, JobSource } from '@/types/job';
 import type { JobEvent } from '@/types/timeline';
 
 const DAY_MS = 86_400_000;
@@ -111,7 +111,7 @@ export function classifyApplication(events: ReadonlyArray<JobEvent>): Classifica
 /** One classified application joined to its job (for slice dimensions). */
 export interface AppRecord extends Classification {
   jobId: string;
-  job: Job;
+  job: BoardJob;
 }
 
 /**
@@ -121,7 +121,7 @@ export interface AppRecord extends Classification {
  */
 export function applicationRecords(
   events: ReadonlyArray<JobEvent>,
-  jobs: ReadonlyArray<Job>,
+  jobs: ReadonlyArray<BoardJob>,
 ): AppRecord[] {
   const byJob = new Map<string, JobEvent[]>();
   for (const event of events) {
@@ -321,7 +321,7 @@ export interface TimeAnalytics {
 /** Compute the full Spec 14 bundle from the event log, the jobs, and `now`. */
 export function timeAnalytics(
   events: ReadonlyArray<JobEvent>,
-  jobs: ReadonlyArray<Job>,
+  jobs: ReadonlyArray<BoardJob>,
   now: number,
 ): TimeAnalytics {
   const records = applicationRecords(events, jobs);

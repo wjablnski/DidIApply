@@ -5,7 +5,7 @@ import { CopyIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
-import type { Job } from '@/types/job';
+import type { BoardJob } from '@/types/job';
 import {
   duplicateView,
   MERGE_BLOCKED,
@@ -26,7 +26,7 @@ import { useBoard, useJobEvents, useJobs } from './board-context';
  * The panel never decides anything: it reports what the matcher suspects, offers
  * merge **only while merging is lossless**, and explains itself when it is not.
  */
-export function DuplicatePanel({ job }: { job: Job }) {
+export function DuplicatePanel({ job }: { job: BoardJob }) {
   const t = useTranslations('job.duplicate');
   const { closeDetail } = useBoard();
   const jobs = useJobs();
@@ -96,7 +96,7 @@ export function DuplicatePanel({ job }: { job: Job }) {
  * role was posted twice. Counted with an ICU plural — Polish has three forms,
  * so a bare "N" with a fixed noun would be wrong two-thirds of the time.
  */
-export function AlternateUrlsNote({ job }: { job: Job }) {
+export function AlternateUrlsNote({ job }: { job: BoardJob }) {
   const t = useTranslations('job.duplicate');
   const urls = job.alternate_urls;
   if (urls.length === 0) return null;
@@ -112,7 +112,7 @@ export function AlternateUrlsNote({ job }: { job: Job }) {
  * The board marker (Spec 18 §4). Neutral by the same rule as the panel, and
  * silent for a card the user has already answered.
  */
-export function DuplicateBadge({ job }: { job: Job }) {
+export function DuplicateBadge({ job }: { job: BoardJob }) {
   const t = useTranslations('job.duplicate');
   if (job.duplicate_status !== 'suspected' || !job.duplicate_of) return null;
 

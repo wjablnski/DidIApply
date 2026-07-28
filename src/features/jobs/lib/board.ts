@@ -1,10 +1,10 @@
-import { JOB_STATUSES, type Job, type JobStatus } from '@/types/job';
+import { JOB_STATUSES, type BoardJob, type JobStatus } from '@/types/job';
 import { compareForBoard } from './ordering';
 
 /** A Kanban column: a status plus the jobs currently in it. */
 export interface BoardColumn {
   status: JobStatus;
-  jobs: Job[];
+  jobs: BoardJob[];
 }
 
 /**
@@ -16,8 +16,8 @@ export interface BoardColumn {
  * dragged falls back to `-created_at`, which is the newest-first order the board
  * has always had.
  */
-export function groupJobsByStatus(jobs: Job[]): BoardColumn[] {
-  const byStatus = new Map<JobStatus, Job[]>();
+export function groupJobsByStatus(jobs: BoardJob[]): BoardColumn[] {
+  const byStatus = new Map<JobStatus, BoardJob[]>();
   for (const status of JOB_STATUSES) byStatus.set(status, []);
   for (const job of jobs) byStatus.get(job.status)?.push(job);
 
@@ -29,7 +29,7 @@ export function groupJobsByStatus(jobs: Job[]): BoardColumn[] {
 }
 
 /** Count of jobs per status (for column header badges). */
-export function countByStatus(jobs: Job[]): Record<JobStatus, number> {
+export function countByStatus(jobs: BoardJob[]): Record<JobStatus, number> {
   const counts = Object.fromEntries(
     JOB_STATUSES.map((s) => [s, 0]),
   ) as Record<JobStatus, number>;

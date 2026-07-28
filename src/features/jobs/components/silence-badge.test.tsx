@@ -28,6 +28,7 @@ function renderBadge(subject: Job, locale: 'en' | 'pl' = 'en') {
     move: () => {},
     remove: () => {},
     save: async () => true,
+    loadDescription: async () => null,
     create: async () => ({ error: null }),
   };
   return render(

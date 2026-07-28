@@ -19,9 +19,9 @@
  * date-sorted spot on the next background refresh.
  */
 
-import type { Job } from '@/types/job';
+import type { BoardJob } from '@/types/job';
 
-type Ordered = Pick<Job, 'position' | 'created_at'>;
+type Ordered = Pick<BoardJob, 'position' | 'created_at'>;
 
 /** Where a job sits on the shared ordering scale (ascending = higher in the column). */
 export function effectivePosition(job: Ordered): number {
@@ -34,7 +34,7 @@ export function effectivePosition(job: Ordered): number {
 }
 
 /** Ascending by effective position; ties broken by id so the order is total. */
-export function compareForBoard(a: Job, b: Job): number {
+export function compareForBoard(a: BoardJob, b: BoardJob): number {
   const delta = effectivePosition(a) - effectivePosition(b);
   return delta !== 0 ? delta : a.id.localeCompare(b.id);
 }
@@ -59,6 +59,6 @@ export function appendPosition(column: ReadonlyArray<Ordered>): number {
  * The no-op guard for a same-column drop: dragging the bottom card to the bottom
  * of its own column should not write anything.
  */
-export function isLastInColumn(job: Job, others: ReadonlyArray<Job>): boolean {
+export function isLastInColumn(job: BoardJob, others: ReadonlyArray<BoardJob>): boolean {
   return others.every((other) => compareForBoard(other, job) < 0);
 }

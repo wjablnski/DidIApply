@@ -19,7 +19,7 @@
  * also what makes every threshold boundary testable without mocking time.
  */
 
-import type { Job, JobStatus } from '@/types/job';
+import type { BoardJob, JobStatus } from '@/types/job';
 
 const DAY_MS = 86_400_000;
 
@@ -59,7 +59,7 @@ export function isWaitingStatus(status: JobStatus): status is WaitingStatus {
   return (WAITING_STATUSES as readonly string[]).includes(status);
 }
 
-type Timed = Pick<Job, 'status' | 'status_changed_at' | 'created_at'>;
+type Timed = Pick<BoardJob, 'status' | 'status_changed_at' | 'created_at'>;
 
 /**
  * When the job entered its current lane.
@@ -123,7 +123,7 @@ export function countSilent(jobs: ReadonlyArray<Timed>, now: number): number {
 }
 
 /** The jobs the app would suggest moving to `ghosted`, worst first. */
-export function likelyGhosted(jobs: ReadonlyArray<Job>, now: number): Job[] {
+export function likelyGhosted(jobs: ReadonlyArray<BoardJob>, now: number): BoardJob[] {
   return jobs
     .map((job) => ({ job, silence: silenceOf(job, now) }))
     .filter((entry) => entry.silence?.stage === 'ghosted_likely')
