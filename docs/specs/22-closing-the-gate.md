@@ -1,6 +1,6 @@
 # Spec 22 — Closing the Quality Gate
 
-- **Status:** 🟢 Approved — implementation may begin
+- **Status:** ✅ Implemented (Phase 25) — amendments in §3.4, §3.5 and §4.5
 - **Phase:** 25 (Tier 5, items 5.1 · 5.2 · 5.4)
 - **Backlog items:** [5.1, 5.2, 5.4](../backlog.md#tier-5--engineering-debt-known-and-tracked)
 - **Depends on:** [Spec 05](05-testing-strategy.md) (the gate this extends), [Spec 04 §8](04-dashboard-ui-ux.md) (the keyboard-drag commitment), [Spec 03](03-extension-architecture.md) (what an extension e2e drives)
@@ -107,6 +107,37 @@ It asserts, as a user would observe it:
   collision-detection pipeline is the classic flaky e2e, and the pointer path is the one a human
   exercises every single day. The keyboard path is the one nobody notices breaking.
 
+### 3.4 Amendment (Phase 25) — the arrow key had to move a column, not 25 pixels
+
+§3.1 lists three things the keyboard path hangs off. Driving it found a fourth, and it was **broken**:
+dnd-kit's default `KeyboardSensor` `coordinateGetter` translates an arrow press into a **25-pixel
+nudge**. On a board whose columns are hundreds of pixels wide, one `ArrowRight` therefore moves the
+drag pointer a quarter of an inch and lands it back over the *source* column — the lift works, the
+sensor works, collision detection works, and the card does not move. Every one of §3.1's three items
+was fine.
+
+That is not a test problem to work around with more key presses: a user pressing `→` on a Kanban board
+means *the next column*, and pressing it eleven times to cross one is not a keyboard alternative in any
+sense [Spec 04 §8](04-dashboard-ui-ux.md) commits to. So the board supplies its own
+`columnStepCoordinateGetter`, and the arithmetic lives in a pure, tested
+[`features/jobs/lib/keyboard-drag.ts`](../../src/features/jobs/lib/keyboard-drag.ts) rather than in the
+component — the repo's standing rule that logic worth locking down leaves the view layer. `←`/`→` step
+to the adjacent column's centre and clamp at the ends (a wrap would move a card from `Ghosted` to
+`Saved` on a press meant to do nothing); `↑`/`↓` are left to dnd-kit, since columns are the only
+droppables and there is nothing above or below one.
+
+The test that found it is unchanged and still asserts only what a user sees. This is the case for
+driving a path rather than reasoning about it: the three risks the spec predicted were all healthy, and
+the one it did not predict made the feature useless.
+
+### 3.5 Amendment (Phase 25) — synchronising on the sensor, never on a delay
+
+`KeyboardSensor.attach()` registers its `keydown` listener inside a `setTimeout`, so an arrow pressed
+in the same tick as the lift is **swallowed**. The fix is not `waitForTimeout` — §3.3 forbids it, and a
+fixed wait would hide the very race worth catching. Each step instead synchronises on a *user-visible*
+consequence through Playwright's auto-retrying `expect` before the next key is sent. A regression that
+makes the sensor slower fails the test; a regression that makes it never attach fails it immediately.
+
 ---
 
 ## 4. 5.2 — The extension gets end-to-end coverage, and the popup joins the a11y gate
@@ -192,6 +223,31 @@ against, and pointing an e2e at one would make a board's markup change fail two 
 - The popup audit uses the **same** `WCAG_TAGS` constant and the same violation-summarising helper as
   `e2e/a11y.spec.ts`, extracted to a shared module — two lists of WCAG tags drift, and the day they
   do, one surface is quietly held to a lower standard than the other.
+
+### 4.5 Amendment (Phase 25) — what building the harness found
+
+**A queued capture was being reported to the user as a failed one.** `content-script.ts` had exactly
+two outcomes for a `SAVE_JOB` reply — saved or failed — so a `401` that Spec 17 had just safely
+*queued* rendered `popup.autoCaptureFailed` ("couldn't save this job") over a capture sitting durably
+in `chrome.storage.local`. That is Phase 20's own failure mode told backwards: the queue exists to end
+silent loss, and the page was announcing loss that had not happened. Worse, the same branch reset the
+one-shot `captured` flag, so a second Apply click **enqueued the same posting twice**.
+
+Fixed by giving `queued` its own outcome and its own toast — `popup.queue.queuedForLater`, which
+already existed in both catalogs for the popup's queue block, so **no new copy and no new key**. A
+queued capture also stays `captured`.
+
+It is worth being precise that no unit test could have caught this. `classifyFailure` returns `hold`
+correctly, `enqueue` stores correctly, the router replies correctly, and the content script's own
+reading of that reply is glue — the exact category §4.1 says this harness exists for. It took a real
+browser, a real content script and a real `401` to see it, which is the argument for the harness in
+one defect.
+
+**The `401` is load-bearing, not incidental.** The built extension calls
+`VITE_API_BASE ?? http://localhost:3000`, so the extension project uses the config's `webServer` like
+every other spec and gets a real route-handler `401`. With no server the same capture fails as a
+`network_error` — which Spec 17 §3 *retries* — and the queue assertions would be reading a different
+code path while still passing. The harness documents this where it launches.
 
 ---
 
@@ -287,18 +343,22 @@ The `e2e` job gains one step and one dependency:
 
 ## 8. Definition of done
 
-- [ ] `e2e/board-keyboard-dnd.spec.ts` — lift/steer/drop moves a card, badges follow, the drop
+- [x] `e2e/board-keyboard-dnd.spec.ts` — lift/steer/drop moves a card, badges follow, the drop
       appends, `Escape` cancels, and the ⋮ menu produces the same board
-- [ ] Playwright `extension` project — persistent context, `--load-extension`, id read from the SW URL
-- [ ] Extension e2e asserts: SW registers · manifest `version === EXTENSION_VERSION` · popup renders
+- [x] **Beyond the spec:** the arrow key was moving 25px, not one column — fixed by a pure, tested
+      `columnStepCoordinateGetter` (§3.4)
+- [x] Playwright `extension` project — persistent context, `--load-extension`, id read from the SW URL
+- [x] Extension e2e asserts: SW registers · manifest `version === EXTENSION_VERSION` · popup renders
       under MV3 CSP
-- [ ] Popup joins the **axe gate**: WCAG 2.1 A/AA, both themes, reduced motion, shared tag list
-- [ ] Capture-survives-failure e2e: injection → apply click → `401` hold → queued → badge → popup copy
+- [x] Popup joins the **axe gate**: WCAG 2.1 A/AA, both themes, reduced motion, shared tag list
+- [x] Capture-survives-failure e2e: injection → apply click → `401` hold → queued → badge → popup copy
       (**closes [Spec 17 §10](17-capture-retry-queue.md)'s last box**)
-- [ ] `e2e/a11y.spec.ts`'s WCAG tags + violation summariser extracted and shared, not duplicated
-- [ ] `src/app/preview/mock-jobs.test.ts` — exhaustive-by-construction fixture coverage; fails when an
+- [x] **Beyond the spec:** a queued capture no longer reports itself as failed, and no longer re-arms
+      for a duplicate enqueue (§4.5)
+- [x] `e2e/a11y.spec.ts`'s WCAG tags + violation summariser extracted and shared, not duplicated
+- [x] `src/app/preview/mock-jobs.test.ts` — exhaustive-by-construction fixture coverage; fails when an
       enum member or a required column is added
-- [ ] [Spec 05 §6](05-testing-strategy.md) updated: the "Known gap" blockquote removed, the `/preview`
+- [x] [Spec 05 §6](05-testing-strategy.md) updated: the "Known gap" blockquote removed, the `/preview`
       obligation narrowed to what is genuinely still manual
-- [ ] `npm run typecheck` · `eslint .` · `npm run test:coverage` (≥85%) · `npm run build` ·
+- [x] `npm run typecheck` · `eslint .` · `npm run test:coverage` (≥85%) · `npm run build` ·
       `npm run build:ext` · `npm run test:e2e` all green

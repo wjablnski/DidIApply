@@ -68,9 +68,11 @@ unspecced until its phase begins — a spec written months early is stale by the
 | 16 — More Site Adapters | 🔵 Implemented (Phase 19 — 5 boards shipped, Glassdoor dropped §6.3) |
 | 17 — Failed-capture Retry Queue | 🔵 Implemented (Phase 20 — `chrome.storage.local` queue) |
 | 18 — Duplicate & Repost Detection | 🔵 Implemented (Phase 21 — migration `0010_duplicates.sql`) |
-| 19 — Data Export, Account Deletion & Privacy Policy | 🟢 Approved (Phase 24) — no migration (existing cascade + Admin API) |
+| 19 — Data Export, Account Deletion & Privacy Policy | 🔵 Implemented (Phase 24 — export + Admin-API erasure + `/privacy`; no migration, the existing cascade does the work) |
 | 20 — Observability | 🔵 Implemented (Phase 23 — `parse_failures` table + operator dashboard; migration `0011_parse_failures.sql`) |
 | 21 — Extension Versioning & Release Discipline | 🔵 Implemented (Phase 22 — `version.ts` decoupled from `package.json`; first published `1.0.0`) |
+| 22 — Closing the Quality Gate | 🔵 Implemented (Phase 25 — keyboard-drag e2e, MV3 `extension` Playwright project + popup a11y, `/preview` fixture guard; no migration) |
+| 23 — The Board at Scale | 🔵 Implemented (Phase 25 — complete-but-light paged fetch + virtualized columns; migration `0013_board_indexes.sql`) |
 
 ## How to change a spec
 

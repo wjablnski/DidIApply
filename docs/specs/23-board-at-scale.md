@@ -1,6 +1,6 @@
 # Spec 23 — The Board at Scale
 
-- **Status:** 🟢 Approved — implementation may begin
+- **Status:** ✅ Implemented (Phase 25) — amendments in §3.5, §4.6 and §4.7
 - **Phase:** 25 (Tier 5, item 5.3)
 - **Backlog item:** [5.3](../backlog.md#tier-5--engineering-debt-known-and-tracked)
 - **Depends on:** [Spec 01](01-database-schema.md) (the `jobs` indexes), [Spec 04](04-dashboard-ui-ux.md) (the board this must not change the behaviour of)
@@ -139,6 +139,20 @@ trade away.
 
 This is the fix for §1, and it is the part that changes a currently-wrong number into a right one.
 
+### 3.5 Amendment (Phase 25) — the preview seam is one function, not two exports
+
+§3.3 asks preview mode to inject a description loader resolving from `MOCK_JOBS`, and §4.5 asks
+`/preview` to accept `?rows=`. Implemented separately, those become two exports the preview page has
+to combine correctly and in step — one giving `BoardJob` rows and one giving descriptions, each
+independently inflatable, each able to be built from a different row count.
+
+They are instead one function, [`previewBoard(rows)`](../../src/app/preview/mock-jobs.ts), returning
+`{ jobs, descriptions }` from a single pass: it inflates once, then splits `description` off each row
+into an id-keyed map. The board therefore receives rows shaped **exactly** as the dashboard's
+projection produces them (§3.1) — `description` absent, not `null`, which is the distinction §3.2
+spends a type on — and the injected loader reads the map beside them. A mismatch between the two is
+not something to remember to avoid; there is one source and one traversal.
+
 ---
 
 ## 4. Virtualized columns
@@ -210,6 +224,45 @@ large-board branch would ship with only unit coverage of its arithmetic.
 `MOCK_JOBS` itself is unchanged, so [Spec 22 §5](22-closing-the-gate.md)'s fixture guard is
 unaffected.
 
+### 4.6 Amendment (Phase 25) — `?rows=n` means *n per column*, not *n in total*
+
+"Repeats the mock set up to `n` cards" has two readings, and only one of them tests anything. Spread
+across six statuses, `?rows=400` gives six columns of ~67 — every one of them **below**
+`VIRTUALIZE_ABOVE`, so the e2e written to exercise the windowed branch would exercise the plain one
+and pass. `n` is therefore **per column**: `?rows=400` builds six columns of 400. The knob exists for
+exactly one purpose, so it is read the way that serves it.
+
+Two consequences worth stating, both asserted in
+[`mock-jobs.test.ts`](../../src/app/preview/mock-jobs.test.ts):
+
+- **Filler rows carry no duplicate flags.** A copied row's `duplicate_of` would point at a card that
+  was itself copied, so the panel would offer to merge a real card into filler — a duplicate verdict
+  about nothing. Copies get `duplicate_of: null`, `duplicate_status: null`, `alternate_urls: []`.
+- **`MOCK_EVENTS` is not inflated.** 2 400 filler cards with no `applied` event are not applications,
+  so [Spec 14](14-time-analytics.md)'s metrics are the fixtures' own at any `?rows=`. A reader seeing
+  a huge board and unchanged analytics deserves that pinned rather than inferred.
+
+The knob is also parsed by a pure, tested `clampPreviewRows`: absent, blank, non-numeric, `0`,
+negative and a repeated query param all mean *use the fixtures*, and an absurd `?rows=1e9` is
+**capped**, not rejected — a mistyped digit should give a big board, not six million objects.
+
+### 4.7 Amendment (Phase 25) — the windowed branch renders plain divs
+
+§4.3 says exit animations apply to windowed cards and that a card scrolled out of the window is
+unmounted without one. Built, the second half turns out to make the first half pointless: on the
+virtualized branch **every** unmount is a scroll-out, and there is no user standing at the boundary
+watching a card that is by definition off screen fade. So that branch renders plain `div`s — no
+`AnimatePresence`, no `layout`, no `motion` — while the ordinary branch below the threshold keeps
+`popLayout` and every animation it has today, unchanged.
+
+This is the same judgement §4.1 makes about the threshold: paying for hundreds of layout
+subscriptions to animate something nobody can see is precisely the jank the phase exists to remove.
+Motion is still in the surface a user actually looks at.
+
+One implementation note, because it is a bug the arithmetic cannot catch: the spacers are **padding on
+a wrapper**, not sibling spacer elements. The scroller is a flex column with `gap`, so two spacer
+children would add two phantom gaps and drift the whole column by 16px at every scroll position.
+
 ---
 
 ## 5. Migration `0013_board_indexes.sql`
@@ -278,20 +331,21 @@ e2e: the large-column assertion from §4.5.
 
 ## 8. Definition of done
 
-- [ ] `Job` split into shared fields + `Job` / **`BoardJob`**; store, board, cards, search, ordering
+- [x] `Job` split into shared fields + `Job` / **`BoardJob`**; store, board, cards, search, ordering
       and analytics typed on `BoardJob`
-- [ ] Board query selects an explicit column list **without `description`**, from one named constant
-- [ ] `jobs` **and** `job_events` paged with `.range()` via one pure, tested helper — **the silent
+- [x] Board query selects an explicit column list **without `description`**, from one named constant
+- [x] `jobs` **and** `job_events` paged with `.range()` via one pure, tested helper — **the silent
       1 000-row truncation is gone**
-- [ ] Description loads on demand in the detail dialog (RLS-scoped, `auth.uid()`), with a skeleton, a
+- [x] Description loads on demand in the detail dialog (RLS-scoped, `auth.uid()`), with a skeleton, a
       retryable error, and description edits disabled until loaded; preview injects a mock loader
-- [ ] Columns virtualized above `VIRTUALIZE_ABOVE`, with the window arithmetic in a pure, gated
-      module
-- [ ] Counts, `appendPosition`, and search all computed from the **full** store, asserted
-- [ ] `/preview?rows=<n>` + an e2e asserting a 400-card column: few rendered, badge reads 400, last
-      card reachable
-- [ ] Migration `0013_board_indexes.sql` drops **only** `idx_jobs_user_status`; dry-run first, then
+      (via `previewBoard()` — §3.5)
+- [x] Columns virtualized above `VIRTUALIZE_ABOVE`, with the window arithmetic in a pure, gated
+      module (windowed branch renders plain divs — §4.7)
+- [x] Counts, `appendPosition`, and search all computed from the **full** store, asserted
+- [x] `/preview?rows=<n>` (**per column** — §4.6) + an e2e asserting a 400-card column: few rendered,
+      badge reads 400, last card reachable
+- [x] Migration `0013_board_indexes.sql` drops **only** `idx_jobs_user_status`; dry-run first, then
       applied
-- [ ] **No `pg_trgm`** — the trigger is restated in the migration comment and in the backlog entry
-- [ ] `npm run typecheck` · `eslint .` · `npm run test:coverage` (≥85%) · `npm run build` ·
+- [x] **No `pg_trgm`** — the trigger is restated in the migration comment and in the backlog entry
+- [x] `npm run typecheck` · `eslint .` · `npm run test:coverage` (≥85%) · `npm run build` ·
       `npm run test:e2e` green
