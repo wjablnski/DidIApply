@@ -31,10 +31,13 @@ written before the relevant spec here exists and is approved.**
 20. **[20 — Observability](20-observability.md)** — make two invisible-by-design failures visible: the fail-open limiter, and an adapter that just broke.
 21. **[21 — Extension Versioning & Release Discipline](21-extension-versioning.md)** — the extension gets a version of its own, so "which build?" has an answer.
 
+22. **[22 — Closing the Quality Gate](22-closing-the-gate.md)** — three things that work today and are proven by nothing: keyboard drag, the extension end-to-end, `/preview` drift.
+23. **[23 — The Board at Scale](23-board-at-scale.md)** — a complete, light, paged board fetch and virtualized columns; the silent 1 000-row truncation removed.
+
 Specs 10–12 are [Tier 1](../backlog.md) (shipped); 13–15 are Tier 2; 16–18 are Tier 3. Tier 4's **code**
 items are specced (19–21); its 4.3/4.4 items are **not specs** by design (platform config and an
-external store review — see the backlog). Tier 5 stays unspecced until its phase begins — a spec
-written months early is stale by the time it is read.
+external store review — see the backlog). Specs 22–23 are **Tier 5** (Phase 25). Tier 6 stays
+unspecced until its phase begins — a spec written months early is stale by the time it is read.
 
 ## Spec status legend
 
