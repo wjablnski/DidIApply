@@ -212,3 +212,22 @@ same numbers.
 
 Verified again after the follow-up: `typecheck` ✅ · `eslint .` ✅ · `test:coverage` ✅ (99.0%) ·
 `build` ✅.
+
+### 7.2 Follow-up — the X axis was dropping most of its days
+
+Also reported against this branch: a 30-day range labelled only a handful of its days. That was
+recharts behaving correctly — a `MM-DD` label is five characters, thirty of them do not fit across the
+card at 11px, and the axis thins ticks rather than overlap them. The failure is that it does so
+**silently**: the user reads the remaining labels as the buckets, not as a sample of them.
+
+`axisTick` (pure, in `trend.ts`, colocated tests) shortens the *tick* to the part that varies — the day
+number, or the month number on a monthly axis — and keeps the wider form on the bucket where it turns
+over, so the 1st of a month still reads `08-01` and January still reads `2026-01`. Two characters wide,
+`minTickGap` drops to 6, and every bucket gets a label at ordinary card widths; a genuinely narrow
+viewport still thins them, which is the right answer there. Nothing is lost, because the tooltip and
+the `sr-only` table were already carrying the full key — only the tick is abbreviated.
+
+It lives in the feature module rather than as an inline `tickFormatter` for the usual reason: "which
+label fits" is arithmetic, and arithmetic inside a component is what rots without a test noticing.
+
+Verified: `typecheck` ✅ · `eslint .` ✅ · `test:coverage` ✅ (99.0%) · `build` ✅.

@@ -418,6 +418,15 @@ composed chart over the selectable range, and three things about that are non-ne
   SVG they resolve to nothing and paint black. Nothing in this card is green, amber or red (§5.4) — a falling trend line is a
   fact about a fortnight the user had, and colouring it as a hazard is exactly the scolding §5.4 exists
   to forbid.
+- **Every bucket keeps a tick.** The X axis labels buckets `MM-DD` (days, weeks) or `YYYY-MM` (months),
+  and thirty five-character labels do not fit across a card at a legible size — recharts responds by
+  dropping ticks, which turns a month of days into an arbitrary handful of dates with nothing saying so.
+  The **tick** is therefore shortened by `axisTick` to the part that varies (the day number, or the
+  month number), keeping the wider form on the bucket where it turns over — the 1st of a month, and
+  January — so the axis never loses which month or year it is in. The tooltip and the `sr-only` table
+  keep the full key, so nothing is actually dropped; only the tick is abbreviated. It is a pure,
+  colocated-tested function rather than an inline formatter, because "which label fits" is exactly the
+  kind of arithmetic that rots silently inside a component.
 
 ### 5.3 Settings (6.3's target)
 

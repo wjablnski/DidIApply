@@ -6,6 +6,7 @@ import {
   MIN_TREND_BUCKETS,
   PROJECTION_BUCKETS,
   TREND_RANGES,
+  axisTick,
   trendSeries,
 } from './trend';
 
@@ -29,6 +30,34 @@ function rec(daysAgo: number, outcome: AppOutcome = 'pending', responseDays?: nu
 /** n applications on the same day. */
 const on = (daysAgo: number, count: number): AppRecord[] =>
   Array.from({ length: count }, () => rec(daysAgo));
+
+describe('axisTick — every bucket keeps a tick (Spec 24 §5.2)', () => {
+  it('shortens a day label to the day number', () => {
+    expect(axisTick('07-22')).toBe('22');
+    expect(axisTick('07-05')).toBe('5');
+  });
+
+  it('keeps the month on the day it turns over', () => {
+    expect(axisTick('08-01')).toBe('08-01');
+  });
+
+  it('shortens a month label to the month number, keeping the year each January', () => {
+    expect(axisTick('2026-07')).toBe('7');
+    expect(axisTick('2026-01')).toBe('2026-01');
+  });
+
+  it('leaves anything else alone', () => {
+    expect(axisTick('')).toBe('');
+    expect(axisTick('2026-07-22')).toBe('2026-07-22');
+  });
+
+  it('is never wider than the label it replaces', () => {
+    const series = trendSeries([rec(0)], NOW, UTC, '30d');
+    for (const point of series.points) {
+      expect(axisTick(point.label).length).toBeLessThanOrEqual(point.label.length);
+    }
+  });
+});
 
 describe('trendSeries — ranges and bucketing (Spec 24 §3.7)', () => {
   it('draws one point per day over a 7-day range, oldest first, zeros present', () => {

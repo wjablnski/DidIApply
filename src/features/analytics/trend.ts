@@ -82,6 +82,33 @@ export interface TrendSeries {
   totals: { applications: number; responses: number };
 }
 
+/**
+ * The axis tick for a bucket label — the part of it that actually *changes*.
+ *
+ * Labels are `MM-DD` (day and week buckets) or `YYYY-MM` (months). Five and
+ * seven characters do not fit thirty and twenty-four times across a card, so
+ * recharts silently dropped most of the ticks and the axis read as an arbitrary
+ * handful of dates rather than as a month of days. Shortening to the varying
+ * part — the day number, or the month number — is narrow enough that every
+ * bucket gets a tick, and the month (or year) it belongs to is still visible on
+ * the bucket where it turns over: the 1st of a month keeps `MM-DD`, January
+ * keeps `YYYY-MM`. Nothing is lost, because the tooltip and the `sr-only` table
+ * carry the full key either way.
+ */
+export function axisTick(label: string): string {
+  // `YYYY-MM` — a month bucket.
+  if (label.length === 7) {
+    const month = label.slice(5);
+    return month === '01' ? label : String(Number(month));
+  }
+  // `MM-DD` — a day or a week bucket.
+  if (label.length === 5) {
+    const day = label.slice(3);
+    return day === '01' ? label : String(Number(day));
+  }
+  return label;
+}
+
 /** Whole days between two day keys (`a` later than `b` ⇒ positive). */
 function daysBetween(a: string, b: string): number {
   const ms = Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`);

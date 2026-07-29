@@ -11,7 +11,7 @@ import {
   YAxis,
 } from 'recharts';
 
-import type { TrendSeries } from '@/features/analytics/trend';
+import { axisTick, type TrendSeries } from '@/features/analytics/trend';
 
 /**
  * The activity chart (Spec 24 §3.7 + §5.2 amendment).
@@ -48,7 +48,17 @@ export function TrendChart({ series }: { series: TrendSeries }) {
               tickLine={false}
               axisLine={false}
               interval="preserveStartEnd"
-              minTickGap={16}
+              // A `MM-DD` label is five characters wide, and thirty of them do
+              // not fit across a card at any legible size — so recharts dropped
+              // most of them and the axis read as an arbitrary handful of dates.
+              // The **tick** is therefore shortened to the part that changes
+              // (the day, or the month on a monthly axis); the tooltip and the
+              // `sr-only` table keep the full, unambiguous key. With a two-
+              // character tick the gap can come down to the width of one
+              // character, so every bucket gets a label at ordinary widths and
+              // only a genuinely narrow viewport thins them out.
+              tickFormatter={axisTick}
+              minTickGap={6}
               tick={{ fill: stroke('muted-foreground'), fontSize: 11 }}
             />
             <YAxis
