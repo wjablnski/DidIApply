@@ -10,6 +10,7 @@ import type { JobEvent } from '@/types/timeline';
 import { createBoardStore } from '@/features/jobs/store/board-store';
 import { isOfferWin } from '@/features/jobs/lib/board';
 import { appendPosition, isLastInColumn } from '@/features/jobs/lib/ordering';
+import { boardTabUrl, DEFAULT_BOARD_TAB, type BoardTab } from '@/features/jobs/lib/board-tabs';
 import {
   createJob,
   deleteJob,
@@ -23,6 +24,7 @@ import { AnalyticsPanel } from '@/features/analytics/components/analytics-panel'
 import { Board } from './board';
 import { BoardContextProvider, type BoardContextValue } from './board-context';
 import { BoardSummary } from './board-summary';
+import { DeleteJobDialog } from './delete-job-dialog';
 import { JobDetailDialog } from './job-detail-dialog';
 import { OfferCelebration } from './offer-celebration';
 
@@ -36,6 +38,7 @@ export function DashboardShell({
   initialJobs,
   events = [],
   initialSelectedId = null,
+  initialTab = DEFAULT_BOARD_TAB,
   now,
   timeZone = defaultTimeZone,
   weeklyTarget = null,
@@ -50,6 +53,14 @@ export function DashboardShell({
    */
   events?: JobEvent[];
   initialSelectedId?: string | null;
+  /**
+   * Which tab the URL asked for, already narrowed by `resolveBoardTab` on the
+   * server. Server-rendered rather than corrected in an effect, so a link to
+   * `?tab=analytics` paints the analytics panel on the first frame — and so the
+   * a11y gate, which only reaches these surfaces through `/preview`'s SSR, sees
+   * whichever one it asked for.
+   */
+  initialTab?: BoardTab;
   /**
    * Reference instant for the silence timer (Spec 10 §7), in epoch ms, taken in
    * the **server render**. Never `Date.now()` during render — that desynchronises
@@ -79,6 +90,22 @@ export function DashboardShell({
   const tDetail = useTranslations('job.detail');
   const [store] = useState(() => createBoardStore(initialJobs));
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
+  const [tab, setTab] = useState<BoardTab>(initialTab);
+  /**
+   * The job whose deletion is awaiting confirmation (`null` = nothing pending).
+   *
+   * The id alone would not do: the dialog names the job, and the row is about to
+   * leave the store — holding the record means the confirmation keeps saying
+   * what it is about right up to the moment it is gone.
+   */
+  const [pendingDelete, setPendingDelete] = useState<BoardJob | null>(null);
+  /**
+   * Was the pending deletion requested *from the open detail dialog*? Transient
+   * bookkeeping for one round trip, so a ref rather than state — it never needs
+   * to cause a render of its own, and it is always read after the state it
+   * accompanies has already been set.
+   */
+  const reopenDetail = useRef(false);
   // A counter, not a boolean: two offers in a row must each fire, and a boolean
   // that is already `true` cannot re-trigger the effect.
   const [offerWins, setOfferWins] = useState(0);
@@ -132,10 +159,40 @@ export function DashboardShell({
     [store, tBoard, preview],
   );
 
+  /**
+   * Deleting asks first (see `DeleteJobDialog`). `remove` therefore *requests* a
+   * deletion rather than performing one — both call sites (the card's ⋮ menu and
+   * the detail dialog) keep calling exactly what they called before, so neither
+   * can end up with its own idea of whether a confirmation is required.
+   *
+   * When the request comes *from* the detail dialog, that dialog is closed first.
+   * The two dialogs are siblings rather than nested, so leaving both open means
+   * two modal focus traps over each other and an `Escape` that dismisses both —
+   * the confirmation would be answered "no" while the detail vanished anyway.
+   * Cancelling puts the user back where they were.
+   */
   const remove = useCallback<BoardContextValue['remove']>(
     (id) => {
       const job = store.getState().jobs.find((j) => j.id === id);
       if (!job) return;
+      reopenDetail.current = selectedId === id;
+      if (reopenDetail.current) setSelectedId(null);
+      setPendingDelete(job);
+    },
+    [store, selectedId],
+  );
+
+  const cancelDelete = useCallback(() => {
+    if (reopenDetail.current && pendingDelete) setSelectedId(pendingDelete.id);
+    reopenDetail.current = false;
+    setPendingDelete(null);
+  }, [pendingDelete]);
+
+  const confirmDelete = useCallback(
+    (job: BoardJob) => {
+      const id = job.id;
+      reopenDetail.current = false;
+      setPendingDelete(null);
       store.getState().removeJob(id);
       setSelectedId((current) => (current === id ? null : current));
       if (preview) {
@@ -263,7 +320,33 @@ export function DashboardShell({
         <BoardSummary />
       </Reveal>
       <Reveal trigger="mount" index={1}>
-        <Tabs defaultValue="board">
+        {/*
+          The tab is in the URL (`?tab=analytics`), synced with
+          `history.replaceState` rather than `router.replace`: the server render
+          does not depend on the tab beyond its initial value, so a soft
+          navigation per click would re-run the page's four Supabase reads to
+          produce identical markup — and two tabs on one page are not two history
+          entries, so pushing them would make Back mean *previous tab* and trap
+          the user on the dashboard. Exactly the posture `/settings` takes.
+        */}
+        <Tabs
+          value={tab}
+          onValueChange={(next) => {
+            const value = next as BoardTab;
+            setTab(value);
+            // The fragment is carried through: `boardTabUrl` preserves whatever
+            // it is given, so dropping it here would silently strip a `#`
+            // target from the address bar on a tab click.
+            window.history.replaceState(
+              null,
+              '',
+              boardTabUrl(
+                window.location.pathname + window.location.search + window.location.hash,
+                value,
+              ),
+            );
+          }}
+        >
           {/*
           shadcn's inactive trigger is `text-foreground/60`, which lands at
           4.38:1 on the light `--muted` list background — just under WCAG AA.
@@ -287,6 +370,11 @@ export function DashboardShell({
         </Tabs>
       </Reveal>
       <JobDetailDialog />
+      <DeleteJobDialog
+        job={pendingDelete}
+        onCancel={cancelDelete}
+        onConfirm={() => pendingDelete && confirmDelete(pendingDelete)}
+      />
       <OfferCelebration trigger={offerWins} />
     </BoardContextProvider>
   );

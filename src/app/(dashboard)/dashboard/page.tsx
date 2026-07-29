@@ -12,6 +12,7 @@ import { resolveWeeklyTarget } from '@/features/preferences/schema';
 import { TimeZoneSync } from '@/features/preferences/components/timezone-sync';
 import { signOut } from '@/features/auth/actions';
 import { fetchAllPages } from '@/features/jobs/lib/paging';
+import { resolveBoardTab } from '@/features/jobs/lib/board-tabs';
 import { BOARD_JOB_COLUMNS, jobsFromRows } from '@/features/jobs/lib/row';
 import { AutoRefresh } from '@/features/jobs/components/auto-refresh';
 import { DashboardShell } from '@/features/jobs/components/dashboard-shell';
@@ -23,7 +24,7 @@ import { Button } from '@/components/ui/button';
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ job?: string }>;
+  searchParams: Promise<{ job?: string; tab?: string }>;
 }) {
   const supabase = await createSupabaseServerClient();
   const {
@@ -34,7 +35,11 @@ export default async function DashboardPage({
   if (!user) redirect('/login');
 
   const t = await getTranslations('dashboard');
-  const { job: selectedId } = await searchParams;
+  // `?tab=` is untrusted input, so it is narrowed rather than read (never throws,
+  // unknown values land on the board). It is resolved **here** rather than in the
+  // client so the requested tab is in the server render: the a11y gate only ever
+  // reaches these surfaces through SSR.
+  const { job: selectedId, tab } = await searchParams;
 
   // Reads happen in the Server Component (RLS-scoped); rows validated at the
   // boundary. Both reads are **paged** (Spec 23 §3.4): PostgREST caps a plain
@@ -144,6 +149,7 @@ export default async function DashboardPage({
           initialJobs={jobs}
           events={events}
           initialSelectedId={selectedId ?? null}
+          initialTab={resolveBoardTab(tab)}
           now={requestNow()}
           timeZone={timeZone}
           weeklyTarget={weeklyTarget}

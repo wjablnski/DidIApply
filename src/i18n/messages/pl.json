@@ -162,6 +162,8 @@
       "delete": "Usuń",
       "deleted": "Oferta usunięta.",
       "deleteError": "Nie udało się usunąć oferty.",
+      "confirmDeleteTitle": "Usunąć tę ofertę?",
+      "confirmDeleteBody": "„{title}” w {company} zostanie usunięta razem z historią statusów. Tej operacji nie można cofnąć.",
       "seniorityLabel": "Poziom"
     },
     "ghostScoreExplainer": "0 = brak sygnałów ostrzegawczych, 100 = bardzo prawdopodobne ogłoszenie-duch.",

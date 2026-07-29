@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
@@ -8,15 +8,37 @@ import { ThemeProvider } from '@/components/shared/theme-provider';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/sonner';
 
+/**
+ * `latin-ext` is not optional here: **Polish is the default locale**, and
+ * ą ć ę ł ń ś ź ż live in the extended range (only `ó` is in `latin`). With the
+ * `latin` subset alone every one of those glyphs falls back to a system font
+ * mid-word — "Łódź" renders in three typefaces — which is most of the product's
+ * own UI copy, not an edge case.
+ */
 const geistSans = Geist({
   variable: '--font-sans',
-  subsets: ['latin'],
+  subsets: ['latin', 'latin-ext'],
 });
 
 const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
-  subsets: ['latin'],
+  subsets: ['latin', 'latin-ext'],
 });
+
+/**
+ * Both themes are first-class (Spec 07), so the browser's own chrome has to
+ * follow: `themeColor` is matched by `prefers-color-scheme` to the `--background`
+ * token of each theme, and `colorScheme` makes native widgets (scrollbars, form
+ * controls, the `<input type="search">` cancel button) render dark instead of a
+ * light strip inside a dark page.
+ */
+export const viewport: Viewport = {
+  colorScheme: 'light dark',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f5f7fb' },
+    { media: '(prefers-color-scheme: dark)', color: '#0c0e14' },
+  ],
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('metadata');

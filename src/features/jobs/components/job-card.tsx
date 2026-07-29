@@ -158,12 +158,23 @@ export function JobCard({
                   ))}
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
+                {/*
+                  A real anchor, not `window.open` in a click handler: a
+                  navigation rendered as a button loses middle-click, ⌘/Ctrl-click,
+                  "open in new tab" and the status-bar preview of where it goes —
+                  and this one leaves the app for a third-party posting, which is
+                  exactly when a user wants to see the destination first.
+                  `job.url` is scheme-checked at the Zod boundary (`types/job.ts`),
+                  so `javascript:` never reaches an `href`.
+                */}
                 {job.url ? (
                   <DropdownMenuItem
-                    onClick={() => window.open(job.url as string, '_blank', 'noopener,noreferrer')}
-                  >
-                    {tCard('openOriginal')}
-                  </DropdownMenuItem>
+                    render={
+                      <a href={job.url} target="_blank" rel="noopener noreferrer">
+                        {tCard('openOriginal')}
+                      </a>
+                    }
+                  />
                 ) : null}
                 <DropdownMenuItem className="text-destructive" onClick={() => remove(job.id)}>
                   {tCard('delete')}

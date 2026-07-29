@@ -88,6 +88,18 @@ function describedBy(id: string, error?: string) {
   return error ? { 'aria-invalid': true, 'aria-describedby': `${id}-error` } : {};
 }
 
+/**
+ * None of these fields is a fact about the *user*.
+ *
+ * "Company", "title" and a URL field look enough like an address form for a
+ * browser or password manager to offer the user's own employer, name or saved
+ * logins over a job posting's details — an unhelpful dropdown covering the form
+ * at best, and a stored credential pasted into a job record at worst. Autofill
+ * is suppressed on every one of them; the auth forms, where it is genuinely
+ * wanted, are untouched.
+ */
+const NO_AUTOFILL = { autoComplete: 'off', 'data-1p-ignore': true, 'data-lpignore': 'true' } as const;
+
 export function AddJobDialog() {
   const t = useTranslations('job.create');
   const tStatus = useTranslations('board.status');
@@ -196,6 +208,7 @@ export function AddJobDialog() {
               value={form.title}
               placeholder={t('titlePlaceholder')}
               onChange={(e) => set('title', e.target.value)}
+              {...NO_AUTOFILL}
               {...describedBy('create-title', err('title'))}
             />
           </Field>
@@ -206,6 +219,7 @@ export function AddJobDialog() {
               value={form.company}
               placeholder={t('companyPlaceholder')}
               onChange={(e) => set('company', e.target.value)}
+              {...NO_AUTOFILL}
               {...describedBy('create-company', err('company'))}
             />
           </Field>
@@ -238,6 +252,7 @@ export function AddJobDialog() {
                   placeholder="https://"
                   value={form.url}
                   onChange={(e) => set('url', e.target.value)}
+                  {...NO_AUTOFILL}
                   {...describedBy('create-url', err('url'))}
                 />
               </Field>
@@ -249,6 +264,7 @@ export function AddJobDialog() {
                     inputMode="decimal"
                     value={form.salary_min}
                     onChange={(e) => set('salary_min', e.target.value)}
+                    {...NO_AUTOFILL}
                     {...describedBy('create-salary-min', err('salary_min'))}
                   />
                 </Field>
@@ -258,6 +274,7 @@ export function AddJobDialog() {
                     inputMode="decimal"
                     value={form.salary_max}
                     onChange={(e) => set('salary_max', e.target.value)}
+                    {...NO_AUTOFILL}
                     {...describedBy('create-salary-max', err('salary_max'))}
                   />
                 </Field>
@@ -268,6 +285,7 @@ export function AddJobDialog() {
                     placeholder="PLN"
                     value={form.currency}
                     onChange={(e) => set('currency', e.target.value)}
+                    {...NO_AUTOFILL}
                     {...describedBy('create-currency', err('currency'))}
                   />
                 </Field>

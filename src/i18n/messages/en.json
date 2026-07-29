@@ -162,6 +162,8 @@
       "delete": "Delete",
       "deleted": "Job deleted.",
       "deleteError": "Couldn't delete the job.",
+      "confirmDeleteTitle": "Delete this job?",
+      "confirmDeleteBody": "“{title}” at {company} will be removed, along with its status history. This can't be undone.",
       "seniorityLabel": "Seniority"
     },
     "ghostScoreExplainer": "0 = no warning signals, 100 = very likely a ghost posting.",
