@@ -200,6 +200,12 @@ this the operator" is a second gate that lives in the route.
   all treated as "not an operator", so it **fails closed**) gets `notFound()` — a **404, not a
   403** — so the route does not even confirm it exists (the same enumeration-safety posture as Spec
   12's auth flows).
+- **Amendment — how an operator reaches it.** A URL nobody can find is a dashboard nobody reads, so
+  the dashboard header shows a link to the route **only when the same `has_role` RPC returns `true`**
+  for the signed-in user. The link is **convenience, never the gate**: the route re-runs the identical
+  check server-side and still answers `notFound()` to anyone else, so hiding the link cannot be the
+  thing that protects the page — and showing it to nobody else is what keeps the route unenumerable.
+  Non-operators see no extra control at all, which is the same 404-shaped answer told in the UI.
 - The membership judgement now lives **in the database** (`has_role`), not a pure TS function — it is
   a one-line `exists` against `user_roles` and is exercised by the migration; the RPC call and the
   `notFound()` around it are glue.

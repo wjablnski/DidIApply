@@ -38,6 +38,23 @@ export interface BoardContextValue {
    * (`<AutoRefresh />`), which is the right trade for a day-scale metric.
    */
   events: JobEvent[];
+  /**
+   * The viewer's IANA time zone, resolved on the **server** from the `DIA_TZ`
+   * cookie (Spec 24 §2).
+   *
+   * Every momentum figure buckets by calendar day, and "today" is the user's day,
+   * not the host's: an application at 23:00 in Warsaw has to count today. It
+   * arrives as a prop for the same reason `now` does — reading the browser's zone
+   * during render resolves differently on each side and is a hydration mismatch.
+   */
+  timeZone: string;
+  /**
+   * The user's weekly application target, or `null` when they have not set one
+   * (Spec 24 §4). `null` is a real state, not a missing value: with no target,
+   * **no target surface renders at all** — the product does not invent a goal and
+   * then measure the user against it.
+   */
+  weeklyTarget: number | null;
   openDetail: (id: string) => void;
   closeDetail: () => void;
   /** Move a job to a column; it lands at the column's end (Spec 04 §3.4). */
@@ -87,6 +104,16 @@ export function useBoard(): BoardContextValue {
 /** The server-provided reference instant for silence calculations. */
 export function useNow(): number {
   return useBoard().now;
+}
+
+/** The server-resolved viewer time zone behind every day bucket (Spec 24 §2). */
+export function useTimeZone(): string {
+  return useBoard().timeZone;
+}
+
+/** The user's weekly application target, or `null` if unset (Spec 24 §4). */
+export function useWeeklyTarget(): number | null {
+  return useBoard().weeklyTarget;
 }
 
 /** The server-provided status history behind the time-based metrics (Spec 14). */

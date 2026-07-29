@@ -22,6 +22,7 @@ import { timeAnalytics, type SliceDimension } from '@/features/analytics/time-st
 import { useJobEvents, useJobs, useNow } from '@/features/jobs/components/board-context';
 import { likelyGhosted } from '@/features/jobs/lib/silence';
 import { GhostReasonText } from '@/features/ghostbuster/components/ghost-reason-text';
+import { MomentumCards } from '@/features/analytics/components/momentum-cards';
 import { Reveal } from '@/components/shared/motion';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -257,10 +258,21 @@ export function AnalyticsPanel() {
                         {group.slices.map((slice) => (
                           <li
                             key={slice.value}
-                            className="grid grid-cols-[1fr_auto_auto] items-baseline gap-3"
+                            className="grid grid-cols-[1fr_auto_auto_auto] items-baseline gap-3"
                           >
                             <span className="truncate text-sm">
                               {sliceLabel(group.dimension, slice.value)}
+                            </span>
+                            {/*
+                              The denominator (Spec 24 §3.6, item 6.6). `sliceBy`
+                              has always computed it — it is what the groups are
+                              sorted by — and the panel threw it away, so a 100%
+                              rate over two applications looked exactly like one
+                              over forty. Not a new metric; a number stopped being
+                              hidden.
+                            */}
+                            <span className="w-8 shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums">
+                              {ta('sliceCount', { count: slice.summary.applications })}
                             </span>
                             <span className="w-10 shrink-0 text-right font-mono text-sm tabular-nums">
                               {slice.summary.responseRate === null
@@ -286,6 +298,13 @@ export function AnalyticsPanel() {
           </CardContent>
         </Card>
       </Reveal>
+
+      {/*
+        Momentum (Spec 24 §5.3): activity, reach and response shape. Rendered as
+        siblings inside the same grid so they flow with the existing cards rather
+        than opening a second, differently-spaced section.
+      */}
+      <MomentumCards />
 
       <Reveal index={1}>
         <Card className="h-full">

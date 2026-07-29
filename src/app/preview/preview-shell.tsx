@@ -32,6 +32,13 @@ export function PreviewShell({
   descriptions: Record<string, string | null>;
   now: number;
 }) {
+  /**
+   * A target is set here on purpose (Spec 24 §5.2): with `null` the progress row
+   * does not render at all, and `/preview` is the a11y gate's only route to the
+   * board — an unrendered `role="progressbar"` is an unaudited one. The time zone
+   * is left at the shell's UTC default so the fixtures bucket deterministically
+   * wherever CI happens to run.
+   */
   const loadDescription = useCallback(
     async (id: string) => descriptions[id] ?? null,
     [descriptions],
@@ -42,6 +49,7 @@ export function PreviewShell({
       initialJobs={jobs}
       events={events}
       now={now}
+      weeklyTarget={5}
       preview
       loadDescription={loadDescription}
     />

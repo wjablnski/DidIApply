@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { resolveWeeklyTarget } from '@/features/preferences/schema';
+import { WeeklyTargetPanel } from '@/features/preferences/components/weekly-target-panel';
 import { ExportPanel } from '@/features/account/components/export-panel';
 import { DeleteAccountPanel } from '@/features/account/components/delete-account-panel';
 import { AppHeader } from '@/components/shared/app-header';
@@ -30,6 +32,15 @@ export default async function SettingsPage() {
   const t = await getTranslations('settings');
   const email = user.email ?? '';
 
+  // Scoped by RLS, not by a `user_id` we chose — `users_self_select` (0001)
+  // already restricts this to `auth.uid()`. A read that fails degrades to "no
+  // target", which is the same state a new account is in.
+  const { data: profile } = await supabase
+    .from('users')
+    .select('weekly_application_target')
+    .maybeSingle();
+  const weeklyTarget = resolveWeeklyTarget(profile?.weekly_application_target);
+
   return (
     <div className="flex flex-1 flex-col">
       <AppHeader wide>
@@ -48,6 +59,7 @@ export default async function SettingsPage() {
           <h1 className="font-heading text-2xl font-semibold">{t('title')}</h1>
           <p className="text-sm text-muted-foreground">{t('subtitle')}</p>
         </div>
+        <WeeklyTargetPanel target={weeklyTarget} />
         <ExportPanel />
         <DeleteAccountPanel email={email} />
       </main>

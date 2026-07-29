@@ -15,6 +15,7 @@ const PROFILE: ExportProfile = {
   id: '11111111-1111-1111-1111-111111111111',
   email: 'user@example.com',
   display_name: null,
+  weekly_application_target: 5,
   created_at: '2026-01-01T00:00:00.000Z',
 };
 
@@ -79,6 +80,9 @@ describe('buildExportDocument', () => {
     expect(doc.exported_at).toBe('2026-07-27T10:30:00.000Z');
     expect(doc.format_version).toBe(EXPORT_FORMAT_VERSION);
     expect(doc.profile).toEqual(PROFILE);
+    // Spec 24 §4: a preference stored on the profile row is the user's data, so
+    // an Art. 15 copy that dropped it would be quietly incomplete.
+    expect(doc.profile.weekly_application_target).toBe(5);
     expect(doc.jobs).toHaveLength(1);
     expect(doc.events).toEqual([EVENT]);
     expect(doc.notes).toEqual([NOTE]);

@@ -21,6 +21,8 @@ function renderAnalytics(jobs: Job[], events: JobEvent[] = []) {
     store,
     selectedId: null,
     now: NOW,
+    timeZone: 'UTC',
+    weeklyTarget: null,
     events,
     openDetail: () => {},
     closeDetail: () => {},
@@ -192,8 +194,9 @@ describe('AnalyticsPanel — timing metrics (Spec 14)', () => {
     renderAnalytics(jobs, events);
 
     // Rate, median and pace all fall short — and each dash says why, so it reads
-    // as "nothing to say yet" instead of as a broken widget.
-    expect(screen.getAllByText('—')).toHaveLength(3);
+    // as "nothing to say yet" instead of as a broken widget. The trend chart's
+    // sr-only table is ignored: its dashes are empty cells, not withheld figures.
+    expect(screen.getAllByText('—', { ignore: 'script, style, table td' })).toHaveLength(3);
     expect(screen.getAllByText('Not enough data yet').length).toBeGreaterThan(0);
     // No dimension has a value at all, so the whole slices section is dropped.
     expect(screen.queryByText('Response rate by')).not.toBeInTheDocument();
