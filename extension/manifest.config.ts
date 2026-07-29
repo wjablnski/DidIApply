@@ -1,5 +1,6 @@
 import { defineManifest } from '@crxjs/vite-plugin';
 
+import { apiHostPermission, DEFAULT_API_BASE } from './src/shared/api-base';
 import { EXTENSION_VERSION } from './src/shared/version';
 
 /**
@@ -9,8 +10,12 @@ import { EXTENSION_VERSION } from './src/shared/version';
  *
  * `version` is EXTENSION_VERSION, NOT package.json's — the store versions this
  * artifact on its own cadence (Spec 21 §2). Bump it in `src/shared/version.ts`.
+ *
+ * `host_permissions` is filled in by `buildManifest` below rather than written
+ * here, because it must be the SAME origin the bundled code fetches — see the
+ * note there.
  */
-export default defineManifest({
+const manifest = defineManifest({
   manifest_version: 3,
   name: 'DidIApply',
   version: EXTENSION_VERSION,
@@ -87,9 +92,22 @@ export default defineManifest({
   // It is not a host permission, so the install prompt says nothing new about
   // site access.
   permissions: ['storage', 'activeTab', 'scripting', 'alarms'],
-  // The only network target; overridable at build time for staging/prod.
-  host_permissions: ['http://localhost:3000/*'],
+  // The only network target. Replaced per build — see `buildManifest`.
+  host_permissions: [apiHostPermission(DEFAULT_API_BASE)],
   content_security_policy: {
     extension_pages: "script-src 'self'; object-src 'self'",
   },
 });
+
+/**
+ * The manifest for one API origin.
+ *
+ * `host_permissions` and the origin the bundled code fetches are the same fact,
+ * and Chrome enforces it: a build whose code calls `https://…vercel.app` while
+ * the manifest claims `http://localhost:3000/*` is blocked at every request with
+ * no useful error. So the origin is resolved once in vite.config and handed to
+ * both the manifest (here) and the bundle (`import.meta.env.VITE_API_BASE`).
+ */
+export default function buildManifest(apiBase: string) {
+  return { ...manifest, host_permissions: [apiHostPermission(apiBase)] };
+}

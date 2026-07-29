@@ -15,6 +15,7 @@ import {
   type QueueStorage,
 } from './queue';
 import { routeMessage, type RouterDeps } from './router';
+import { resolveApiBase } from '../shared/api-base';
 import {
   isInboundMessage,
   isOutboundMessage,
@@ -24,7 +25,7 @@ import {
 import { broadcast } from '../shared/messaging';
 import { getSettings, setSettings } from '../shared/settings-store';
 
-const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? 'http://localhost:3000';
+const API_BASE = resolveApiBase(import.meta.env.VITE_API_BASE as string | undefined);
 
 async function getAuthState(): Promise<{ signedIn: boolean; email?: string }> {
   try {

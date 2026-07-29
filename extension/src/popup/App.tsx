@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import type { GhostBand } from '@/types/job';
 import type { ParseJobRequest } from '@/types/parse-job';
+import { resolveApiBase } from '../shared/api-base';
 import { DEFAULT_SETTINGS, type ExtensionSettings } from '../shared/settings';
 import { sendMessage } from '../shared/messaging';
 import type { QueueState } from '../shared/messages';
@@ -17,7 +18,7 @@ import { EXTENSION_VERSION } from '../shared/version';
 const CATALOGS = { pl, en } as const;
 type Locale = keyof typeof CATALOGS;
 const LOCALE_KEY = 'didiapply.locale';
-const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? 'http://localhost:3000';
+const API_BASE = resolveApiBase(import.meta.env.VITE_API_BASE as string | undefined);
 
 /** Semantic ghost-risk pill colours (Spec 07). */
 const GHOST_PILL: Record<GhostBand, string> = {
