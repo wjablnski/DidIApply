@@ -435,6 +435,12 @@ target" affordance, saved through a Server Action, with the value read from `pub
 It is the first non-data-rights panel on that page, which is fine — it is where a user's own
 preferences belong, and the page's title already says "settings", not "your data".
 
+**Amendment (2026-07-29):** "above the data panels" held for exactly one panel. `/settings` is now
+**tabbed** and the weekly target lives in the **Job search** tab, which is where every later preference
+goes; the export and the danger zone are tabs of their own. The rationale, the ordering rule and the
+URL handling are in [Spec 19 §6.1](19-data-rights.md) — the load-bearing part being that account
+deletion is no longer one scroll below this number input.
+
 ### 5.4 Colour — the rule this tier is most likely to break
 
 **Nothing in this tier is green, amber or red.** That trio is ghost risk and nothing else

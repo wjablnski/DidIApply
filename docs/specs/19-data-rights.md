@@ -206,6 +206,40 @@ adds one entry.
 - **`/privacy`** — new public page. No guard change: it is neither protected nor an auth route, so it
   is reachable in both states (which is the point).
 
+### 6.1 Amendment (2026-07-29) — the page is **tabbed**, and the danger zone is a place you go
+
+`/settings` shipped as one column: weekly target, then export, then permanent account deletion. That
+ordering is the defect. Those are not three steps of one task — they are a preference, a data right and
+an irreversible act — and stacking them puts a control that destroys an account **one scroll below a
+number input**, on a page a user opens to change a goal. Spec 24 §5.3 predicted the page would grow,
+and every panel added to a single column makes the same problem worse.
+
+So the page is split into three tabs, along the line the user is actually on:
+
+| Tab | Holds | Why it is its own tab |
+| --- | --- | --- |
+| **Job search** | Spec 24's weekly target | Preferences that change what the board shows. Where the next preference goes. |
+| **Your data** | Export (Arts. 15 & 20) | A data right, exercised occasionally, unrelated to how the board behaves. |
+| **Account** | Danger zone (Art. 17) | Reached deliberately. Deletion is no longer something you scroll past. |
+
+Rules this amendment fixes in place:
+
+- **Order is `preferences → data → account`, and the fallback is the first tab.** `account` is last so
+  that a stale link, a typo or a hostile URL can never *open* the delete panel.
+- **The tab is in the URL** (`/settings?tab=data`), so it is linkable, bookmarkable and survives a
+  reload. It is therefore **untrusted input**: `resolveSettingsTab` (pure, colocated tests) narrows an
+  unknown / missing / repeated / non-string value to the default and **never throws** — the same posture
+  `resolveTimeZone` takes toward its cookie (Spec 24 §2.1).
+- **`history.replaceState`, not `router.replace` and not `push`.** The server render does not depend on
+  the tab beyond its initial value, so a soft navigation per click would re-run the page's Supabase read
+  to produce identical markup; and three tabs on one page are not three history entries — pushing them
+  would make Back mean "previous tab" and trap the user on the settings page.
+- **Every panel is server-rendered and passed to the tab strip as a prop.** The client component owns
+  which tab is active and nothing else: no fetch moves to the browser, no data crosses the boundary that
+  did not before, and the a11y gate still sees all three panels in the SSR output.
+- Deletion's own guards are **unchanged** — the typed-email confirmation, the rate limit, and the id
+  taken from `auth.getUser()` (§4.1). A tab is navigation, never a substitute for confirmation.
+
 ---
 
 ## 7. What this spec does not do
