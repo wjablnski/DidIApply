@@ -1,6 +1,7 @@
 # Spec 25 — Traffic Analytics & Attack Visibility
 
-**Status:** 🟡 Draft — one decision open (§4.5, the vendor) · **Tier:** 7 (opens it) · **Phase:** 27
+**Status:** 🟡 Partly shipped — §5 landed as **Phase 27a** (2026-07-29); §4 still blocked on the
+vendor decision (§4.5) · **Tier:** 7 (opens it) · **Phase:** 27
 
 ---
 
@@ -189,13 +190,14 @@ and not a decisive one.
 - [ ] Beacon mounted in the root layout, loading **only** the chosen vendor, no cookie set — verified by
       asserting `document.cookie` is unchanged in an e2e check.
 - [ ] The three §4.2 events fire, with no parameters.
-- [ ] Traffic panel on `/admin/observability`: per-bucket volume, distinct subjects, rejections, "last 24
-      hours" stated, **no subject ever rendered**.
+- [x] Traffic panel on `/admin/observability`: per-bucket volume, distinct subjects, rejections, "last 24
+      hours" stated, **no subject ever rendered** (Phase 27a).
 - [ ] `/privacy` gains the processor entry and one plain sentence about what is measured — in **both**
       catalogs, Polish first.
 - [ ] The CSP allows exactly the beacon origin and nothing else.
-- [ ] Gate green: typecheck · `eslint .` · `test:coverage` ≥85% · build.
-- [ ] No migration. This phase adds no table, and if it seems to need one, re-read §5.
+- [x] Gate green for the §5 half: typecheck · `eslint .` · `test:coverage` ≥85% · build (Phase 27a).
+- [x] No migration. This phase adds no table, and if it seems to need one, re-read §5. (Phase 27a added
+      none; the panel is a read of `rate_limit_hits`, and extending its retention is still declined.)
 
 ## 8. Deliberately not in this spec
 
