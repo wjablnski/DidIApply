@@ -51,6 +51,14 @@ legitimate red outside ghost risk (Spec 07 §4).
 Crucially the confirmation sits **behind the shell's `remove`**, not on the menu item, so the
 card's ⋮ menu and the detail dialog cannot drift into one confirming and the other not.
 
+That routing has one consequence worth stating, because it is the part the first build got wrong:
+the detail dialog's own footer calls the same `remove`, so a confirmation raised from there would
+open **on top of an already-open modal**. The two dialogs are siblings, not nested, so that is two
+focus traps over each other and an `Escape` that both of them handle — the user answers "no" and
+the detail dialog disappears anyway. `remove` therefore **closes the detail dialog** when the
+request came from it, and **cancelling reopens it** (a `useRef`, since which dialog asked is
+transient bookkeeping that must never cause a render of its own).
+
 ### 4. The dashboard tab lives in the URL
 
 The board/analytics tab was `useState`, so "look at this" was un-sendable, a reload always

@@ -99,6 +99,13 @@ export function DashboardShell({
    * what it is about right up to the moment it is gone.
    */
   const [pendingDelete, setPendingDelete] = useState<BoardJob | null>(null);
+  /**
+   * Was the pending deletion requested *from the open detail dialog*? Transient
+   * bookkeeping for one round trip, so a ref rather than state — it never needs
+   * to cause a render of its own, and it is always read after the state it
+   * accompanies has already been set.
+   */
+  const reopenDetail = useRef(false);
   // A counter, not a boolean: two offers in a row must each fire, and a boolean
   // that is already `true` cannot re-trigger the effect.
   const [offerWins, setOfferWins] = useState(0);
@@ -157,19 +164,34 @@ export function DashboardShell({
    * deletion rather than performing one — both call sites (the card's ⋮ menu and
    * the detail dialog) keep calling exactly what they called before, so neither
    * can end up with its own idea of whether a confirmation is required.
+   *
+   * When the request comes *from* the detail dialog, that dialog is closed first.
+   * The two dialogs are siblings rather than nested, so leaving both open means
+   * two modal focus traps over each other and an `Escape` that dismisses both —
+   * the confirmation would be answered "no" while the detail vanished anyway.
+   * Cancelling puts the user back where they were.
    */
   const remove = useCallback<BoardContextValue['remove']>(
     (id) => {
       const job = store.getState().jobs.find((j) => j.id === id);
       if (!job) return;
+      reopenDetail.current = selectedId === id;
+      if (reopenDetail.current) setSelectedId(null);
       setPendingDelete(job);
     },
-    [store],
+    [store, selectedId],
   );
+
+  const cancelDelete = useCallback(() => {
+    if (reopenDetail.current && pendingDelete) setSelectedId(pendingDelete.id);
+    reopenDetail.current = false;
+    setPendingDelete(null);
+  }, [pendingDelete]);
 
   const confirmDelete = useCallback(
     (job: BoardJob) => {
       const id = job.id;
+      reopenDetail.current = false;
       setPendingDelete(null);
       store.getState().removeJob(id);
       setSelectedId((current) => (current === id ? null : current));
@@ -312,10 +334,16 @@ export function DashboardShell({
           onValueChange={(next) => {
             const value = next as BoardTab;
             setTab(value);
+            // The fragment is carried through: `boardTabUrl` preserves whatever
+            // it is given, so dropping it here would silently strip a `#`
+            // target from the address bar on a tab click.
             window.history.replaceState(
               null,
               '',
-              boardTabUrl(window.location.pathname + window.location.search, value),
+              boardTabUrl(
+                window.location.pathname + window.location.search + window.location.hash,
+                value,
+              ),
             );
           }}
         >
@@ -344,7 +372,7 @@ export function DashboardShell({
       <JobDetailDialog />
       <DeleteJobDialog
         job={pendingDelete}
-        onCancel={() => setPendingDelete(null)}
+        onCancel={cancelDelete}
         onConfirm={() => pendingDelete && confirmDelete(pendingDelete)}
       />
       <OfferCelebration trigger={offerWins} />
