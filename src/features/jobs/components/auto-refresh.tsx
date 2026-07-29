@@ -32,20 +32,43 @@ const MIN_INTERVAL_MS = 15_000;
  * focus is untouched. The **floor** is the more important of the two, because
  * every trigger passes through it: the duplicate pair a single alt-tab produces
  * collapses to one refresh, and no burst of events can become a burst of queries.
- * The timestamp is a **ref** deliberately — transient state that must never cause
- * a render of its own.
+ * A trigger inside the window is **deferred, not dropped** — a single trailing
+ * timer fires it as soon as the floor is up, so budgeting the queries never costs
+ * the user a refresh they asked for by looking at the page. The timestamp is a
+ * **ref** deliberately — transient state that must never cause a render of its own.
  */
 export function AutoRefresh() {
   const router = useRouter();
   const lastRefresh = useRef(0);
 
   useEffect(() => {
+    let pending = 0;
+
+    const refresh = (): void => {
+      lastRefresh.current = Date.now();
+      router.refresh();
+    };
+
     const refreshIfVisible = (): void => {
       if (document.visibilityState !== 'visible') return;
-      const now = Date.now();
-      if (now - lastRefresh.current < MIN_INTERVAL_MS) return;
-      lastRefresh.current = now;
-      router.refresh();
+      const waited = Date.now() - lastRefresh.current;
+      if (waited >= MIN_INTERVAL_MS) {
+        window.clearTimeout(pending);
+        pending = 0;
+        refresh();
+        return;
+      }
+      // Throttled — but **deferred, not dropped**. Returning here would mean a
+      // user who comes back to the tab a few seconds after a poll tick looks at
+      // a board that is knowingly stale until the next tick a minute later; the
+      // floor exists to collapse a burst into one query, not to withhold the
+      // refresh the user actually asked for. One trailing timer at a time, so
+      // any number of events inside the window still costs exactly one read.
+      if (pending) return;
+      pending = window.setTimeout(() => {
+        pending = 0;
+        if (document.visibilityState === 'visible') refresh();
+      }, MIN_INTERVAL_MS - waited);
     };
 
     window.addEventListener('focus', refreshIfVisible);
@@ -56,6 +79,7 @@ export function AutoRefresh() {
       window.removeEventListener('focus', refreshIfVisible);
       document.removeEventListener('visibilitychange', refreshIfVisible);
       window.clearInterval(timer);
+      window.clearTimeout(pending);
     };
   }, [router]);
 

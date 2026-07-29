@@ -46,7 +46,12 @@ Two changes, of unequal importance:
 
 - **A 15 s floor**, checked by every trigger. The duplicate pair collapses to one refresh, and no
   burst of events can become a burst of queries. The timestamp is a `useRef` deliberately —
-  transient state that must never cause a render of its own.
+  transient state that must never cause a render of its own. A trigger that lands inside the
+  window is **deferred, not dropped**: a plain `return` would mean a user who alt-tabs back five
+  seconds after a poll tick reads a knowingly stale board until the next tick a minute later, which
+  is the floor being paid for by the one person it was supposed to serve. A single trailing timer
+  (one at a time, re-checked against `visibilityState` when it fires) runs the refresh the moment
+  the floor is up, so any number of events inside the window still costs exactly one query.
 - **The interval goes 30 s → 60 s.** It exists for a tab left open and watched, where a capture
   lands within a minute either way. Focus is the trigger that actually matters and it is
   untouched.
