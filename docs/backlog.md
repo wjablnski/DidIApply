@@ -228,17 +228,20 @@ that look like one and are not:
   third party. Constraint that cannot bend: Phase 24 published "no trackers, no cookie banner", so a
   vendor that needs consent does not add analytics, it adds a banner, a consent store and a false
   sentence in `/privacy`.
-- **7.2 — What endpoints get called.** Already counted, never read: Spec 09's limiter writes a row per
-  caller per window for the parse ingress and the whole auth surface. This is a **Traffic panel** on the
-  existing operator page — volume, distinct subjects, rejections, last 24 hours (the table self-prunes
-  past that) — that **aggregates and never lists a subject**, because `subject` holds plaintext IPs and
-  the moment they are rendered this stops being a counter and becomes a surveillance surface.
+- ~~**7.2 — What endpoints get called.**~~ ✅ **shipped 2026-07-29 as Phase 27a**
+  ([change log](changes/2026-07-29-phase-27a-traffic-panel.md)). Already counted, never read: Spec 09's
+  limiter writes a row per caller per window for the parse ingress and the whole auth surface. Now a
+  **Traffic panel** on the existing operator page — volume, distinct subjects, rejections, last 24 hours
+  (the table self-prunes past that) — that **aggregates and never lists a subject**, because `subject`
+  holds plaintext IPs and the moment they are rendered this stops being a counter and becomes a
+  surveillance surface. No migration, no vendor, no new table.
 - **7.3 — Are we being DDoSed.** **Not code, and not answerable in-app**: a flood never executes
   JavaScript, and if it reaches the application the application is already down. This is Tier 4.3's Edge
   WAF ([Spec 09 §8](specs/09-abuse-protection.md)); 7.2 shows the symptom and links to the control.
 
-**Blocked on one decision** — the vendor row (§4.5). Recommended: Vercel Web Analytics if the app is
-deployed on Vercel (it adds no company the hosting has not already added), Umami Cloud EU otherwise.
+**7.2 is done; 7.1 is what is left, and it is still blocked on one decision** — the vendor row (§4.5).
+Recommended: Vercel Web Analytics if the app is deployed on Vercel (it adds no company the hosting has
+not already added), Umami Cloud EU otherwise. 7.3 is 4.3, and stays external.
 
 ---
 
@@ -273,7 +276,11 @@ deployed on Vercel (it adds no company the hosting has not already added), Umami
    26 ([Spec 24](specs/24-momentum-analytics.md),
    [change log](changes/2026-07-28-phase-26-momentum-analytics.md)). The Tier 5 warning held: the
    momentum modules read `BoardJob` and the event log, and none of them needs `description`.
-10. **Every in-repo tier is now closed.** What remains on this file is **4.3** (Edge WAF — platform
+10. **Tier 7 is half shipped:** 7.2 landed as Phase 27a (2026-07-29) because it needed no vendor and
+   no migration — it was a read of data the limiter had been writing since Phase 10. **7.1 does not
+   start until §4.5's vendor row is picked**, which is the user's call, exactly as Spec 15's email
+   provider is.
+11. **Every other in-repo tier is closed.** What remains on this file is **4.3** (Edge WAF — platform
    config, written out in [Spec 09 §8](specs/09-abuse-protection.md)) and **4.4** (Chrome Web Store
    listing + the landing CTA that follows the listing URL) — both external, neither a spec. Anything
    new starts a Tier 7, and the tier-start rule at the top of this file applies to it: re-read this
