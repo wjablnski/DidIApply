@@ -51,7 +51,7 @@
   "dashboard": {
     "signedInAs": "Zalogowano jako {email}",
     "signOut": "Wyloguj się",
-    "settings": "Konto i dane",
+    "settings": "Ustawienia",
     "observability": "Błędy parsowania i limiter",
     "tabs": {
       "board": "Tablica",
@@ -424,10 +424,18 @@
     "deletedNotice": "Twoje konto i wszystkie jego dane zostały trwale usunięte."
   },
   "settings": {
-    "title": "Konto i dane",
-    "subtitle": "Ustaw swój cel tygodniowy, pobierz wszystko, co o Tobie przechowujemy, albo trwale usuń swoje konto.",
+    "title": "Ustawienia",
+    "subtitle": "Jak pracujesz, Twoje dane i Twoje konto — w tej kolejności.",
     "backToDashboard": "Powrót do tablicy",
     "signedInAs": "Zalogowano jako {email}",
+    "tabs": {
+      "preferences": "Szukanie pracy",
+      "preferencesHint": "Ustawienia, które zmieniają to, co pokazuje tablica.",
+      "data": "Twoje dane",
+      "dataHint": "Wszystko, co DidIApply o Tobie przechowuje, w pliku, który możesz zabrać ze sobą.",
+      "account": "Konto",
+      "accountHint": "Samo konto. Nic tutaj nie jest odwracalne."
+    },
     "target": {
       "title": "Cel tygodniowy",
       "description": "Ile aplikacji chcesz wysyłać w tygodniu. Pasek postępu pojawi się nad tablicą — dopóki nie ustawisz celu, nie pokazujemy go wcale.",

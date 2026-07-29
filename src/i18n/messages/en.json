@@ -51,7 +51,7 @@
   "dashboard": {
     "signedInAs": "Signed in as {email}",
     "signOut": "Sign out",
-    "settings": "Account & data",
+    "settings": "Settings",
     "observability": "Parse failures & limiter",
     "tabs": {
       "board": "Board",
@@ -424,10 +424,18 @@
     "deletedNotice": "Your account and all of its data have been permanently deleted."
   },
   "settings": {
-    "title": "Account & data",
-    "subtitle": "Set your weekly goal, export everything we hold about you, or delete your account for good.",
+    "title": "Settings",
+    "subtitle": "How you work, your data, and your account — in that order.",
     "backToDashboard": "Back to the board",
     "signedInAs": "Signed in as {email}",
+    "tabs": {
+      "preferences": "Job search",
+      "preferencesHint": "Preferences that change what the board shows you.",
+      "data": "Your data",
+      "dataHint": "Everything DidIApply holds about you, in a file you can take anywhere.",
+      "account": "Account",
+      "accountHint": "Your account itself. Nothing here is reversible."
+    },
     "target": {
       "title": "Weekly goal",
       "description": "How many applications you're aiming to send each week. A progress bar appears above the board — until you set a goal, none is shown at all.",
