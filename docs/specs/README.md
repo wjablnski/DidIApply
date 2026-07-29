@@ -34,6 +34,7 @@ written before the relevant spec here exists and is approved.**
 22. **[22 — Closing the Quality Gate](22-closing-the-gate.md)** — three things that work today and are proven by nothing: keyboard drag, the extension end-to-end, `/preview` drift.
 23. **[23 — The Board at Scale](23-board-at-scale.md)** — a complete, light, paged board fetch and virtualized columns; the silent 1 000-row truncation removed.
 24. **[24 — Momentum & Engagement Analytics](24-momentum-analytics.md)** — the first metrics about the user rather than the market; a calendar day is a fact about the viewer, not the data.
+25. **[25 — Traffic Analytics & Attack Visibility](25-traffic-analytics.md)** — who visits, what endpoints get called, and why no in-page script can ever see a DDoS.
 
 Specs 10–12 are [Tier 1](../backlog.md) (shipped); 13–15 are Tier 2; 16–18 are Tier 3. Tier 4's **code**
 items are specced (19–21); its 4.3/4.4 items are **not specs** by design (platform config and an
@@ -77,6 +78,7 @@ the time it is read.
 | 22 — Closing the Quality Gate | 🔵 Implemented (Phase 25 — keyboard-drag e2e, MV3 `extension` Playwright project + popup a11y, `/preview` fixture guard; no migration) |
 | 23 — The Board at Scale | 🔵 Implemented (Phase 25 — complete-but-light paged fetch + virtualized columns; migration `0013_board_indexes.sql`) |
 | 24 — Momentum & Engagement Analytics | 🔵 Implemented (Phase 26 — viewer-timezone day buckets, `momentum.ts` + `outcomes.ts`; migration `0014_weekly_target.sql`) |
+| 25 — Traffic Analytics & Attack Visibility | 🟡 Draft — complete except the vendor row (§4.5), which is the user's decision |
 
 ## How to change a spec
 

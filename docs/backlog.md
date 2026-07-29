@@ -215,6 +215,33 @@ settings). All of 6.1–6.2 and 6.4–6.6 are pure functions over the event log 
 
 ---
 
+## Tier 7 — traffic analytics & attack visibility
+
+The first tier opened after every earlier in-repo tier closed. One spec,
+[25 — Traffic Analytics & Attack Visibility](specs/25-traffic-analytics.md), covering three questions
+that look like one and are not:
+
+- **7.1 — What people see.** Page views and a closed set of three named events on the **public**
+  surface, through a **cookieless** vendor (§4.4's table; the choice itself is §4.5, and it is the
+  user's). The load-bearing rule is that **the URL is scrubbed before it is sent** — `?job=<uuid>` is a
+  row in someone's board and `/reset-password/confirm?…` is a live credential, and neither may reach a
+  third party. Constraint that cannot bend: Phase 24 published "no trackers, no cookie banner", so a
+  vendor that needs consent does not add analytics, it adds a banner, a consent store and a false
+  sentence in `/privacy`.
+- **7.2 — What endpoints get called.** Already counted, never read: Spec 09's limiter writes a row per
+  caller per window for the parse ingress and the whole auth surface. This is a **Traffic panel** on the
+  existing operator page — volume, distinct subjects, rejections, last 24 hours (the table self-prunes
+  past that) — that **aggregates and never lists a subject**, because `subject` holds plaintext IPs and
+  the moment they are rendered this stops being a counter and becomes a surveillance surface.
+- **7.3 — Are we being DDoSed.** **Not code, and not answerable in-app**: a flood never executes
+  JavaScript, and if it reaches the application the application is already down. This is Tier 4.3's Edge
+  WAF ([Spec 09 §8](specs/09-abuse-protection.md)); 7.2 shows the symptom and links to the control.
+
+**Blocked on one decision** — the vendor row (§4.5). Recommended: Vercel Web Analytics if the app is
+deployed on Vercel (it adds no company the hosting has not already added), Umami Cloud EU otherwise.
+
+---
+
 ## Working order
 
 1. ~~**Tier 1** — three phases (14, 15, 16), one PR each, in the listed order.~~ ✅
