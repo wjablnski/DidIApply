@@ -330,6 +330,41 @@ in-repo half ships without waiting on them.
 
 ---
 
+## Tier 9 — the employer response signal
+
+Every tier so far was found by *looking* — at what the last tier implied (1–7), or at what a sweep of the
+repo showed nobody had specced (8). This one arrived as a request, and it is the first tier that did:
+**a ranking of the companies that ghost the most.**
+
+It became something better on the way in. A public register of named employers ordered by
+unanswered-application rate is a published claim about identified third parties built from single-source
+unverified data — it needs a right of reply, a correction procedure, a moderation posture and a lawyer,
+and it would have been blocked on a publication decision. Pointed at the **ghost score** instead of at a
+page, the same numbers need none of that and do more good, because they arrive inside the badge on the
+card at the moment of the decision rather than on a page nobody visits twice.
+
+One spec, [33](specs/33-employer-response-signal.md). One item.
+
+- **9.1 — The ghost score knows nothing about the employer.** All nine rules in
+  [`rules.ts`](../src/features/ghostbuster/rules.ts) are properties of **the page** — age, expiry,
+  salary disclosure, boilerplate, domain match. They are proxies for the thing the score is trying to
+  predict, and the thing itself has been in the database unread since Phase 17: every status move is an
+  append-only event, so per employer we know how many applications went out and how many were ever
+  answered. A tenth rule, `employer_rarely_replies`, is fed by that aggregate — bounded, raise-only,
+  emitting **nothing** for an unknown employer, and carrying a band rather than a count. The aggregate is
+  a **score input, not a page**, enforced structurally: the SQL function takes one company and returns one
+  row, so no query in the system can produce a ranking. → [Spec 33](specs/33-employer-response-signal.md),
+  Phase 35, migration `0017`.
+
+**Nothing in this tier is blocked.** Its three real costs are written down in the spec rather than
+discovered later: a `company_key` column (because grouping happens in SQL and the canonical normalizer is
+TypeScript — a second SQL normalizer is refused on [Spec 23](specs/23-board-at-scale.md)'s precedent), a
+fourth `security definer` RPC (**never** the service-role client — CLAUDE.md §8.5 sanctions exactly two
+uses), and one Art. 13 sentence in both catalogs, because data from user A now influences user B's score
+whether or not anything is published.
+
+---
+
 ## Working order
 
 1. ~~**Tier 1** — three phases (14, 15, 16), one PR each, in the listed order.~~ ✅
@@ -392,3 +427,9 @@ in-repo half ships without waiting on them.
    changed for it: the operator page now has a Traffic panel (so Spec 27's `robots.ts`/`sitemap.ts`
    have one more surface that must stay unenumerable, not one fewer), and 7.1 remains pending, which
    is the ordering constraint on 8.5 above.
+14. **Tier 9 (Phase 35) sits behind Tier 8**, and the ordering is discipline rather than dependency —
+   9.1 needs nothing from Phases 29–34 and could technically land in any gap, like 34. It waits because
+   Tier 8 is mid-flight and finishing a tier beats starting one. Two things to check when it starts, per
+   the tier-start rule: Phase 32 adds an **`archived`** view over the board, and 9.1's aggregate must
+   ignore it (an archived application is still an application — the same assertion Spec 30 makes about
+   every other metric), and Phase 32's `0016` means 9.1's migration is `0017`, not `0016`.

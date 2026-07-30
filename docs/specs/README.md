@@ -44,6 +44,8 @@ written before the relevant spec here exists and is approved.**
 31. **[31 — Sign-in Methods](31-sign-in-methods.md)** — Google, GitHub and Facebook beside email/password, and why identity linking is the only hard part.
 32. **[32 — The Ingress Under Test](32-ingress-under-test.md)** — five specs' rules meet inside `/api/parse-job` and two of them are tested there.
 
+33. **[33 — The Employer Response Signal](33-employer-response-signal.md)** — the score has never known anything about the employer; the answer is an aggregate, not a ranking.
+
 Specs 10–12 are [Tier 1](../backlog.md) (shipped); 13–15 are Tier 2; 16–18 are Tier 3. Tier 4's **code**
 items are specced (19–21); its 4.3/4.4 items are **not specs** by design (platform config and an
 external store review — see the backlog). Specs 22–23 are **Tier 5** (Phase 25), Spec 24 is
@@ -53,7 +55,10 @@ that came from asking what the product is missing rather than what the last tier
 surfaces no capability request ever names: the first screen, the failure screen, the toolbar icon, the
 phone. Build order is **28 → 29 → 30 → 31 → 32 → 33**, with Phase 34 (Spec 32) order-independent; the
 rule that produced this list still applies — a spec written months early is stale by the time it is
-read, which is why Tier 8's specs were written when Tier 8 started and not before.
+read, which is why Tier 8's specs were written when Tier 8 started and not before. Spec **33 is
+[Tier 9](../backlog.md#tier-9--the-employer-response-signal)**, whose single item did not come from a
+sweep of the repo at all: it came from a request for a *ranking* of the employers who ghost most, which
+became something better the moment the numbers were pointed at the ghost score instead of at a page.
 
 ## Spec status legend
 
@@ -98,6 +103,7 @@ read, which is why Tier 8's specs were written when Tier 8 started and not befor
 | 30 — Dates the User Sets, and Getting Things Off the Board | 🟢 Approved — implementation is Phase 32 (migration `0016`) |
 | 31 — Sign-in Methods | 🟢 Approved — implementation is Phase 33; providers **decided** (email + Google + GitHub + Facebook), Facebook sequenced last |
 | 32 — The Ingress Under Test | 🟢 Approved — implementation is Phase 34 (order-independent) |
+| 33 — The Employer Response Signal | 🟢 Approved — implementation is Phase 35 (migration `0017`); nothing blocked |
 
 ## How to change a spec
 
