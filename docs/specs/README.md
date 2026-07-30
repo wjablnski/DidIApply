@@ -36,12 +36,24 @@ written before the relevant spec here exists and is approved.**
 24. **[24 — Momentum & Engagement Analytics](24-momentum-analytics.md)** — the first metrics about the user rather than the market; a calendar day is a fact about the viewer, not the data.
 25. **[25 — Traffic Analytics & Attack Visibility](25-traffic-analytics.md)** — who visits, what endpoints get called, and why no in-page script can ever see a DDoS.
 
+26. **[26 — Dead Ends](26-dead-ends.md)** — two screens that state a situation and offer nothing that would change it: the empty board, and the popup signed in as the wrong person.
+27. **[27 — The Mark](27-the-mark.md)** — icons, the shared card and crawler guidance: the product is invisible everywhere it is seen *before* it is used. **Unblocks backlog 4.4.**
+28. **[28 — The Frame](28-the-frame.md)** — the two layers wrapped around every page that were never written: failure/waiting states, and security response headers.
+29. **[29 — The Board on a Phone](29-board-on-a-phone.md)** — below `sm` the board is not a scaled-down board, it is one lane at a time.
+30. **[30 — Dates the User Sets, and Getting Things Off the Board](30-dates-and-archive.md)** — a date something *will* happen is not an event that happened; archiving is a view, not a deletion.
+31. **[31 — Sign-in Methods](31-sign-in-methods.md)** — Google, GitHub and Facebook beside email/password, and why identity linking is the only hard part.
+32. **[32 — The Ingress Under Test](32-ingress-under-test.md)** — five specs' rules meet inside `/api/parse-job` and two of them are tested there.
+
 Specs 10–12 are [Tier 1](../backlog.md) (shipped); 13–15 are Tier 2; 16–18 are Tier 3. Tier 4's **code**
 items are specced (19–21); its 4.3/4.4 items are **not specs** by design (platform config and an
-external store review — see the backlog). Specs 22–23 are **Tier 5** (Phase 25) and Spec 24 is
-**Tier 6** (Phase 26) — every in-repo tier is now specced and shipped, so the next spec starts a new
-tier and the rule that produced this list still applies to it: a spec written months early is stale by
-the time it is read.
+external store review — see the backlog). Specs 22–23 are **Tier 5** (Phase 25), Spec 24 is
+**Tier 6** (Phase 26), and Spec 25 is **Tier 7** (§5 shipped as Phase 27a; §4 waits on the vendor row).
+Specs **26–32 are [Tier 8](../backlog.md#tier-8--the-things-no-spec-was-ever-written-for)** — the tier
+that came from asking what the product is missing rather than what the last tier implied, so it is the
+surfaces no capability request ever names: the first screen, the failure screen, the toolbar icon, the
+phone. Build order is **28 → 29 → 30 → 31 → 32 → 33**, with Phase 34 (Spec 32) order-independent; the
+rule that produced this list still applies — a spec written months early is stale by the time it is
+read, which is why Tier 8's specs were written when Tier 8 started and not before.
 
 ## Spec status legend
 
@@ -78,7 +90,14 @@ the time it is read.
 | 22 — Closing the Quality Gate | 🔵 Implemented (Phase 25 — keyboard-drag e2e, MV3 `extension` Playwright project + popup a11y, `/preview` fixture guard; no migration) |
 | 23 — The Board at Scale | 🔵 Implemented (Phase 25 — complete-but-light paged fetch + virtualized columns; migration `0013_board_indexes.sql`) |
 | 24 — Momentum & Engagement Analytics | 🔵 Implemented (Phase 26 — viewer-timezone day buckets, `momentum.ts` + `outcomes.ts`; migration `0014_weekly_target.sql`) |
-| 25 — Traffic Analytics & Attack Visibility | 🟡 Draft — complete except the vendor row (§4.5), which is the user's decision |
+| 25 — Traffic Analytics & Attack Visibility | 🔵 §5 implemented (Phase 27a — Traffic panel over the limiter's own counters; no migration) · 🟡 §4 blocked on the vendor row (§4.5), the user's decision |
+| 26 — Dead Ends | 🟢 Approved — implementation is Phase 28 |
+| 27 — The Mark: Icons, Sharing & Discovery | 🟢 Approved — implementation is Phase 29 (29a candidates → the user picks → 29b derived set); **blocks 4.4** |
+| 28 — The Frame: Failure States & Response Headers | 🟢 Approved — implementation is Phase 30 |
+| 29 — The Board on a Phone | 🟢 Approved — implementation is Phase 31 |
+| 30 — Dates the User Sets, and Getting Things Off the Board | 🟢 Approved — implementation is Phase 32 (migration `0016`) |
+| 31 — Sign-in Methods | 🟢 Approved — implementation is Phase 33; providers **decided** (email + Google + GitHub + Facebook), Facebook sequenced last |
+| 32 — The Ingress Under Test | 🟢 Approved — implementation is Phase 34 (order-independent) |
 
 ## How to change a spec
 
