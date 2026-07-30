@@ -59,8 +59,9 @@
     }
   },
   "board": {
-    "emptyTitle": "Brak ofert",
-    "emptyDescription": "Zapisz ofertę za pomocą rozszerzenia DidIApply, a pojawi się tutaj.",
+    "emptyTitle": "Śledź każdą aplikację w jednym miejscu",
+    "emptyDescription": "Każda zapisana oferta trafia tutaj, przechodzi przez kolejne etapy i zachowuje własną historię oraz notatki.",
+    "emptyExtension": "Rozszerzenie DidIApply do Chrome zapisuje ofertę wprost ze strony, którą właśnie czytasz, i oznacza te, które wyglądają na ghost joby — dzięki temu czas idzie tylko na prawdziwe.",
     "moveError": "Nie udało się przenieść oferty. Spróbuj ponownie.",
     "search": {
       "label": "Szukaj w tablicy",
@@ -351,6 +352,7 @@
     "signedInAs": "Zalogowano jako {email}",
     "notSignedIn": "Nie zalogowano",
     "openDashboard": "Otwórz panel",
+    "manageAccount": "Zarządzaj kontem",
     "signIn": "Zaloguj się",
     "saveJob": "Zapisz tę ofertę",
     "saving": "Zapisywanie…",
@@ -436,7 +438,12 @@
       "data": "Twoje dane",
       "dataHint": "Wszystko, co DidIApply o Tobie przechowuje, w pliku, który możesz zabrać ze sobą.",
       "account": "Konto",
-      "accountHint": "Samo konto. Nic tutaj nie jest odwracalne."
+      "accountHint": "Samo konto. Wylogowanie można cofnąć, usunięcia konta nie."
+    },
+    "account": {
+      "signOutTitle": "Wyloguj się",
+      "signOutDescription": "Kończy tę sesję w przeglądarce. Rozszerzenie wylogowuje się razem z nią — korzysta z tej samej sesji i nie przechowuje własnej.",
+      "signOut": "Wyloguj się"
     },
     "target": {
       "title": "Cel tygodniowy",

@@ -100,7 +100,7 @@ function describedBy(id: string, error?: string) {
  */
 const NO_AUTOFILL = { autoComplete: 'off', 'data-1p-ignore': true, 'data-lpignore': 'true' } as const;
 
-export function AddJobDialog() {
+export function AddJobDialog({ prominent = false }: { prominent?: boolean }) {
   const t = useTranslations('job.create');
   const tStatus = useTranslations('board.status');
   const tWork = useTranslations('job.workMode');
@@ -179,10 +179,20 @@ export function AddJobDialog() {
     >
       <DialogTrigger
         render={
-          <Button variant="outline">
-            <PlusIcon />
-            {t('trigger')}
-          </Button>
+          // `prominent` is the empty board's hero CTA (Spec 26 §3.2): one
+          // component, two appearances — never a second implementation of the
+          // same dialog trigger.
+          prominent ? (
+            <Button size="lg">
+              <PlusIcon />
+              {t('trigger')}
+            </Button>
+          ) : (
+            <Button variant="outline">
+              <PlusIcon />
+              {t('trigger')}
+            </Button>
+          )
         }
       />
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">

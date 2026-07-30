@@ -260,13 +260,21 @@ declares none at all, so the store submission cannot be prepared, let alone revi
 
 Seven specs, [26](specs/26-dead-ends.md)–[32](specs/32-ingress-under-test.md).
 
-- **8.1 — The empty board is a dead end.** `board.tsx` early-returns a bare `Card` when
+- **8.1 — The empty board is a dead end.** ✅ **Shipped as Phase 28**
+  ([change log](changes/2026-07-30-phase-28-dead-ends.md)) — the action row moved *above* the branch and
+  is rendered by both states, so the add-job trigger cannot be lost to a layout decision again; the
+  empty panel explains what the board is for and carries a prominent trigger, and `/preview?rows=0`
+  puts the state in front of the axe gate for the first time. `board.tsx` early-returned a bare `Card` when
   `jobs.length === 0`, and `<AddJobDialog />` lives in the *other* branch. So the one screen every user
   sees first — before the extension, before a single capture — states that the board is empty and
   offers **no way to change that**. The dashboard is inert until a Chrome extension is installed, which
   is the exact problem Phase 15 built manual entry to solve; the entry point just never reached the
   empty state. → [Spec 26](specs/26-dead-ends.md), Phase 28.
-- **8.2 — The extension popup has no way out.** Signed in as the wrong account on a shared machine,
+- **8.2 — The extension popup has no way out.** ✅ **Shipped as Phase 28**
+  ([change log](changes/2026-07-30-phase-28-dead-ends.md)) — the popup names the account and offers
+  **"Manage account"** → `${API_BASE}/settings`, and the real sign-out landed on that page's Account tab.
+  A remote sign-out ingress was rejected because it would make [Spec 17
+  §7](specs/17-capture-retry-queue.md) stale. Signed in as the wrong account on a shared machine,
   the popup offers nothing: there is no sign-out control anywhere in `extension/src/`. And the fix is
   not the obvious one — the extension **holds no session**, it rides the web app's cookie
   (`credentials: 'include'`), so it has nothing local to clear and must point at the surface that owns
@@ -366,7 +374,10 @@ in-repo half ships without waiting on them.
    order-independent — it touches no product surface, so it can land in any gap. The order is not
    arbitrary and is not by size:
    - **28 first** because it is the smallest thing standing between a new user and using the product
-     at all, and it needs nothing from the other six.
+     at all, and it needs nothing from the other six. ✅ **Shipped 2026-07-30**
+     ([change log](changes/2026-07-30-phase-28-dead-ends.md)). It left one thing behind for **29**: the
+     empty panel describes the extension in prose and links to **nothing**, because 4.4 owns the store
+     URL — that paragraph is where the listing link goes the day there is one.
    - **29 next** because it is the only item with a **downstream external dependency**: 4.4 cannot be
      submitted without a 128×128 icon, and store review has lead time nobody controls. Its 29a stage
      (candidate marks → the user picks) is a decision seam; do not build 29b before it is answered.

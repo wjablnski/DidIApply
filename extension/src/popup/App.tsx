@@ -264,6 +264,29 @@ function Popup({ locale, onLocaleChange }: { locale: Locale; onLocaleChange: (ne
             {t('openDashboard')}
           </Button>
 
+          {/* Spec 26 §4.1: "signed in as …" was a statement with no adjacent
+              action. A sign-out button here cannot work — the extension stores no
+              token and no session, it authenticates with the web app's cookie, so
+              it has nothing to clear — and an ingress that cleared it remotely
+              would make Spec 17 §7 stale, which declined to drop the retry queue
+              precisely because the extension cannot tell a revoked session from an
+              expired one and must hold. So the honest control is a labelled
+              navigation to the surface that can act. `chrome.tabs.create`, because
+              the popup's frame is not a browser window and cannot host the app;
+              the origin comes from `api-base.ts`, never a literal. */}
+          <div className="space-y-2 rounded-lg border bg-card p-3">
+            <p className="truncate text-xs text-muted-foreground" title={auth.email}>
+              {auth.email ? t('signedInAs', { email: auth.email }) : t('signedIn')}
+            </p>
+            <Button
+              variant="outline"
+              className="h-9 w-full justify-center"
+              onClick={() => chrome.tabs.create({ url: `${API_BASE}/settings` })}
+            >
+              {t('manageAccount')}
+            </Button>
+          </div>
+
           <Separator />
 
           <div className="space-y-3">

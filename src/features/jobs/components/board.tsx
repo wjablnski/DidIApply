@@ -24,7 +24,13 @@ import { countByStatus, groupJobsByStatus } from '@/features/jobs/lib/board';
 import { nextColumnLeft } from '@/features/jobs/lib/keyboard-drag';
 import { filterJobs } from '@/features/jobs/lib/search';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { DURATION, EASE_OUT } from '@/lib/motion';
 import { AddJobDialog } from './add-job-dialog';
@@ -135,14 +141,73 @@ export function Board() {
     move(id, over as JobStatus);
   }
 
-  if (jobs.length === 0) {
+  const isEmpty = jobs.length === 0;
+
+  /**
+   * The row that owns "the things that act on the board as a whole" (Spec 26
+   * §3.2). It renders in **both** states, so there is no second place for the
+   * add button to be missing from — the Phase 28 defect was that this row lived
+   * inside the non-empty branch and held the repo's only `<AddJobDialog />`.
+   *
+   * Search is hidden on an empty board: there is nothing to search, and an empty
+   * search box on a first-run screen competes with the one control that matters.
+   */
+  const actionRow = (
+    <div className="flex flex-wrap items-center gap-2">
+      {!isEmpty && (
+        <div className="relative w-full max-w-xs">
+          <SearchIcon
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={tBoard('search.placeholder')}
+            aria-label={tBoard('search.label')}
+            className="px-8 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {query !== '' && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label={tBoard('search.clear')}
+              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <XIcon className="size-4" />
+            </button>
+          )}
+        </div>
+      )}
+      <AddJobDialog />
+    </div>
+  );
+
+  // The empty panel keeps the early return: six empty columns shows the
+  // product's structure to somebody with no reason to care about it yet, and is
+  // six drop targets with nothing to drop. No demo cards — a seeded row is a
+  // real row, and Phases 18/24/26 would measure a fictional application.
+  if (isEmpty) {
     return (
-      <Card className="mt-2">
-        <CardHeader>
-          <CardTitle>{tBoard('emptyTitle')}</CardTitle>
-          <CardDescription>{tBoard('emptyDescription')}</CardDescription>
-        </CardHeader>
-      </Card>
+      <div className="mt-2 flex flex-col gap-3">
+        {actionRow}
+        <Card>
+          <CardHeader>
+            <CardTitle>{tBoard('emptyTitle')}</CardTitle>
+            <CardDescription>{tBoard('emptyDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col items-start gap-4">
+            <AddJobDialog prominent />
+            {/* The extension is prose, not a link: there is no listing URL yet
+                (backlog 4.4), and a `#` href on the product's first screen is
+                worse than a sentence — Spec 26 §3.3. */}
+            <p className="max-w-prose text-sm text-muted-foreground">
+              {tBoard('emptyExtension')}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
@@ -162,33 +227,7 @@ export function Board() {
       <div className="mt-2 flex flex-col gap-3">
         {/* Search and "add" sit on one row: both act on the board as a whole,
             and the add button is the only way in without the extension. */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-full max-w-xs">
-            <SearchIcon
-              aria-hidden
-              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={tBoard('search.placeholder')}
-              aria-label={tBoard('search.label')}
-              className="px-8 [&::-webkit-search-cancel-button]:hidden"
-            />
-            {query !== '' && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                aria-label={tBoard('search.clear')}
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                <XIcon className="size-4" />
-              </button>
-            )}
-          </div>
-          <AddJobDialog />
-        </div>
+        {actionRow}
 
         {noResults ? (
           <motion.div
