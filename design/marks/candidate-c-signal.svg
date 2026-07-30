@@ -1,0 +1,15 @@
+<!--
+  Candidate C — "Signal": a card carrying a verdict.
+  Concept: the detector (Spec 27 §3.2) — a posting with a badge on it, which is
+  literally what the board renders. The badge is separated from the card by a
+  knock-out in the ground colour, so the two shapes never merge into one blob.
+  Needs the §2.1 size-aware variant at 16/32: the card becomes solid and the
+  outline stroke disappears, or the interior fills with mud.
+  Colours are the design-system tokens: --primary #3452e1, --primary-foreground #ffffff.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="DidIApply">
+  <rect width="512" height="512" rx="120" fill="#3452e1"/>
+  <rect x="100" y="140" width="256" height="232" rx="44" fill="none" stroke="#ffffff" stroke-width="52"/>
+  <circle cx="372" cy="156" r="94" fill="#3452e1"/>
+  <circle cx="372" cy="156" r="68" fill="#ffffff"/>
+</svg>

@@ -1,0 +1,15 @@
+<!--
+  Candidate A — "Lanes": three ascending bars, the board read left to right.
+  Concept: the pipeline (Spec 27 §3.2). Carries its own cobalt ground so it is
+  legible on a light and a dark toolbar alike (§3.1).
+  Colours are the design-system tokens: --primary #3452e1, --primary-foreground #ffffff.
+  One source, many sizes (§2) — every raster is generated from this file, never redrawn.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="DidIApply">
+  <rect width="512" height="512" rx="120" fill="#3452e1"/>
+  <g fill="#ffffff">
+    <rect x="90" y="270" width="84" height="140" rx="26"/>
+    <rect x="214" y="200" width="84" height="210" rx="26"/>
+    <rect x="338" y="130" width="84" height="280" rx="26"/>
+  </g>
+</svg>

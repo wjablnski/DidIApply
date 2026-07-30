@@ -1,0 +1,17 @@
+<!--
+  Candidate D — "Silence": three steps up and to the right; the last one never filled in.
+  Concept: what the product detects — a progression that stops, which is what being
+  ghosted is. The only candidate that carries the ghosting idea without drawing a ghost
+  (Spec 27 §3.2 calls a cartoon ghost a trap: it describes the feature, not the product).
+  Needs the §2.1 size-aware variant at 16/32: the hollow step widens its stroke, or it
+  reads as a lighter blob rather than an outline.
+  Colours are the design-system tokens: --primary #3452e1, --primary-foreground #ffffff.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="DidIApply">
+  <rect width="512" height="512" rx="120" fill="#3452e1"/>
+  <g fill="#ffffff">
+    <rect x="88" y="308" width="116" height="116" rx="34"/>
+    <rect x="198" y="198" width="116" height="116" rx="34"/>
+  </g>
+  <rect x="327" y="107" width="116" height="116" rx="34" fill="none" stroke="#ffffff" stroke-width="38"/>
+</svg>

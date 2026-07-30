@@ -1,0 +1,11 @@
+<!--
+  Candidate B — "Applied": one confident check.
+  Concept: the tracker (Spec 27 §3.2) — the product's value is knowing what you sent.
+  The most legible shape there is at 16px, and the only candidate that needs no
+  size-aware variant (§2.1). Its cost is that a check is a common mark.
+  Colours are the design-system tokens: --primary #3452e1, --primary-foreground #ffffff.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="DidIApply">
+  <rect width="512" height="512" rx="120" fill="#3452e1"/>
+  <path d="M132 268 L214 350 L386 162" fill="none" stroke="#ffffff" stroke-width="80" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
