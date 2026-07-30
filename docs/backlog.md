@@ -245,6 +245,83 @@ not already added), Umami Cloud EU otherwise. 7.3 is 4.3, and stays external.
 
 ---
 
+## Tier 8 — the things no spec was ever written for
+
+Tiers 1–7 were each aimed at a **capability** the product was missing, and each got a spec because
+somebody noticed the capability was missing. This tier is what that process cannot find: the surfaces
+nobody specced because nobody was looking at them — the screen a brand-new user sees, the screen a
+crashed page shows, the icon in the toolbar, the board on a phone. None of it is a feature request.
+Most of it is a gap between what the product does and what it looks like it does.
+
+Two of the ten items are **not** cosmetic and are the reason the tier is not last: **8.3** (the mark)
+is a hard blocker in front of Tier 4.4 — the Chrome Web Store requires a 128×128 icon and the manifest
+declares none at all, so the store submission cannot be prepared, let alone reviewed — and **8.9**
+(sign-in methods) has provider registration and, for Meta, an app review with external lead time.
+
+Seven specs, [26](specs/26-dead-ends.md)–[32](specs/32-ingress-under-test.md).
+
+- **8.1 — The empty board is a dead end.** `board.tsx` early-returns a bare `Card` when
+  `jobs.length === 0`, and `<AddJobDialog />` lives in the *other* branch. So the one screen every user
+  sees first — before the extension, before a single capture — states that the board is empty and
+  offers **no way to change that**. The dashboard is inert until a Chrome extension is installed, which
+  is the exact problem Phase 15 built manual entry to solve; the entry point just never reached the
+  empty state. → [Spec 26](specs/26-dead-ends.md), Phase 28.
+- **8.2 — The extension popup has no way out.** Signed in as the wrong account on a shared machine,
+  the popup offers nothing: there is no sign-out control anywhere in `extension/src/`. And the fix is
+  not the obvious one — the extension **holds no session**, it rides the web app's cookie
+  (`credentials: 'include'`), so it has nothing local to clear and must point at the surface that owns
+  the cookie. → [Spec 26](specs/26-dead-ends.md), Phase 28.
+- **8.3 — The product has no mark.** `src/app/favicon.ico` is Next's default; `public/` holds Next's
+  four stock SVGs; `extension/manifest.config.ts` declares **no `icons` and no `action.default_icon`**,
+  so Chrome renders a grey puzzle piece in the toolbar of a product whose whole job is to be clicked
+  there. There is no `opengraph-image`, so every shared link is a bare grey card, and no `sitemap.ts`
+  or `robots.ts`, so the public surface is uncrawled while `/preview` and `/dashboard` are not
+  disallowed. **Blocks 4.4.** → [Spec 27](specs/27-the-mark.md), Phase 29.
+- **8.4 — There is no error, not-found or loading boundary.** No `error.tsx`, `global-error.tsx`,
+  `not-found.tsx` or `loading.tsx` exists anywhere under `src/app/`. A thrown Server Component,
+  a Supabase outage or `/job/<someone-else's-uuid>` hands the user Next's default page — **in English,
+  in a Polish-default product**, with no way back to the board. → [Spec 28](specs/28-the-frame.md),
+  Phase 30.
+- **8.5 — There are no security response headers.** `next.config.ts` is the generated stub with an
+  empty object in it: no CSP, no `Referrer-Policy`, no `X-Content-Type-Options`, no
+  `Permissions-Policy`, no frame-ancestors. The app is careful about *its own* trust boundaries (Zod,
+  RLS, the limiter) and tells the browser nothing about what the page may do. **Ordering note:** this
+  must land **before** 7.1's vendor script, or the analytics phase's first symptom is a silently
+  blocked beacon. → [Spec 28](specs/28-the-frame.md), Phase 30.
+- **8.6 — The board is unusable on a phone.** Six columns at `min-w-44` is ~1 056 px of minimum
+  content: on a 375 px viewport that is **two lanes visible out of six**, inside a horizontal scroller,
+  with touch drag competing against that same scroll. A job seeker checks their applications on a
+  phone. → [Spec 29](specs/29-board-on-a-phone.md), Phase 31.
+- **8.7 — Nothing on a card can be scheduled.** `src/types/job.ts` has no date the *user* sets: every
+  timestamp in the schema records something that already happened (`created_at`, `status_changed_at`,
+  the event log). So *"interview Thursday 14:00"* and *"chase this on Monday"* live in the user's head
+  or in someone else's calendar, while the app that knows about the application does not. → [Spec
+  30](specs/30-dates-and-archive.md), Phase 32.
+- **8.8 — There is no archive, so the board only grows.** A rejection from March sits next to a live
+  interview forever; the only ways to remove a card are deletion (irreversible, and it takes the
+  Phase 17 timeline with it) and a Phase 21 merge. Six months in, `rejected` is the tallest column on
+  the board and the least interesting. → [Spec 30](specs/30-dates-and-archive.md), Phase 32.
+- **8.9 — There is one way to sign in.** Email + password only, in 2026, on a product whose first
+  screen asks for a password before it has shown anything. The user's decision (2026-07-29):
+  **keep email/password and add Google, GitHub and Facebook.** The extension needs **no work** — it
+  authenticates with the web cookie, so every provider added to the web login reaches it for free.
+  External lead time on Meta's app review. → [Spec 31](specs/31-sign-in-methods.md), Phase 33.
+- **8.10 — The ingress's assembly is untested.** `/api/parse-job` runs the densest sequence in the
+  repo — IP limit *before* auth, user limit, Zod, two-tier extraction merge, ghost score, duplicate
+  scan, insert, failure recorder, six response codes — and `e2e/parse-job.spec.ts` asserts exactly two
+  of them (`400 invalid_request`, `401 unauthenticated`), neither of which reaches the authenticated
+  pipeline. Every *module* is covered; the *wiring between them* is not, which is why [Spec 18
+  §8](specs/18-duplicate-detection.md) is ticked **open** rather than shut. → [Spec
+  32](specs/32-ingress-under-test.md), Phase 34 (order-independent).
+
+**Nothing in this tier is blocked on a decision.** Both that were are answered: the mark is generated
+in-repo as candidates for the user to choose from (Phase 29a), and the provider list is settled. Two
+items have work **outside** the repo — 8.9's provider registration (Supabase dashboard, as with
+[Spec 12](specs/12-account-recovery.md)) and Meta's app review — and both are sequenced so that the
+in-repo half ships without waiting on them.
+
+---
+
 ## Working order
 
 1. ~~**Tier 1** — three phases (14, 15, 16), one PR each, in the listed order.~~ ✅
@@ -280,8 +357,27 @@ not already added), Umami Cloud EU otherwise. 7.3 is 4.3, and stays external.
    no migration — it was a read of data the limiter had been writing since Phase 10. **7.1 does not
    start until §4.5's vendor row is picked**, which is the user's call, exactly as Spec 15's email
    provider is.
-11. **Every other in-repo tier is closed.** What remains on this file is **4.3** (Edge WAF — platform
-   config, written out in [Spec 09 §8](specs/09-abuse-protection.md)) and **4.4** (Chrome Web Store
-   listing + the landing CTA that follows the listing URL) — both external, neither a spec. Anything
-   new starts a Tier 7, and the tier-start rule at the top of this file applies to it: re-read this
-   file, then spec it before building it.
+11. ~~**Every other in-repo tier is closed.** What remains on this file is **4.3** and **4.4** — both
+   external, neither a spec. Anything new starts a Tier 7 [sic], and the tier-start rule at the top of
+   this file applies to it: re-read this file, then spec it before building it.~~ It did apply, and
+   **Tier 8** is the result — specced 2026-07-29 in one docs PR (Specs 26–32), the Tier 3 and Tier 4
+   precedent.
+12. **Tier 8 in order: 28 → 29 → 30 → 31 → 32 → 33**, one PR each, with **34** (the ingress test)
+   order-independent — it touches no product surface, so it can land in any gap. The order is not
+   arbitrary and is not by size:
+   - **28 first** because it is the smallest thing standing between a new user and using the product
+     at all, and it needs nothing from the other six.
+   - **29 next** because it is the only item with a **downstream external dependency**: 4.4 cannot be
+     submitted without a 128×128 icon, and store review has lead time nobody controls. Its 29a stage
+     (candidate marks → the user picks) is a decision seam; do not build 29b before it is answered.
+   - **30 before 7.1**, not because Tier 8 outranks Tier 7 but because a CSP added *after* a vendor
+     beacon presents as a mystery outage, and added *before* it is one allowlist entry in a diff.
+   - **31 before 32** because reflowing the board is cheaper while the card has fewer things on it,
+     and Spec 30 adds a date badge to that card.
+   - **33 last of the six** because its Supabase-dashboard half is outside the repo and Meta's review
+     is outside everyone's control; Google + GitHub can ship without waiting for Facebook, and Spec 31
+     says so explicitly.
+13. **Re-read this file before starting Tier 8**, per the rule at the top. Two things Tier 7 already
+   changed for it: the operator page now has a Traffic panel (so Spec 27's `robots.ts`/`sitemap.ts`
+   have one more surface that must stay unenumerable, not one fewer), and 7.1 remains pending, which
+   is the ordering constraint on 8.5 above.
