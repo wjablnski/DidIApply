@@ -202,7 +202,6 @@ describe('clampPreviewRows', () => {
     expect(clampPreviewRows('')).toBeNull();
     expect(clampPreviewRows('   ')).toBeNull();
     expect(clampPreviewRows('lots')).toBeNull();
-    expect(clampPreviewRows('0')).toBeNull();
     expect(clampPreviewRows('-5')).toBeNull();
     // Next hands over an array when a param repeats; there is no sensible answer.
     expect(clampPreviewRows(['1', '2'])).toBeNull();
@@ -211,6 +210,11 @@ describe('clampPreviewRows', () => {
   it('reads a usable number', () => {
     expect(clampPreviewRows('400')).toBe(400);
     expect(clampPreviewRows('12.7')).toBe(12);
+  });
+
+  it('treats zero as a request for the empty board, not as unusable', () => {
+    // Spec 26 §3.5: `?rows=0` is the a11y gate's only route to the empty state.
+    expect(clampPreviewRows('0')).toBe(0);
   });
 
   it('caps rather than rejects', () => {
@@ -286,6 +290,13 @@ describe('previewBoard', () => {
     const { descriptions } = previewBoard(null);
     expect(Object.keys(descriptions)).toHaveLength(MOCK_JOBS.length);
     for (const job of MOCK_JOBS) expect(descriptions[job.id]).toBe(job.description);
+  });
+
+  it('renders a genuinely empty board at zero rows', () => {
+    // Spec 26 §3.5: no jobs at all, not six empty columns' worth of nothing.
+    const { jobs, descriptions } = previewBoard(0);
+    expect(jobs).toEqual([]);
+    expect(descriptions).toEqual({});
   });
 
   it('builds a column long enough to virtualize', () => {

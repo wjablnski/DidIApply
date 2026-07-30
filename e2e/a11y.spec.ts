@@ -36,6 +36,10 @@ const SURFACES = [
   { name: 'landing', path: '/', ready: 'heading' },
   { name: 'login', path: '/login', ready: 'form' },
   { name: 'board + analytics (preview)', path: '/preview', ready: 'board' },
+  // The first screen of the product, and the one screen nothing audited before
+  // Phase 28: `/preview` always renders fixtures, so the empty board reaches the
+  // gate only through `?rows=0` (Spec 26 §3.5).
+  { name: 'empty board (preview)', path: '/preview?rows=0', ready: 'board' },
   // Recovery is reached by people who are already locked out and frustrated; it
   // is the worst surface on which to also be inaccessible (Spec 12).
   { name: 'password reset request', path: '/reset-password', ready: 'form' },

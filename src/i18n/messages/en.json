@@ -59,8 +59,9 @@
     }
   },
   "board": {
-    "emptyTitle": "No jobs yet",
-    "emptyDescription": "Save a job with the DidIApply extension and it will show up here.",
+    "emptyTitle": "Track every application in one place",
+    "emptyDescription": "Every job you save lands here, moves through the pipeline as things happen, and keeps its own history and notes.",
+    "emptyExtension": "The DidIApply Chrome extension saves a posting straight from the page you are reading, and flags the ones that look like ghost jobs — so your time goes to the real ones.",
     "moveError": "Couldn't move the job. Please try again.",
     "search": {
       "label": "Search the board",
@@ -351,6 +352,7 @@
     "signedInAs": "Signed in as {email}",
     "notSignedIn": "Not signed in",
     "openDashboard": "Open dashboard",
+    "manageAccount": "Manage account",
     "signIn": "Sign in",
     "saveJob": "Save this job",
     "saving": "Saving…",
@@ -436,7 +438,12 @@
       "data": "Your data",
       "dataHint": "Everything DidIApply holds about you, in a file you can take anywhere.",
       "account": "Account",
-      "accountHint": "Your account itself. Nothing here is reversible."
+      "accountHint": "Your account itself. Signing out is reversible; deleting it is not."
+    },
+    "account": {
+      "signOutTitle": "Sign out",
+      "signOutDescription": "Ends this session in the browser. The extension signs out with it — it uses this same session and stores nothing of its own.",
+      "signOut": "Sign out"
     },
     "target": {
       "title": "Weekly goal",

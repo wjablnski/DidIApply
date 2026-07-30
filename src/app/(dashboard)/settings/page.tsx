@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { signOut } from '@/features/auth/actions';
 import { resolveWeeklyTarget } from '@/features/preferences/schema';
 import { WeeklyTargetPanel } from '@/features/preferences/components/weekly-target-panel';
 import { ExportPanel } from '@/features/account/components/export-panel';
@@ -13,6 +14,13 @@ import { AppHeader } from '@/components/shared/app-header';
 import { LocaleToggle } from '@/components/shared/locale-toggle';
 import { ModeToggle } from '@/components/shared/mode-toggle';
 import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 
 /**
  * Settings (Spec 19 §6 + §6.1, Spec 24 §5.3), in **three tabs**.
@@ -108,6 +116,28 @@ export default async function SettingsPage({
             account: (
               <>
                 <p className="text-sm text-muted-foreground">{t('tabs.accountHint')}</p>
+                {/*
+                  Sign-out lives here because this is where the extension's
+                  "Manage account" link lands (Spec 26 §4.1–§4.2). The extension
+                  cannot sign anybody out — it holds no session and rides this
+                  cookie — so the control has to exist somewhere it actually
+                  works, and the dashboard header's copy of it is not where a
+                  user sent here would look. Reversible, so it sits **above** the
+                  deletion panel and asks nothing before acting.
+                */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle>{t('account.signOutTitle')}</CardTitle>
+                    <CardDescription>{t('account.signOutDescription')}</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <form action={signOut}>
+                      <Button type="submit" variant="outline">
+                        {t('account.signOut')}
+                      </Button>
+                    </form>
+                  </CardContent>
+                </Card>
                 <DeleteAccountPanel email={email} />
               </>
             ),

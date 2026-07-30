@@ -497,11 +497,17 @@ export const MAX_PREVIEW_ROWS = 500;
 /**
  * Read the `?rows=` knob. `null` means "leave the fixtures alone", which is what
  * every other visit to `/preview` gets — including the a11y gate's.
+ *
+ * `0` is a real value, not an unusable one (Spec 26 §3.5): it is how the empty
+ * board reaches the axe gate at all. `/preview` always renders fixtures, so
+ * without `?rows=0` the first screen of the product is in no SSR output the gate
+ * audits. Negative, blank, non-numeric and repeated values still narrow to
+ * `null` — the knob is untrusted input and never throws.
  */
 export function clampPreviewRows(raw: string | string[] | undefined): number | null {
   if (typeof raw !== 'string' || raw.trim() === '') return null;
   const n = Number(raw);
-  if (!Number.isFinite(n) || n < 1) return null;
+  if (!Number.isFinite(n) || n < 0) return null;
   return Math.min(Math.floor(n), MAX_PREVIEW_ROWS);
 }
 

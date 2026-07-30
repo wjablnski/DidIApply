@@ -23,7 +23,10 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./vitest.setup.ts'],
-    include: ['src/**/*.{test,spec}.{ts,tsx}', 'extension/**/*.{test,spec}.ts'],
+    // `.tsx` is matched under `extension/` too (Spec 26 §6): the popup's account
+    // row is a component assertion, and coverage still excludes every `.tsx`, so
+    // this widens what is *tested*, never what is counted.
+    include: ['src/**/*.{test,spec}.{ts,tsx}', 'extension/**/*.{test,spec}.{ts,tsx}'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],

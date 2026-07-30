@@ -24,6 +24,10 @@ import { PreviewShell } from './preview-shell';
  * repeats the fixtures until every column holds `n` cards, which is the only way
  * the virtualized branch gets a route to be tested on (Spec 23 §4.5). Absent, the
  * board is the fixture set exactly as it has always been.
+ *
+ * `?rows=0` is the other end of the same knob and the reason it accepts zero: it
+ * renders a genuinely **empty** board, which is how the first screen of the
+ * product reaches the axe gate at all (Spec 26 §3.5).
  */
 export default async function PreviewPage({
   searchParams,

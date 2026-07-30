@@ -91,7 +91,7 @@ read, which is why Tier 8's specs were written when Tier 8 started and not befor
 | 23 — The Board at Scale | 🔵 Implemented (Phase 25 — complete-but-light paged fetch + virtualized columns; migration `0013_board_indexes.sql`) |
 | 24 — Momentum & Engagement Analytics | 🔵 Implemented (Phase 26 — viewer-timezone day buckets, `momentum.ts` + `outcomes.ts`; migration `0014_weekly_target.sql`) |
 | 25 — Traffic Analytics & Attack Visibility | 🔵 §5 implemented (Phase 27a — Traffic panel over the limiter's own counters; no migration) · 🟡 §4 blocked on the vendor row (§4.5), the user's decision |
-| 26 — Dead Ends | 🟢 Approved — implementation is Phase 28 |
+| 26 — Dead Ends | 🔵 Implemented — Phase 28 ([change log](../changes/2026-07-30-phase-28-dead-ends.md)) |
 | 27 — The Mark: Icons, Sharing & Discovery | 🟢 Approved — implementation is Phase 29 (29a candidates → the user picks → 29b derived set); **blocks 4.4** |
 | 28 — The Frame: Failure States & Response Headers | 🟢 Approved — implementation is Phase 30 |
 | 29 — The Board on a Phone | 🟢 Approved — implementation is Phase 31 |
