@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { ActivityIcon, SlidersHorizontalIcon } from 'lucide-react';
 
@@ -97,6 +97,14 @@ export default async function DashboardPage({
   const jobs = jobsFromRows(rows);
   const events = JobEvent.array().parse(eventRows);
   const weeklyTarget = resolveWeeklyTarget(profile.data?.weekly_application_target);
+
+  // `?job=` is untrusted input naming a row (Spec 28 §3.2). The read above is
+  // already RLS-scoped to this user, so an id belonging to someone else's job
+  // is indistinguishable here from one that doesn't exist at all — both render
+  // not-found, never a "you don't have access" screen, which would otherwise
+  // be an existence oracle for other users' job ids (the same posture as Spec
+  // 20 §6's 404-not-403 and Spec 12's byte-identical reset responses).
+  if (selectedId && !jobs.some((job) => job.id === selectedId)) notFound();
 
   // "Today" is the viewer's day, not the host's (Spec 24 §2): an application at
   // 23:00 in Warsaw has to count today, and a UTC server would put it tomorrow.

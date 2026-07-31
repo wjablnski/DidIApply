@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
+import { headers } from 'next/headers';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
 import './globals.css';
 
+import { CSP_NONCE_HEADER } from '@/lib/csp';
 import { ThemeProvider } from '@/components/shared/theme-provider';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/sonner';
@@ -55,6 +57,10 @@ export default async function RootLayout({
 }>) {
   const locale = await getLocale();
   const messages = await getMessages();
+  // next-themes' pre-paint script is the one inline script Next does not
+  // nonce for us (Spec 28 §4.2) — the value set on `x-nonce` by
+  // `src/lib/supabase/middleware.ts` for this same request.
+  const nonce = (await headers()).get(CSP_NONCE_HEADER) ?? undefined;
 
   return (
     <html
@@ -69,6 +75,7 @@ export default async function RootLayout({
             defaultTheme="system"
             enableSystem
             disableTransitionOnChange
+            nonce={nonce}
           >
             <TooltipProvider>{children}</TooltipProvider>
             <Toaster richColors position="top-right" />
