@@ -38,11 +38,15 @@ export function AppHeader({
           wide ? 'max-w-[100rem]' : 'max-w-6xl',
         )}
       >
-        <Link href="/" className="flex items-center gap-2 text-sm font-semibold">
+        <Link href="/" className="flex shrink-0 items-center gap-2 text-sm font-semibold">
           <Logomark />
           DidIApply
         </Link>
-        <div className="flex items-center gap-2">{children}</div>
+        {/* Wraps rather than overflows: the dashboard header alone carries five
+            controls (locale, theme, operator link, settings, sign out), which does
+            not fit beside the wordmark at 390px (Spec 29 §3.4) — `justify-end` keeps
+            a wrapped second row aligned under the controls rather than the wordmark. */}
+        <div className="flex flex-wrap items-center justify-end gap-2">{children}</div>
       </div>
     </header>
   );

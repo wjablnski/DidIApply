@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 
 import messages from '@/i18n/messages/en.json';
@@ -7,6 +8,23 @@ import type { Job } from '@/types/job';
 import { createBoardStore } from '@/features/jobs/store/board-store';
 import { Board } from './board';
 import { BoardContextProvider, type BoardContextValue } from './board-context';
+
+/**
+ * Forces `useIsDesktop` narrow, mirroring `breakpoint.test.ts`'s own stub —
+ * `vitest.setup.ts` defaults `matchMedia` to desktop so every other test in
+ * this file keeps exercising the layout it always has.
+ */
+function stubNarrowViewport(): void {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn().mockReturnValue({
+      matches: false,
+      media: '',
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }),
+  );
+}
 
 function renderBoard(jobs: Job[]) {
   const store = createBoardStore(jobs);
@@ -88,5 +106,77 @@ describe('Board', () => {
 
     renderBoard([JOB]);
     expect(screen.getByRole('searchbox', { name: 'Search the board' })).toBeInTheDocument();
+  });
+
+  /**
+   * A card's title is rendered exactly once regardless of layout — the guard
+   * against the defect class Spec 29 §3.3 exists to prevent: two layouts
+   * mounted at once would double-register the same draggable id with dnd-kit
+   * and silently lose one registration. `board.tsx`'s narrow/desktop branches
+   * are exclusive `if`/return statements, so this pins the observable
+   * consequence of that structure rather than dnd-kit's internals.
+   */
+  it('renders a card exactly once on the desktop layout', () => {
+    renderBoard([JOB]);
+    expect(screen.getAllByText(JOB.title)).toHaveLength(1);
+  });
+});
+
+/**
+ * Below `sm`, the board is one lane at a time (Spec 29 §2): a lane selector
+ * plus a single non-draggable column, reusing `groupJobsByStatus` /
+ * `countByStatus` — the same data the desktop columns are built from.
+ */
+describe('Board — mobile layout (Spec 29)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const JOB_APPLIED: Job = {
+    ...JOB,
+    id: '33333333-3333-4333-8333-333333333333',
+    title: 'Backend Engineer',
+    status: 'applied',
+  };
+
+  it('shows only the selected lane and lists every status with its count', () => {
+    stubNarrowViewport();
+    renderBoard([JOB, JOB_APPLIED]);
+
+    const group = screen.getByRole('group', { name: 'Choose a pipeline stage' });
+    const laneButtons = within(group).getAllByRole('button');
+    expect(laneButtons).toHaveLength(6);
+    expect(within(group).getByRole('button', { name: /Saved/ })).toHaveTextContent('1');
+    expect(within(group).getByRole('button', { name: /Applied/ })).toHaveTextContent('1');
+    expect(within(group).getByRole('button', { name: /Interviewing/ })).toHaveTextContent('0');
+
+    // "saved" is selected by default: only that lane's card renders.
+    expect(screen.getByText(JOB.title)).toBeInTheDocument();
+    expect(screen.queryByText(JOB_APPLIED.title)).toBeNull();
+  });
+
+  it('switches which lane renders on selector click', async () => {
+    const user = userEvent.setup();
+    stubNarrowViewport();
+    renderBoard([JOB, JOB_APPLIED]);
+
+    await user.click(screen.getByRole('button', { name: /Applied/ }));
+
+    expect(screen.getByText(JOB_APPLIED.title)).toBeInTheDocument();
+    // The outgoing card exits via `AnimatePresence` (Spec 04 §3.5), so it can
+    // still be in the DOM for a beat after the click.
+    await waitFor(() => expect(screen.queryByText(JOB.title)).toBeNull());
+  });
+
+  it('renders no drag handle — the mobile lane has nowhere to drag a card to (Spec 29 §2.1)', () => {
+    stubNarrowViewport();
+    renderBoard([JOB]);
+    expect(screen.queryByRole('button', { name: 'Drag to move' })).toBeNull();
+  });
+
+  it('renders a card exactly once — the desktop columns are unmounted, not hidden', () => {
+    stubNarrowViewport();
+    renderBoard([JOB]);
+    expect(screen.getAllByText(JOB.title)).toHaveLength(1);
   });
 });

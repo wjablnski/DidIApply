@@ -89,6 +89,9 @@
       "openOriginal": "Otwórz oryginalne ogłoszenie",
       "delete": "Usuń",
       "dragHandle": "Przeciągnij, aby przenieść"
+    },
+    "lane": {
+      "selectorLabel": "Wybierz etap procesu"
     }
   },
   "job": {

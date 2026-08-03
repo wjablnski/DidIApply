@@ -37,6 +37,7 @@ import { useBoard } from './board-context';
 export function JobCard({
   job,
   overlay = false,
+  dragHandle = true,
   nodeRef,
   bodyProps,
   handleRef,
@@ -45,6 +46,13 @@ export function JobCard({
   job: BoardJob;
   /** This is the floating copy under the pointer. */
   overlay?: boolean;
+  /**
+   * The mobile lane (Spec 29 §2.1) has nowhere to drag a card *to* — the move
+   * path there is the ⋮ menu below, same as every other layout — so the grip
+   * is omitted entirely rather than rendered inert, which is also what lets a
+   * test assert "no drag handle" instead of "a disabled one".
+   */
+  dragHandle?: boolean;
   /** The draggable node itself (the whole card). */
   nodeRef?: (node: HTMLElement | null) => void;
   /** Pointer listeners — on the card body, so it can be grabbed anywhere. */
@@ -122,16 +130,18 @@ export function JobCard({
             keyboard dragging *and* a clean tree; the body still carries the
             pointer listeners, so the card can be grabbed anywhere.
           */}
-          <Button
-            ref={handleRef}
-            variant="ghost"
-            size="icon-sm"
-            aria-label={tCard('dragHandle')}
-            className="cursor-grab text-muted-foreground active:cursor-grabbing"
-            {...(handleProps ?? {})}
-          >
-            <GripVerticalIcon />
-          </Button>
+          {dragHandle ? (
+            <Button
+              ref={handleRef}
+              variant="ghost"
+              size="icon-sm"
+              aria-label={tCard('dragHandle')}
+              className="cursor-grab text-muted-foreground active:cursor-grabbing"
+              {...(handleProps ?? {})}
+            >
+              <GripVerticalIcon />
+            </Button>
+          ) : null}
           <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -231,4 +241,15 @@ export function DraggableJobCard({ job }: { job: BoardJob }) {
       handleProps={{ ...attributes, ...listeners }}
     />
   );
+}
+
+/**
+ * The mobile lane's card (Spec 29 §2.1): no `useDraggable`, so it never
+ * registers a draggable id with dnd-kit — the desktop columns are unmounted
+ * in this layout, but a card that *did* register here would revive the exact
+ * "two registrations under one id" defect the split between `JobCard` and
+ * `DraggableJobCard` exists to prevent. The move path is the ⋮ menu only.
+ */
+export function StaticJobCard({ job }: { job: BoardJob }) {
+  return <JobCard job={job} dragHandle={false} />;
 }
