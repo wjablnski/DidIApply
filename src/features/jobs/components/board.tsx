@@ -21,6 +21,7 @@ import { useTranslations } from 'next-intl';
 
 import { JOB_STATUSES, type JobStatus } from '@/types/job';
 import { countByStatus, groupJobsByStatus } from '@/features/jobs/lib/board';
+import { useIsDesktop } from '@/features/jobs/lib/breakpoint';
 import { nextColumnLeft } from '@/features/jobs/lib/keyboard-drag';
 import { filterJobs } from '@/features/jobs/lib/search';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,7 @@ import { DURATION, EASE_OUT } from '@/lib/motion';
 import { AddJobDialog } from './add-job-dialog';
 import { BoardColumn } from './board-column';
 import { JobCard } from './job-card';
+import { LaneSelector } from './lane-selector';
 import { useBoard, useJobs } from './board-context';
 
 /**
@@ -100,9 +102,13 @@ export function Board() {
   const jobs = useJobs();
   const { move } = useBoard();
   const tBoard = useTranslations('board');
+  const isDesktop = useIsDesktop();
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  // Local, not URL, state (Spec 29 §3.1) — which lane you last looked at on
+  // your phone isn't a shareable view the way the board/analytics tab is.
+  const [selectedLane, setSelectedLane] = useState<JobStatus>('saved');
 
   const sensors = useSensors(
     // A small distance threshold keeps a plain click on the card — which opens
@@ -211,6 +217,57 @@ export function Board() {
     );
   }
 
+  const noResultsPanel = (
+    <motion.div
+      data-motion="no-results"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: DURATION.enter, ease: EASE_OUT }}
+      className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-16 text-center"
+    >
+      <span className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <SearchXIcon aria-hidden className="size-5" />
+      </span>
+      <div>
+        <p className="font-medium">{tBoard('search.noResultsTitle', { query: query.trim() })}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{tBoard('search.noResultsBody')}</p>
+      </div>
+      <Button variant="outline" onClick={() => setQuery('')}>
+        {tBoard('search.clear')}
+      </Button>
+    </motion.div>
+  );
+
+  // Below `sm` the board is one lane at a time (Spec 29 §2): the six-column
+  // row becomes a lane selector plus a single full-width column, reusing
+  // `BoardColumn` with its header suppressed (the selector already names the
+  // lane) and its cards non-draggable (§2.1 — nowhere on screen to drag to).
+  // No `DndContext` wraps this branch at all, so it can never double-register
+  // a draggable id alongside the desktop layout — only one layout ever mounts.
+  if (!isDesktop) {
+    const laneJobs = columns.find((column) => column.status === selectedLane)?.jobs ?? [];
+    return (
+      <div className="mt-2 flex flex-col gap-3">
+        {actionRow}
+        {noResults ? (
+          noResultsPanel
+        ) : (
+          <>
+            <LaneSelector selected={selectedLane} onSelect={setSelectedLane} counts={counts} />
+            <BoardColumn
+              status={selectedLane}
+              count={counts[selectedLane]}
+              jobs={laneJobs}
+              dragActive={false}
+              showHeader={false}
+              draggable={false}
+            />
+          </>
+        )}
+      </div>
+    );
+  }
+
   return (
     <DndContext
       // A stable id, or dnd-kit derives its ARIA ids (`DndDescribedBy-N`) from a
@@ -230,26 +287,7 @@ export function Board() {
         {actionRow}
 
         {noResults ? (
-          <motion.div
-            data-motion="no-results"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: DURATION.enter, ease: EASE_OUT }}
-            className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-16 text-center"
-          >
-            <span className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <SearchXIcon aria-hidden className="size-5" />
-            </span>
-            <div>
-              <p className="font-medium">
-                {tBoard('search.noResultsTitle', { query: query.trim() })}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">{tBoard('search.noResultsBody')}</p>
-            </div>
-            <Button variant="outline" onClick={() => setQuery('')}>
-              {tBoard('search.clear')}
-            </Button>
-          </motion.div>
+          noResultsPanel
         ) : (
           <div className="flex gap-3 overflow-x-auto pb-4">
             {columns.map((column) => (

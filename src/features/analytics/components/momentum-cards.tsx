@@ -145,7 +145,7 @@ export function MomentumCards() {
           <CardContent className="flex flex-col gap-3">
             <TrendChart series={series} />
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex gap-4">
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
                 <LegendDot className="bg-chart-1" label={tm('applicationsLegend')} />
                 <LegendDot className="bg-chart-2" label={tm('responsesLegend')} />
                 {/*

@@ -37,5 +37,27 @@ class NoopResizeObserver implements ResizeObserver {
   disconnect(): void {}
 }
 
+/**
+ * jsdom implements no `matchMedia` at all, and `useIsDesktop` (Spec 29 §3.3)
+ * reads it via `useSyncExternalStore` on every render of `<Board />` — not
+ * just the breakpoint module's own tests. Defaulting to "matches" keeps every
+ * existing test on the desktop layout it has always exercised; a narrow-layout
+ * test installs its own stub with `vi.stubGlobal('matchMedia', ...)`, which
+ * `vi.unstubAllGlobals()` then reverts back to this one.
+ */
+class StubMediaQueryList
+  implements Pick<MediaQueryList, 'matches' | 'media' | 'addEventListener' | 'removeEventListener'>
+{
+  matches = true;
+  constructor(readonly media: string) {}
+  addEventListener(): void {}
+  removeEventListener(): void {}
+}
+
+function stubMatchMedia(media: string): MediaQueryList {
+  return new StubMediaQueryList(media) as unknown as MediaQueryList;
+}
+
 globalThis.IntersectionObserver ??= ImmediateIntersectionObserver;
 globalThis.ResizeObserver ??= NoopResizeObserver;
+globalThis.matchMedia ??= stubMatchMedia;

@@ -89,6 +89,9 @@
       "openOriginal": "Open original posting",
       "delete": "Delete",
       "dragHandle": "Drag to move"
+    },
+    "lane": {
+      "selectorLabel": "Choose a pipeline stage"
     }
   },
   "job": {

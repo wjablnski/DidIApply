@@ -10,7 +10,7 @@ import { cardWindow, shouldVirtualize } from '@/features/jobs/lib/window';
 import { Badge } from '@/components/ui/badge';
 import { DURATION, EASE_OUT } from '@/lib/motion';
 import { cn } from '@/lib/utils';
-import { DraggableJobCard } from './job-card';
+import { DraggableJobCard, StaticJobCard } from './job-card';
 
 /**
  * The column's CSS, as numbers the window arithmetic can use (Spec 23 §4.4).
@@ -27,8 +27,12 @@ const CARD_GAP = 8;
 const ROW_STRIDE = 88 + CARD_GAP;
 const ESTIMATED_VIEWPORT = 640;
 
-/** Pipeline stage hues (Spec 07): a colour marker so status reads at a glance. */
-const STATUS_DOT: Record<JobStatus, string> = {
+/**
+ * Pipeline stage hues (Spec 07): a colour marker so status reads at a glance.
+ * Exported so the mobile lane selector (Spec 29 §3.1) draws the same dot next
+ * to the same status rather than a second hand-picked copy that could drift.
+ */
+export const STATUS_DOT: Record<JobStatus, string> = {
   saved: 'bg-pipeline-saved',
   applied: 'bg-pipeline-applied',
   interviewing: 'bg-pipeline-interviewing',
@@ -59,12 +63,26 @@ export function BoardColumn({
   count,
   jobs,
   dragActive,
+  showHeader = true,
+  draggable = true,
 }: {
   status: JobStatus;
   count: number;
   /** Already excludes the card currently in the air (see `board.tsx`). */
   jobs: BoardJob[];
   dragActive: boolean;
+  /**
+   * The mobile lane (Spec 29 §3.2) is named by the lane selector above it, so
+   * the column's own status dot + name + count badge would say the same thing
+   * twice — suppressed there, shown everywhere else.
+   */
+  showHeader?: boolean;
+  /**
+   * The mobile lane has nowhere to drag a card to (Spec 29 §2.1), so its cards
+   * skip `useDraggable` entirely rather than being disabled draggables — the
+   * column stays droppable (harmless; nothing there ever lifts a card).
+   */
+  draggable?: boolean;
 }) {
   const tStatus = useTranslations('board.status');
   const { setNodeRef, isOver } = useDroppable({ id: status });
@@ -152,15 +170,17 @@ export function BoardColumn({
       className="flex min-w-44 flex-1 flex-col overflow-hidden rounded-lg border bg-muted/40"
       aria-label={tStatus(status)}
     >
-      <div className="flex items-center justify-between gap-2 border-b px-2.5 py-2">
-        <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
-          <span className={cn('size-2 shrink-0 rounded-sm', STATUS_DOT[status])} aria-hidden />
-          <span className="truncate">{tStatus(status)}</span>
-        </span>
-        <Badge variant="secondary" className="shrink-0 font-mono tabular-nums">
-          {count}
-        </Badge>
-      </div>
+      {showHeader ? (
+        <div className="flex items-center justify-between gap-2 border-b px-2.5 py-2">
+          <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+            <span className={cn('size-2 shrink-0 rounded-sm', STATUS_DOT[status])} aria-hidden />
+            <span className="truncate">{tStatus(status)}</span>
+          </span>
+          <Badge variant="secondary" className="shrink-0 font-mono tabular-nums">
+            {count}
+          </Badge>
+        </div>
+      ) : null}
       <div
         ref={setScroller}
         className={cn(
@@ -189,7 +209,7 @@ export function BoardColumn({
             */}
             {visible.map((job) => (
               <div key={job.id} data-board-row>
-                <DraggableJobCard job={job} />
+                {draggable ? <DraggableJobCard job={job} /> : <StaticJobCard job={job} />}
               </div>
             ))}
             {slot}
@@ -214,7 +234,7 @@ export function BoardColumn({
                   exit={{ opacity: 0, scale: 0.96 }}
                   transition={{ duration: DURATION.feedback, ease: EASE_OUT }}
                 >
-                  <DraggableJobCard job={job} />
+                  {draggable ? <DraggableJobCard job={job} /> : <StaticJobCard job={job} />}
                 </motion.div>
               ))}
             </AnimatePresence>
