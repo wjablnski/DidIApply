@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { atRiskPursuedCount, pipelineFunnel } from '@/features/analytics/stats';
 import { applicationRecords } from '@/features/analytics/time-stats';
 import { countAppliedOn, streak, todayKey, weeklyProgress } from '@/features/analytics/momentum';
+import { isArchived } from '@/features/jobs/lib/board';
 import { countSilent } from '@/features/jobs/lib/silence';
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
@@ -108,8 +109,13 @@ export function BoardSummary() {
   const funnel = pipelineFunnel(jobs);
   const atRisk = atRiskPursuedCount(jobs);
   // Surfaced here as well as on the cards so the signal survives a scrolled,
-  // filtered or collapsed board (Spec 10 §8.3).
-  const silent = countSilent(jobs, now);
+  // filtered or collapsed board (Spec 10 §8.3). Excludes archived jobs — a
+  // prompt, not a count (Spec 30 §4.2); `countSilent`'s `Timed` type has no
+  // `archived_at`, so the filter is applied here rather than inside it.
+  const silent = countSilent(
+    jobs.filter((job) => !isArchived(job)),
+    now,
+  );
 
   // Momentum reads the event log, not the job rows: an application is the move
   // into `applied`, never the day a posting was captured (Spec 24 §3.0).

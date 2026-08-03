@@ -97,6 +97,8 @@ export const JOBS_CSV_COLUMNS = [
   'alternate_urls',
   'duplicate_of',
   'duplicate_status',
+  'next_action_at',
+  'archived_at',
   'description',
 ] as const;
 

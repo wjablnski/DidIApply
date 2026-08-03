@@ -63,6 +63,10 @@
     "emptyDescription": "Każda zapisana oferta trafia tutaj, przechodzi przez kolejne etapy i zachowuje własną historię oraz notatki.",
     "emptyExtension": "Rozszerzenie DidIApply do Chrome zapisuje ofertę wprost ze strony, którą właśnie czytasz, i oznacza te, które wyglądają na ghost joby — dzięki temu czas idzie tylko na prawdziwe.",
     "moveError": "Nie udało się przenieść oferty. Spróbuj ponownie.",
+    "archived": "Oferta zarchiwizowana.",
+    "archiveError": "Nie udało się zarchiwizować oferty. Spróbuj ponownie.",
+    "restored": "Oferta przywrócona.",
+    "restoreError": "Nie udało się przywrócić oferty. Spróbuj ponownie.",
     "search": {
       "label": "Szukaj w tablicy",
       "placeholder": "Szukaj po stanowisku lub firmie…",
@@ -87,11 +91,17 @@
       "openDetails": "Otwórz szczegóły",
       "moveTo": "Przenieś do",
       "openOriginal": "Otwórz oryginalne ogłoszenie",
+      "archive": "Archiwizuj",
+      "restore": "Przywróć",
       "delete": "Usuń",
       "dragHandle": "Przeciągnij, aby przenieść"
     },
     "lane": {
       "selectorLabel": "Wybierz etap procesu"
+    },
+    "archivedToggle": {
+      "show": "Pokaż {count} zarchiwizowanych",
+      "hide": "Ukryj zarchiwizowane"
     }
   },
   "job": {
@@ -136,11 +146,24 @@
       "upTo": "Do {value}",
       "notDisclosed": "Brak informacji o wynagrodzeniu"
     },
+    "nextAction": {
+      "kind": {
+        "deadline": "Termin",
+        "follow_up": "Przypomnienie",
+        "interview": "Rozmowa",
+        "decision": "Decyzja"
+      },
+      "today": "Dziś",
+      "tomorrow": "Jutro",
+      "inDays": "Za {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+      "overdueDays": "{days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} po terminie"
+    },
     "ghostScoreAria": "Wynik ghost {score} na 100, {band}",
     "detail": {
       "title": "Szczegóły oferty",
       "openOriginal": "Otwórz oryginalne ogłoszenie",
       "statusLabel": "Status",
+      "clearDate": "Wyczyść",
       "titleLabel": "Tytuł",
       "companyLabel": "Firma",
       "salaryLabel": "Wynagrodzenie",

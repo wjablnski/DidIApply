@@ -108,6 +108,27 @@ describe('MOCK_JOBS covers every enum the board renders', () => {
       MOCK_JOBS.some((job) => job.duplicate_status === 'merged' && job.alternate_urls.length > 0),
     ).toBe(true);
   });
+
+  // Spec 30 §3: a scheduled `next_action_at` is a distinct rendering path from
+  // the silence timer, in both directions — a countdown and an overdue weight.
+  it('carries an upcoming next action', () => {
+    const now = Date.now();
+    expect(
+      MOCK_JOBS.some((job) => job.next_action_at != null && Date.parse(job.next_action_at) > now),
+    ).toBe(true);
+  });
+
+  it('carries an overdue next action', () => {
+    const now = Date.now();
+    expect(
+      MOCK_JOBS.some((job) => job.next_action_at != null && Date.parse(job.next_action_at) < now),
+    ).toBe(true);
+  });
+
+  // Spec 30 §4: without one, the archived count + reveal UI has nothing to show.
+  it('carries an archived job', () => {
+    expect(MOCK_JOBS.some((job) => job.archived_at != null)).toBe(true);
+  });
 });
 
 describe('MOCK_JOBS covers the salary shapes', () => {
@@ -261,6 +282,17 @@ describe('inflateJobs', () => {
       expect(copy.duplicate_of).toBeNull();
       expect(copy.duplicate_status).toBeNull();
       expect(copy.alternate_urls).toEqual([]);
+    }
+  });
+
+  it('never lets a copy carry a scheduled date or archive state', () => {
+    // A copy is filler for scale, not a second archived/scheduled job — otherwise
+    // a large board fabricates a flood of archived or dated cards (Spec 30).
+    const copies = inflated.filter((job) => !MOCK_JOBS.includes(job));
+    expect(copies.length).toBeGreaterThan(0);
+    for (const copy of copies) {
+      expect(copy.next_action_at).toBeNull();
+      expect(copy.archived_at).toBeNull();
     }
   });
 

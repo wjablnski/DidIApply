@@ -4,7 +4,7 @@
  */
 
 import { GHOST_BANDS, type BoardJob, type GhostBand, type JobStatus, ghostBand } from '@/types/job';
-import { countByStatus } from '@/features/jobs/lib/board';
+import { countByStatus, isArchived } from '@/features/jobs/lib/board';
 
 /** Jobs per status, in board order (pipeline funnel). */
 export function pipelineFunnel(jobs: BoardJob[]): Record<JobStatus, number> {
@@ -49,10 +49,17 @@ export function topGhostReasons(jobs: BoardJob[], limit = 5): ReasonTally[] {
 /** Statuses where the user has actively invested effort (worth flagging ghost risk). */
 export const ACTIVE_PURSUIT_STATUSES = ['applied', 'interviewing'] as const satisfies readonly JobStatus[];
 
-/** High-risk postings the user has actually applied to / is interviewing for — the ones worth worrying about. */
+/**
+ * High-risk postings the user has actually applied to / is interviewing for — the
+ * ones worth worrying about. Excludes archived jobs (Spec 30 §4.2): this is a
+ * *prompt* — it exists to flag risk on jobs still being pursued — not a count,
+ * and a job the user has deliberately put away is not one they want flagged.
+ */
 export function atRiskPursuedCount(jobs: BoardJob[]): number {
   const active = new Set<JobStatus>(ACTIVE_PURSUIT_STATUSES);
-  return jobs.filter((j) => active.has(j.status) && ghostBand(j.ghost_score) === 'high_risk').length;
+  return jobs.filter(
+    (j) => !isArchived(j) && active.has(j.status) && ghostBand(j.ghost_score) === 'high_risk',
+  ).length;
 }
 
 /** Number of jobs carrying a given ghost-reason code (e.g. the deterministic `expired_posting`). */

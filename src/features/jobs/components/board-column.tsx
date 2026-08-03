@@ -65,6 +65,10 @@ export function BoardColumn({
   dragActive,
   showHeader = true,
   draggable = true,
+  archivedCount = 0,
+  archivedJobs = [],
+  revealed = false,
+  onToggleReveal,
 }: {
   status: JobStatus;
   count: number;
@@ -83,8 +87,21 @@ export function BoardColumn({
    * column stays droppable (harmless; nothing there ever lifts a card).
    */
   draggable?: boolean;
+  /**
+   * Archiving hides jobs from the column by default (Spec 30 §4.3) — the count
+   * stays visible so it never reads as data loss, and a one-click toggle brings
+   * them back. Desktop-only: the mobile lane suppresses `showHeader`, and there
+   * is nowhere else in that layout to put the control without duplicating the
+   * lane selector's own count badge.
+   */
+  archivedCount?: number;
+  /** Rendered only when `revealed` — never counted toward virtualization. */
+  archivedJobs?: BoardJob[];
+  revealed?: boolean;
+  onToggleReveal?: () => void;
 }) {
   const tStatus = useTranslations('board.status');
+  const tArchived = useTranslations('board.archivedToggle');
   const { setNodeRef, isOver } = useDroppable({ id: status });
   const showSlot = dragActive && isOver;
 
@@ -176,9 +193,20 @@ export function BoardColumn({
             <span className={cn('size-2 shrink-0 rounded-sm', STATUS_DOT[status])} aria-hidden />
             <span className="truncate">{tStatus(status)}</span>
           </span>
-          <Badge variant="secondary" className="shrink-0 font-mono tabular-nums">
-            {count}
-          </Badge>
+          <span className="flex shrink-0 items-center gap-2">
+            {archivedCount > 0 && onToggleReveal ? (
+              <button
+                type="button"
+                onClick={onToggleReveal}
+                className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+              >
+                {revealed ? tArchived('hide') : tArchived('show', { count: archivedCount })}
+              </button>
+            ) : null}
+            <Badge variant="secondary" className="font-mono tabular-nums">
+              {count}
+            </Badge>
+          </span>
         </div>
       ) : null}
       <div
@@ -241,6 +269,17 @@ export function BoardColumn({
             {slot}
           </>
         )}
+        {revealed && archivedJobs.length > 0 ? (
+          // Archived cards never enter `jobs`/the window above — an archive-heavy
+          // column would otherwise inflate the virtualization arithmetic for cards
+          // that are hidden by default. Always static: an archived card is not a
+          // drop target for the pipeline it just left (Spec 30 §4.3).
+          <div className="mt-2 flex flex-col gap-2 border-t pt-2">
+            {archivedJobs.map((job) => (
+              <StaticJobCard key={job.id} job={job} />
+            ))}
+          </div>
+        ) : null}
       </div>
     </section>
   );
