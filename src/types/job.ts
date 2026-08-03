@@ -169,6 +169,27 @@ export const JobFields = z.object({
   duplicate_status: DuplicateStatus.nullable().default(null),
   /** Other URLs this one posting was seen at; grows when a duplicate is merged in. */
   alternate_urls: z.array(z.string()).default([]),
+  /**
+   * The user's own next step for this job — an interview, a follow-up, a
+   * deadline — never an event that happened (migration 0016, Spec 30 §3).
+   *
+   * Deliberately one column, not three typed ones: the lane (`status`) already
+   * implies what kind of date this is, so a second axis would let a card carry
+   * two contradictory dates and would need a rule for which one to show — the
+   * same rule "derive the label from `status`" already gives for free. A day,
+   * not a datetime: the product can act on a day honestly, and a timezone
+   * applied to a wall-clock time the user typed is a second class of bug.
+   * User-writable via `JobUpdate`/`ManualJobUpdate`.
+   */
+  next_action_at: z.string().nullable().default(null),
+  /**
+   * When the user archived this job (migration 0016, Spec 30 §4). `null` means
+   * visible on the board; set means hidden from every column but still counted
+   * in every metric — archiving is a **view**, never a deletion, and never
+   * appears in `JobUpdate`/`ManualJobUpdate`: only the `archiveJob`/`restoreJob`
+   * Server Actions may write it, so a client edit can never smuggle it in.
+   */
+  archived_at: z.string().nullable().default(null),
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -214,6 +235,10 @@ export const JobUpdate = z
   .object({
     status: JobStatus,
     description: z.string().nullable(),
+    // The user's own next-step date is theirs to set regardless of source —
+    // it is not extracted from the posting, so the "protect published data"
+    // reasoning above does not apply to it (Spec 30 §3.4).
+    next_action_at: z.string().nullable(),
   })
   .partial()
   .strict();
@@ -257,6 +282,7 @@ const authoredFields = {
   contract_type: ContractType.nullable().default(null),
   seniority: Seniority.nullable().default(null),
   description: z.string().nullable().default(null),
+  next_action_at: z.string().nullable().default(null),
 };
 
 /**

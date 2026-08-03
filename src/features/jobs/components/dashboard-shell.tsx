@@ -12,9 +12,11 @@ import { isOfferWin } from '@/features/jobs/lib/board';
 import { appendPosition, isLastInColumn } from '@/features/jobs/lib/ordering';
 import { boardTabUrl, DEFAULT_BOARD_TAB, type BoardTab } from '@/features/jobs/lib/board-tabs';
 import {
+  archiveJob,
   createJob,
   deleteJob,
   getJobDescription,
+  restoreJob,
   updateJob,
   updateJobStatus,
 } from '@/features/jobs/actions';
@@ -211,6 +213,55 @@ export function DashboardShell({
     [store, tDetail, preview],
   );
 
+  /**
+   * Archive/restore toggle `archived_at` only — never `status` — so the
+   * `touch_status_changed_at` trigger cannot fire and reset Spec 10's silence
+   * clock on a job the user is simply putting away or bringing back.
+   */
+  const archive = useCallback<BoardContextValue['archive']>(
+    (id) => {
+      const job = store.getState().jobs.find((j) => j.id === id);
+      if (!job) return;
+      const previous = job.archived_at;
+      store.getState().applyUpdate(id, { archived_at: new Date().toISOString() });
+      if (preview) {
+        toast.success(tBoard('archived'));
+        return;
+      }
+      void archiveJob(id).then((res) => {
+        if (res.error) {
+          store.getState().applyUpdate(id, { archived_at: previous });
+          toast.error(tBoard('archiveError'));
+        } else {
+          toast.success(tBoard('archived'));
+        }
+      });
+    },
+    [store, tBoard, preview],
+  );
+
+  const restore = useCallback<BoardContextValue['restore']>(
+    (id) => {
+      const job = store.getState().jobs.find((j) => j.id === id);
+      if (!job) return;
+      const previous = job.archived_at;
+      store.getState().applyUpdate(id, { archived_at: null });
+      if (preview) {
+        toast.success(tBoard('restored'));
+        return;
+      }
+      void restoreJob(id).then((res) => {
+        if (res.error) {
+          store.getState().applyUpdate(id, { archived_at: previous });
+          toast.error(tBoard('restoreError'));
+        } else {
+          toast.success(tBoard('restored'));
+        }
+      });
+    },
+    [store, tBoard, preview],
+  );
+
   const save = useCallback<BoardContextValue['save']>(
     async (id, patch) => {
       const job = store.getState().jobs.find((j) => j.id === id);
@@ -304,6 +355,8 @@ export function DashboardShell({
     closeDetail: () => setSelectedId(null),
     move,
     remove,
+    archive,
+    restore,
     save,
     create,
     loadDescription,

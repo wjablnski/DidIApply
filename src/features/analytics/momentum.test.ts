@@ -34,6 +34,8 @@ function makeJob(): Job {
     duplicate_of: null,
     duplicate_status: null,
     alternate_urls: [],
+    next_action_at: null,
+    archived_at: null,
     created_at: '2026-06-01T00:00:00.000Z',
     updated_at: '2026-06-01T00:00:00.000Z',
   };

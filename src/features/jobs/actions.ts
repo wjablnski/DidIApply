@@ -215,6 +215,51 @@ export async function createJob(
   };
 }
 
+/**
+ * Archive a job — hide it from the board without deleting it (Spec 30 §4).
+ *
+ * The update payload is `{ archived_at }` **only**: it must never include
+ * `status`, or the `touch_status_changed_at` trigger fires and resets Spec 10's
+ * silence clock on a job the user is simply putting away. Archiving is a view
+ * over the store, never a delete — every metric still counts this row.
+ */
+export async function archiveJob(id: string): Promise<ActionResult> {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: 'Not authenticated.' };
+
+  const { error } = await supabase
+    .from('jobs')
+    .update({ archived_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('user_id', user.id);
+  if (error) return { error: error.message };
+
+  revalidatePath('/dashboard');
+  return {};
+}
+
+/** Restore an archived job to the board (Spec 30 §4.3). */
+export async function restoreJob(id: string): Promise<ActionResult> {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: 'Not authenticated.' };
+
+  const { error } = await supabase
+    .from('jobs')
+    .update({ archived_at: null })
+    .eq('id', id)
+    .eq('user_id', user.id);
+  if (error) return { error: error.message };
+
+  revalidatePath('/dashboard');
+  return {};
+}
+
 /** Delete a job. */
 export async function deleteJob(id: string): Promise<ActionResult> {
   const supabase = await createSupabaseServerClient();

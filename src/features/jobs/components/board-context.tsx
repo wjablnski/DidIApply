@@ -60,6 +60,10 @@ export interface BoardContextValue {
   /** Move a job to a column; it lands at the column's end (Spec 04 §3.4). */
   move: (id: string, status: JobStatus) => void;
   remove: (id: string) => void;
+  /** Hide a job from the board without deleting it; every metric still counts it (Spec 30 §4). */
+  archive: (id: string) => void;
+  /** Bring an archived job back onto the board (Spec 30 §4.3). */
+  restore: (id: string) => void;
   save: (id: string, patch: JobUpdate) => Promise<boolean>;
   /** Add a job the user typed in (Spec 11). */
   create: (input: JobCreate) => Promise<CreateOutcome>;

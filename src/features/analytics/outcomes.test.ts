@@ -36,6 +36,8 @@ function makeJob(id: string): Job {
     duplicate_of: null,
     duplicate_status: null,
     alternate_urls: [],
+    next_action_at: null,
+    archived_at: null,
     created_at: iso(30),
     updated_at: iso(30),
   };

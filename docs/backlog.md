@@ -300,15 +300,19 @@ Seven specs, [26](specs/26-dead-ends.md)–[32](specs/32-ingress-under-test.md).
   content: on a 375 px viewport that is **two lanes visible out of six**, inside a horizontal scroller,
   with touch drag competing against that same scroll. A job seeker checks their applications on a
   phone. → [Spec 29](specs/29-board-on-a-phone.md), Phase 31.
-- **8.7 — Nothing on a card can be scheduled.** `src/types/job.ts` has no date the *user* sets: every
-  timestamp in the schema records something that already happened (`created_at`, `status_changed_at`,
-  the event log). So *"interview Thursday 14:00"* and *"chase this on Monday"* live in the user's head
-  or in someone else's calendar, while the app that knows about the application does not. → [Spec
+- **8.7 — Nothing on a card can be scheduled.** ✅ **Shipped as Phase 32**
+  ([change log](changes/2026-08-03-phase-32-dates-and-archive.md)) — one nullable `next_action_at`,
+  whose kind is derived from `status` (the lane already implies whether it's a deadline, a follow-up, an
+  interview or a decision), rendered on the card and in the dialog with a relative label in the viewer's
+  timezone. Overdue earns weight, never a colour — that trio is ghost risk alone. → [Spec
   30](specs/30-dates-and-archive.md), Phase 32.
-- **8.8 — There is no archive, so the board only grows.** A rejection from March sits next to a live
-  interview forever; the only ways to remove a card are deletion (irreversible, and it takes the
-  Phase 17 timeline with it) and a Phase 21 merge. Six months in, `rejected` is the tallest column on
-  the board and the least interesting. → [Spec 30](specs/30-dates-and-archive.md), Phase 32.
+- **8.8 — There is no archive, so the board only grows.** ✅ **Shipped as Phase 32**
+  ([change log](changes/2026-08-03-phase-32-dates-and-archive.md)) — archiving is a view, not a delete:
+  `archived_at` is settable only through the new `archiveJob`/`restoreJob` Server Actions (absent from
+  every client-writable schema), the board hides archived cards behind a per-column one-click reveal,
+  and every metric — response rate, funnel, "Total jobs" — stays archive-**inclusive**, pinned by tests.
+  The silence panel and "at-risk pursued" insight exclude archived jobs (prompts, not counts). No
+  confirmation on archive; it's reversible. → [Spec 30](specs/30-dates-and-archive.md), Phase 32.
 - **8.9 — There is one way to sign in.** Email + password only, in 2026, on a product whose first
   screen asks for a password before it has shown anything. The user's decision (2026-07-29):
   **keep email/password and add Google, GitHub and Facebook.** The extension needs **no work** — it

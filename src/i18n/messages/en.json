@@ -63,6 +63,10 @@
     "emptyDescription": "Every job you save lands here, moves through the pipeline as things happen, and keeps its own history and notes.",
     "emptyExtension": "The DidIApply Chrome extension saves a posting straight from the page you are reading, and flags the ones that look like ghost jobs — so your time goes to the real ones.",
     "moveError": "Couldn't move the job. Please try again.",
+    "archived": "Job archived.",
+    "archiveError": "Couldn't archive the job. Please try again.",
+    "restored": "Job restored.",
+    "restoreError": "Couldn't restore the job. Please try again.",
     "search": {
       "label": "Search the board",
       "placeholder": "Search by title or company…",
@@ -87,11 +91,17 @@
       "openDetails": "Open details",
       "moveTo": "Move to",
       "openOriginal": "Open original posting",
+      "archive": "Archive",
+      "restore": "Restore",
       "delete": "Delete",
       "dragHandle": "Drag to move"
     },
     "lane": {
       "selectorLabel": "Choose a pipeline stage"
+    },
+    "archivedToggle": {
+      "show": "Show {count} archived",
+      "hide": "Hide archived"
     }
   },
   "job": {
@@ -136,11 +146,24 @@
       "upTo": "Up to {value}",
       "notDisclosed": "Salary not disclosed"
     },
+    "nextAction": {
+      "kind": {
+        "deadline": "Deadline",
+        "follow_up": "Follow up",
+        "interview": "Interview",
+        "decision": "Decision"
+      },
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "inDays": "In {days, plural, one {# day} other {# days}}",
+      "overdueDays": "{days, plural, one {# day} other {# days}} overdue"
+    },
     "ghostScoreAria": "Ghost score {score} of 100, {band}",
     "detail": {
       "title": "Job details",
       "openOriginal": "Open original posting",
       "statusLabel": "Status",
+      "clearDate": "Clear",
       "titleLabel": "Title",
       "companyLabel": "Company",
       "salaryLabel": "Salary",

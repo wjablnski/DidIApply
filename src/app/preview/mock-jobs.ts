@@ -84,6 +84,8 @@ function mock(overrides: Partial<Job>, history?: MockHistory): Job {
     duplicate_of: null,
     duplicate_status: null,
     alternate_urls: [],
+    next_action_at: null,
+    archived_at: null,
     source: 'extension',
     source_url: 'https://boards.example/jobs/mock',
     created_at: created,
@@ -242,6 +244,9 @@ export const MOCK_JOBS: Job[] = [
       ghost_score: 5,
       // 2 days in — the control case: no marker at all.
       status_changed_at: daysAgo(2),
+      // An upcoming interview (Spec 30 §3): a future `next_action_at`, so
+      // /preview exercises the "in N days" label, not only "overdue".
+      next_action_at: daysAgo(-5),
     },
     // A slow reply (10 days) that still became an interview — the median has to
     // be dragged by something, or the p75 beside it never earns its place.
@@ -260,6 +265,9 @@ export const MOCK_JOBS: Job[] = [
       // 16 days post-interview → `stale` on the stricter interviewing scale, where
       // the same elapsed time is only `quiet` for an application.
       status_changed_at: daysAgo(16),
+      // An overdue next action (Spec 30 §3): the date has already passed, so
+      // /preview exercises the "overdue" weight rather than a countdown.
+      next_action_at: daysAgo(3),
     },
     { appliedDaysAgo: 20, response: { daysAgo: 16, to: 'interviewing' } },
   ),
@@ -314,6 +322,9 @@ export const MOCK_JOBS: Job[] = [
       salary_max: 165000,
       currency: 'USD',
       ghost_score: 18,
+      // A tidied-away rejection (Spec 30 §4): archived, but still counted in
+      // every metric and hidden from the board and its column count by default.
+      archived_at: daysAgo(10),
     },
     { appliedDaysAgo: 35, response: { daysAgo: 28, to: 'rejected' } },
   ),
@@ -555,6 +566,10 @@ export function inflateJobs(jobs: Job[], perColumn: number): Job[] {
         duplicate_of: null,
         duplicate_status: null,
         alternate_urls: [],
+        // A copy is filler for scale, not a second archived/scheduled job — nulled
+        // so a large board doesn't fabricate a flood of archived or dated cards.
+        next_action_at: null,
+        archived_at: null,
         created_at: at,
         updated_at: at,
       });

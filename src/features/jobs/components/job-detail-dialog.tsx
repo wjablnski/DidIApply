@@ -11,6 +11,7 @@ import {
   type JobUpdate,
 } from '@/types/job';
 import { formatMoney } from '@/features/jobs/lib/board';
+import { nextActionKind, offersNextAction } from '@/features/jobs/lib/next-action';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,6 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -61,13 +63,25 @@ type DescriptionState =
  * `.partial()`, so an absent key means "leave it alone", whereas `null` means
  * "erase the posting text"; sending the second because a fetch had not finished
  * would destroy data the user never even saw.
+ *
+ * `next_action_at` follows the same absent-vs-null rule (Spec 30 §3.1): when the
+ * chosen status doesn't offer the field, it is left out of the patch entirely so
+ * a date set in a lane that supports it survives a round trip through one that
+ * doesn't — the field is merely *hidden*, not implicitly cleared. Clearing it is
+ * a first-class action, done by explicitly emptying the input.
  */
-function buildPatch(status: JobStatus, description: DescriptionState): JobUpdate {
-  if (description.status !== 'ready') return { status };
-  return {
-    status,
-    description: description.text.trim() ? description.text : null,
-  };
+function buildPatch(
+  status: JobStatus,
+  description: DescriptionState,
+  nextActionAt: string | null,
+): JobUpdate {
+  const patch: JobUpdate = description.status !== 'ready'
+    ? { status }
+    : { status, description: description.text.trim() ? description.text : null };
+  if (offersNextAction(status)) {
+    patch.next_action_at = nextActionAt ? new Date(`${nextActionAt}T00:00:00Z`).toISOString() : null;
+  }
+  return patch;
 }
 
 /**
@@ -115,8 +129,14 @@ function JobDetailForm({ job }: { job: BoardJob }) {
   const tContract = useTranslations('job.contractType');
   const tSeniority = useTranslations('job.seniority');
   const tJob = useTranslations('job');
+  const tNextAction = useTranslations('job.nextAction');
   const [status, setStatus] = useState<JobStatus>(job.status);
   const [description, setDescription] = useState<DescriptionState>({ status: 'loading' });
+  // The date-only input's value: an empty string is "not set", never `null`
+  // directly — `<input type="date">` speaks in strings, and the ISO round trip
+  // to/from `next_action_at` happens only at load and at save (Spec 30 §3.2:
+  // the input is a date, not a datetime).
+  const [nextActionAt, setNextActionAt] = useState(job.next_action_at?.slice(0, 10) ?? '');
   const [pending, startTransition] = useTransition();
 
   // Bumped by the retry button to re-run the read below. A counter rather than a
@@ -172,10 +192,12 @@ function JobDetailForm({ job }: { job: BoardJob }) {
 
   function onSave() {
     startTransition(async () => {
-      const ok = await save(job.id, buildPatch(status, description));
+      const ok = await save(job.id, buildPatch(status, description, nextActionAt || null));
       if (ok) closeDetail();
     });
   }
+
+  const nextActionKindForStatus = nextActionKind(status);
 
   return (
     <>
@@ -230,6 +252,36 @@ function JobDetailForm({ job }: { job: BoardJob }) {
             </SelectContent>
           </Select>
         </Field>
+
+        {/* Offered only where the lane implies a kind of date (Spec 30 §3.1) —
+            a status change that stops offering the field leaves an
+            already-set value untouched but hidden, per `buildPatch` above. */}
+        {nextActionKindForStatus ? (
+          <Field label={tNextAction(`kind.${nextActionKindForStatus}`)} htmlFor="job-next-action">
+            <div className="flex items-center gap-2">
+              <Input
+                id="job-next-action"
+                type="date"
+                value={nextActionAt}
+                onChange={(e) => setNextActionAt(e.target.value)}
+                className="w-auto"
+              />
+              {/* Clearing is first-class (Spec 30 §3.3), not merely "leave it
+                  blank and hope" — an explicit action distinct from never
+                  having set one. */}
+              {nextActionAt ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setNextActionAt('')}
+                >
+                  {td('clearDate')}
+                </Button>
+              ) : null}
+            </div>
+          </Field>
+        ) : null}
 
         {/* The board fetch omits the posting text (Spec 23 §3.1), so it is read
             here, on open. A skeleton rather than an empty box and a retry rather

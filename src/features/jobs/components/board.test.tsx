@@ -39,6 +39,8 @@ function renderBoard(jobs: Job[]) {
     closeDetail: () => {},
     move: () => {},
     remove: () => {},
+    archive: () => {},
+    restore: () => {},
     save: async () => true,
     loadDescription: async () => null,
     create: async () => ({ error: null }),
@@ -76,6 +78,8 @@ const JOB: Job = {
   duplicate_of: null,
   duplicate_status: null,
   alternate_urls: [],
+  next_action_at: null,
+  archived_at: null,
   created_at: '2026-07-01T00:00:00.000Z',
   updated_at: '2026-07-01T00:00:00.000Z',
 };
@@ -119,6 +123,57 @@ describe('Board', () => {
   it('renders a card exactly once on the desktop layout', () => {
     renderBoard([JOB]);
     expect(screen.getAllByText(JOB.title)).toHaveLength(1);
+  });
+});
+
+/**
+ * Archiving hides jobs from the board by default (Spec 30 §4.3) — the count
+ * stays visible so it never reads as data loss, and a one-click toggle brings
+ * them back as non-draggable cards.
+ */
+describe('Board — archived jobs (Spec 30)', () => {
+  const ARCHIVED_JOB: Job = {
+    ...JOB,
+    id: '44444444-4444-4444-8444-444444444444',
+    title: 'Archived Role',
+    archived_at: '2026-07-15T00:00:00.000Z',
+  };
+
+  it('hides an archived job from its column by default', () => {
+    renderBoard([JOB, ARCHIVED_JOB]);
+    expect(screen.getByText(JOB.title)).toBeInTheDocument();
+    expect(screen.queryByText(ARCHIVED_JOB.title)).toBeNull();
+  });
+
+  it('keeps the visible column count excluding the archived job', () => {
+    renderBoard([JOB, ARCHIVED_JOB]);
+    // Both jobs share status "saved" — the visible count is 1, not 2.
+    expect(screen.getByText('1')).toBeInTheDocument();
+  });
+
+  it('reveals the archived job on toggle click, and hides it again on a second click', async () => {
+    const user = userEvent.setup();
+    renderBoard([JOB, ARCHIVED_JOB]);
+
+    await user.click(screen.getByRole('button', { name: 'Show 1 archived' }));
+    expect(screen.getByText(ARCHIVED_JOB.title)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Hide archived' }));
+    expect(screen.queryByText(ARCHIVED_JOB.title)).toBeNull();
+  });
+
+  it('renders a revealed archived card without a drag handle', async () => {
+    const user = userEvent.setup();
+    renderBoard([ARCHIVED_JOB]);
+
+    await user.click(screen.getByRole('button', { name: 'Show 1 archived' }));
+    expect(screen.getByText(ARCHIVED_JOB.title)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Drag to move' })).toBeNull();
+  });
+
+  it('shows no archive toggle for a column with nothing archived', () => {
+    renderBoard([JOB]);
+    expect(screen.queryByText(/archived/i)).toBeNull();
   });
 });
 

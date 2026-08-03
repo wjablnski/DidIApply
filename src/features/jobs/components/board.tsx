@@ -20,7 +20,7 @@ import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { JOB_STATUSES, type JobStatus } from '@/types/job';
-import { countByStatus, groupJobsByStatus } from '@/features/jobs/lib/board';
+import { archivedCountByStatus, countByStatus, groupJobsByStatus, isArchived } from '@/features/jobs/lib/board';
 import { useIsDesktop } from '@/features/jobs/lib/breakpoint';
 import { nextColumnLeft } from '@/features/jobs/lib/keyboard-drag';
 import { filterJobs } from '@/features/jobs/lib/search';
@@ -132,8 +132,39 @@ export function Board() {
   // Search filters the view only (Spec 04 §3.5): grouping and the count badges
   // follow the visible set, while drops keep appending against the full store.
   const visibleJobs = useMemo(() => filterJobs(jobs, query), [jobs, query]);
-  const columns = useMemo(() => groupJobsByStatus(visibleJobs), [visibleJobs]);
-  const counts = countByStatus(visibleJobs);
+  // Archiving hides a job from its column by default (Spec 30 §4.3) — but only
+  // from the *board's* view. `groupJobsByStatus`/`countByStatus` stay archive-
+  // blind (they also feed analytics), so the filtering happens here, once, before
+  // either is called.
+  const boardVisibleJobs = useMemo(
+    () => visibleJobs.filter((job) => !isArchived(job)),
+    [visibleJobs],
+  );
+  const columns = useMemo(() => groupJobsByStatus(boardVisibleJobs), [boardVisibleJobs]);
+  const counts = countByStatus(boardVisibleJobs);
+  const archivedCounts = useMemo(() => archivedCountByStatus(visibleJobs), [visibleJobs]);
+  const archivedJobsByStatus = useMemo(() => {
+    const map = new Map<JobStatus, typeof visibleJobs>();
+    for (const status of JOB_STATUSES) {
+      map.set(
+        status,
+        visibleJobs.filter((job) => job.status === status && isArchived(job)),
+      );
+    }
+    return map;
+  }, [visibleJobs]);
+  // Which columns' archived cards are currently revealed — local, not URL, state
+  // (mirrors the mobile lane selection): it's a view preference for this visit,
+  // not something worth sharing a link to.
+  const [revealedStatuses, setRevealedStatuses] = useState<Set<JobStatus>>(new Set());
+  const toggleRevealed = (status: JobStatus) => {
+    setRevealedStatuses((prev) => {
+      const next = new Set(prev);
+      if (next.has(status)) next.delete(status);
+      else next.add(status);
+      return next;
+    });
+  };
   const activeJob = activeId ? jobs.find((job) => job.id === activeId) : undefined;
   const noResults = query.trim() !== '' && visibleJobs.length === 0;
 
@@ -268,6 +299,13 @@ export function Board() {
     );
   }
 
+  const columnProps = (status: JobStatus) => ({
+    archivedCount: archivedCounts[status],
+    archivedJobs: revealedStatuses.has(status) ? (archivedJobsByStatus.get(status) ?? []) : [],
+    revealed: revealedStatuses.has(status),
+    onToggleReveal: () => toggleRevealed(status),
+  });
+
   return (
     <DndContext
       // A stable id, or dnd-kit derives its ARIA ids (`DndDescribedBy-N`) from a
@@ -298,6 +336,7 @@ export function Board() {
                 // The card in the air leaves its column so the gap closes behind it.
                 jobs={activeId ? column.jobs.filter((job) => job.id !== activeId) : column.jobs}
                 dragActive={activeId !== null}
+                {...columnProps(column.status)}
               />
             ))}
           </div>

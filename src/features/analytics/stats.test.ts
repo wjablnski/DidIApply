@@ -107,6 +107,14 @@ describe('atRiskPursuedCount', () => {
     ];
     expect(atRiskPursuedCount(jobs)).toBe(2);
   });
+
+  it('excludes archived jobs — a prompt, not a count (Spec 30 §4.2)', () => {
+    const jobs = [
+      makeJob({ id: 'a', status: 'applied', ghost_score: 80 }),
+      makeJob({ id: 'b', status: 'applied', ghost_score: 80, archived_at: '2026-07-15T00:00:00.000Z' }),
+    ];
+    expect(atRiskPursuedCount(jobs)).toBe(1);
+  });
 });
 
 describe('reasonCodeCount', () => {
