@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { authenticate, type AuthActionState } from '@/features/auth/actions';
+import { OAuthButtons } from '@/features/auth/components/oauth-buttons';
 import { LoginInput, MIN_PASSWORD_LENGTH } from '@/features/auth/schema';
 import { Button } from '@/components/ui/button';
 import {
@@ -64,6 +65,7 @@ export function LoginForm() {
         <CardDescription>{t('welcomeDescription')}</CardDescription>
       </CardHeader>
       <CardContent>
+        <OAuthButtons />
         {/*
           `noValidate` on purpose: the browser's native bubbles are styled by the
           browser, worded by the browser, and localized to the *browser's*

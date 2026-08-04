@@ -313,11 +313,14 @@ Seven specs, [26](specs/26-dead-ends.md)–[32](specs/32-ingress-under-test.md).
   and every metric — response rate, funnel, "Total jobs" — stays archive-**inclusive**, pinned by tests.
   The silence panel and "at-risk pursued" insight exclude archived jobs (prompts, not counts). No
   confirmation on archive; it's reversible. → [Spec 30](specs/30-dates-and-archive.md), Phase 32.
-- **8.9 — There is one way to sign in.** Email + password only, in 2026, on a product whose first
-  screen asks for a password before it has shown anything. The user's decision (2026-07-29):
-  **keep email/password and add Google, GitHub and Facebook.** The extension needs **no work** — it
-  authenticates with the web cookie, so every provider added to the web login reaches it for free.
-  External lead time on Meta's app review. → [Spec 31](specs/31-sign-in-methods.md), Phase 33.
+- **8.9 — There is one way to sign in.** ✅ **Shipped as Phase 33**
+  ([change log](changes/2026-08-04-phase-33-sign-in-methods.md)) — Google and GitHub landed beside
+  email/password; identity linking only fires on a **verified** provider email (Supabase dashboard
+  config, outside the repo). `/auth/callback`'s existing `next` allowlist is reused as-is, and the
+  extension needed **no work at all** — it authenticates with the web cookie, so both providers reach
+  it for free. **Facebook shipped absent, not disabled**, on the Glassdoor precedent (Spec 16 §6.3):
+  timeboxed and deferred rather than blocking the phase on Meta App Review. →
+  [Spec 31](specs/31-sign-in-methods.md), Phase 33.
 - **8.10 — The ingress's assembly is untested.** `/api/parse-job` runs the densest sequence in the
   repo — IP limit *before* auth, user limit, Zod, two-tier extraction merge, ghost score, duplicate
   scan, insert, failure recorder, six response codes — and `e2e/parse-job.spec.ts` asserts exactly two
@@ -329,8 +332,8 @@ Seven specs, [26](specs/26-dead-ends.md)–[32](specs/32-ingress-under-test.md).
 **Nothing in this tier is blocked on a decision.** Both that were are answered: the mark is generated
 in-repo as candidates for the user to choose from (Phase 29a), and the provider list is settled. Two
 items have work **outside** the repo — 8.9's provider registration (Supabase dashboard, as with
-[Spec 12](specs/12-account-recovery.md)) and Meta's app review — and both are sequenced so that the
-in-repo half ships without waiting on them.
+[Spec 12](specs/12-account-recovery.md)) and Meta's app review for Facebook, deferred rather than
+built — and both are sequenced so that the in-repo half ships without waiting on them.
 
 ---
 

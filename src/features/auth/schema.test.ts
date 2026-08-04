@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { AUTH_ERROR_MESSAGE_KEYS, AuthIntent, LoginInput, authErrorMessageKey } from './schema';
+import {
+  AUTH_ERROR_MESSAGE_KEYS,
+  AuthIntent,
+  LoginInput,
+  OAuthProvider,
+  authErrorMessageKey,
+} from './schema';
 
 describe('LoginInput', () => {
   it('accepts a valid email and password', () => {
@@ -61,5 +67,18 @@ describe('AuthIntent', () => {
 
   it('rejects other intents', () => {
     expect(AuthIntent.safeParse('delete').success).toBe(false);
+  });
+});
+
+describe('OAuthProvider', () => {
+  it('accepts google and github', () => {
+    expect(OAuthProvider.parse('google')).toBe('google');
+    expect(OAuthProvider.parse('github')).toBe('github');
+  });
+
+  it('rejects facebook and other values — Spec 31 §6 sequences it behind Meta App Review', () => {
+    expect(OAuthProvider.safeParse('facebook').success).toBe(false);
+    expect(OAuthProvider.safeParse('twitter').success).toBe(false);
+    expect(OAuthProvider.safeParse('').success).toBe(false);
   });
 });

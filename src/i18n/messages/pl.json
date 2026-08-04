@@ -28,6 +28,11 @@
     "errorWeakPassword": "To hasło jest zbyt słabe. Użyj dłuższego lub mniej oczywistego.",
     "errorRateLimited": "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.",
     "errorGeneric": "Nie udało się zrealizować żądania. Spróbuj ponownie za chwilę.",
+    "oauth": {
+      "divider": "lub",
+      "continueWithGoogle": "Kontynuuj z Google",
+      "continueWithGithub": "Kontynuuj z GitHub"
+    },
     "reset": {
       "link": "Nie pamiętasz hasła?",
       "requestTitle": "Zresetuj hasło",
@@ -519,7 +524,7 @@
     "useTitle": "Jak wykorzystujemy dane",
     "useBody": "Aby świadczyć usługę: pokazywać Twoją tablicę, wyliczać wyniki ryzyka ghostingu i tworzyć analitykę. Ograniczamy liczbę żądań, by chronić usługę przed nadużyciami, przechowując przy tym wyłącznie jednokierunkowy skrót identyfikatorów, nigdy tekst jawny.",
     "processorsTitle": "Kto przetwarza Twoje dane",
-    "processorsBody": "Do świadczenia usługi korzystamy z Supabase (baza danych, uwierzytelnianie i hosting) oraz [DOSTAWCA HOSTINGU] (hosting aplikacji), na podstawie umów powierzenia przetwarzania. To jedyne podmioty trzecie, które przetwarzają Twoje dane w naszym imieniu; nie wykorzystują ich do własnych celów. Nie sprzedajemy Twoich danych ani nie udostępniamy ich reklamodawcom.",
+    "processorsBody": "Do świadczenia usługi korzystamy z Supabase (baza danych, uwierzytelnianie i hosting) oraz [DOSTAWCA HOSTINGU] (hosting aplikacji), na podstawie umów powierzenia przetwarzania; nie wykorzystują one Twoich danych do własnych celów. Jeśli logujesz się przez Google lub GitHub, ten dostawca przetwarza dane potrzebne do uwierzytelnienia (np. Twój adres e-mail) — w tym zakresie może działać jako niezależny administrator, a nie nasz podmiot przetwarzający, zgodnie z własną polityką prywatności dostawcy. Nie sprzedajemy Twoich danych ani nie udostępniamy ich reklamodawcom.",
     "retentionTitle": "Jak długo przechowujemy dane",
     "retentionBody": "Tak długo, jak istnieje Twoje konto. Po usunięciu konta Twój profil, oferty, notatki i historia są usuwane natychmiast (zob. „Twoje prawa”).",
     "rightsTitle": "Twoje prawa",
