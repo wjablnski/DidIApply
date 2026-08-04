@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { safeRedirect } from '@/features/auth/redirect';
+import { resolveDisplayName } from '@/features/auth/lib/display-name';
 
 /**
  * Auth callback (Spec 12 §2) — where every emailed link lands.
@@ -29,9 +30,26 @@ export async function GET(request: NextRequest) {
   }
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) {
     return NextResponse.redirect(`${origin}/login?error=auth_link_invalid`);
+  }
+
+  // Spec 31 §4.1: an OAuth identity carries a name Supabase never writes to our
+  // own `public.users` row. `handle_new_user` only ever inserts `id, email`
+  // (Phase 2), so this is the one place a first-time OAuth sign-in can fill it
+  // in — `.is('display_name', null)` makes it a fill, never an overwrite, so a
+  // name the user later sets of their own accord is never clobbered by a
+  // provider's on a subsequent sign-in.
+  const user = data.user;
+  const identity = user?.identities?.[0];
+  if (user && identity && identity.provider !== 'email') {
+    const displayName = resolveDisplayName(user.user_metadata ?? null, user.email ?? '');
+    await supabase
+      .from('users')
+      .update({ display_name: displayName })
+      .eq('id', user.id)
+      .is('display_name', null);
   }
 
   return NextResponse.redirect(`${origin}${next}`);

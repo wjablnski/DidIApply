@@ -42,6 +42,14 @@ export const AuthIntent = z.enum(['signin', 'signup']);
 export type AuthIntent = z.infer<typeof AuthIntent>;
 
 /**
+ * Identity providers offered on the sign-in page (Spec 31). Facebook is
+ * deliberately absent — §6 sequences it last behind Meta App Review, which is
+ * an external, non-automatable dependency the rest of the phase does not wait on.
+ */
+export const OAuthProvider = z.enum(['google', 'github']);
+export type OAuthProvider = z.infer<typeof OAuthProvider>;
+
+/**
  * Supabase auth failures we can explain in the user's own language.
  *
  * Keyed by `AuthError.code`, which is a stable API contract — matching on

@@ -9,7 +9,7 @@ import { POLICIES, subjectForEmail, subjectForIp } from '@/features/security/pol
 import { enforceAll } from '@/features/security/rate-limit';
 import { supabaseRateLimitStore } from '@/features/security/store';
 import { recordRateLimitFailOpen } from '@/features/observability/record-failure';
-import { AuthIntent, LoginInput, authErrorMessageKey } from './schema';
+import { AuthIntent, LoginInput, OAuthProvider, authErrorMessageKey } from './schema';
 
 export interface AuthFieldErrors {
   email?: string;
@@ -83,6 +83,48 @@ export async function authenticate(
   if (error) return { error: t(authErrorMessageKey(error.code)) };
 
   redirect('/dashboard');
+}
+
+export interface OAuthActionState {
+  error?: string;
+}
+
+/**
+ * Starts an OAuth round trip (Spec 31 §4.2) — `/auth/callback` (Phase 16) does
+ * the rest, unchanged, since a code exchange doesn't care which provider issued
+ * it.
+ *
+ * Rate-limited by **`authIp` only**: at this point in the flow no email exists
+ * yet — the address only appears after the provider redirects back — so
+ * `authEmail`'s enumerate-many-addresses defense has nothing to key on. The IP
+ * limit alone still caps one source hammering the start endpoint, which is the
+ * asymmetry Spec 31 §4.2 calls out rather than leaving to read as an oversight.
+ */
+export async function signInWithOAuthProvider(
+  _prev: OAuthActionState,
+  formData: FormData,
+): Promise<OAuthActionState> {
+  const t = await getTranslations('auth');
+  const parsedProvider = OAuthProvider.safeParse(formData.get('provider'));
+  if (!parsedProvider.success) return { error: t('errorGeneric') };
+
+  const requestHeaders = await headers();
+  const gate = await enforceAll(
+    [{ policy: POLICIES.authIp, subject: subjectForIp(clientIpFrom(requestHeaders)) }],
+    supabaseRateLimitStore,
+    (policyName) => void recordRateLimitFailOpen(policyName),
+  );
+  if (!gate.allowed) return { error: t('errorRateLimited') };
+
+  const origin = requestHeaders.get('origin') ?? '';
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: parsedProvider.data,
+    options: { redirectTo: `${origin}/auth/callback` },
+  });
+  if (error || !data.url) return { error: t('errorGeneric') };
+
+  redirect(data.url);
 }
 
 export async function signOut() {
