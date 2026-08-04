@@ -44,6 +44,11 @@ const SURFACES = [
   // is the worst surface on which to also be inaccessible (Spec 12).
   { name: 'password reset request', path: '/reset-password', ready: 'form' },
   { name: 'password reset confirm', path: '/reset-password/confirm', ready: 'password-form' },
+  // The failure screen nobody chooses to visit (Spec 28) — reached via a path
+  // that can never resolve, so it always renders `not-found.tsx`. `CardTitle`
+  // is a plain styled `<div>` (Spec 07: shadcn primitives stay pristine), not
+  // a heading, so this waits on the title text rather than a heading role.
+  { name: 'not found', path: '/this-page-does-not-exist', ready: 'not-found' },
 ] as const;
 
 const THEMES = ['light', 'dark'] as const;
@@ -64,6 +69,8 @@ for (const surface of SURFACES) {
         await expect(page.getByLabel(/Nowe hasło|New password/)).toBeVisible();
       } else if (surface.ready === 'board') {
         await expect(page.getByText('preview · mock data')).toBeVisible();
+      } else if (surface.ready === 'not-found') {
+        await expect(page.getByText(/Nie znaleziono strony|Page not found/)).toBeVisible();
       } else {
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       }
@@ -174,4 +181,34 @@ test('reduced motion leaves every animated section visible', async ({ browser })
   }
 
   await context.close();
+});
+
+/**
+ * Response headers (Spec 28 §4) — the static ones from `next.config.ts` apply to
+ * every route, and the nonce-carrying CSP is set per-request in
+ * `src/lib/supabase/middleware.ts`. `csp.test.ts` unit-tests the string the CSP
+ * is built from; this proves the header actually reaches a real response, on a
+ * fresh nonce every time (an unchanging nonce would mean the header froze at
+ * build time rather than being generated per request).
+ */
+test('every response carries the Spec 28 security headers', async ({ page }) => {
+  const response = await page.goto('/');
+  expect(response).not.toBeNull();
+  const headers = response!.headers();
+
+  expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+  expect(headers['x-content-type-options']).toBe('nosniff');
+  expect(headers['permissions-policy']).toContain('camera=()');
+
+  const csp = headers['content-security-policy-report-only'];
+  expect(csp).toBeTruthy();
+  expect(csp).toContain(`frame-ancestors 'none'`);
+  const nonceMatch = csp.match(/'nonce-([^']+)'/);
+  expect(nonceMatch).not.toBeNull();
+
+  const second = await page.goto('/');
+  const secondNonce = second!
+    .headers()
+    ['content-security-policy-report-only'].match(/'nonce-([^']+)'/);
+  expect(secondNonce![1]).not.toBe(nonceMatch![1]);
 });

@@ -194,7 +194,12 @@ and not a decisive one.
       hours" stated, **no subject ever rendered** (Phase 27a).
 - [ ] `/privacy` gains the processor entry and one plain sentence about what is measured — in **both**
       catalogs, Polish first.
-- [ ] The CSP allows exactly the beacon origin and nothing else.
+- [ ] The CSP allows exactly the beacon origin and nothing else. [Spec 28](28-the-frame.md)'s
+      `connect-src` (`src/lib/csp.ts`, Phase 30) is where this lands — the vendor's origin (and its
+      beacon's `connect-src`, if different) is added there **in the same PR that mounts the beacon**,
+      never after: the beacon script tag can ship first and appear to work, then silently fail the
+      moment it tries to `fetch`/`sendBeacon`, and a CSP violation report (still report-only until Spec
+      28's own DoD flips it to enforcing) is an easy first symptom to miss.
 - [x] Gate green for the §5 half: typecheck · `eslint .` · `test:coverage` ≥85% · build (Phase 27a).
 - [x] No migration. This phase adds no table, and if it seems to need one, re-read §5. (Phase 27a added
       none; the panel is a read of `rate_limit_hits`, and extending its retention is still declined.)

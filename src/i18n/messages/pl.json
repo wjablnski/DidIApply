@@ -58,6 +58,7 @@
     "signOut": "Wyloguj się",
     "settings": "Ustawienia",
     "observability": "Błędy parsowania i limiter",
+    "loading": "Ładowanie tablicy…",
     "tabs": {
       "board": "Tablica",
       "analytics": "Analityka"
@@ -536,5 +537,18 @@
     "changesTitle": "Zmiany w tej polityce",
     "changesBody": "Jeśli polityka zmieni się istotnie, zaktualizujemy datę powyżej i w uzasadnionych przypadkach Cię powiadomimy.",
     "manageCta": "Zarządzaj danymi lub usuń je"
+  },
+  "error": {
+    "title": "Coś poszło nie tak",
+    "description": "Na tej stronie wystąpił nieoczekiwany błąd. Twoja tablica i dane są bezpieczne — spróbuj ponownie lub wróć na stronę główną.",
+    "retry": "Spróbuj ponownie",
+    "home": "Powrót na stronę główną",
+    "digestLabel": "Numer referencyjny: {digest}"
+  },
+  "notFound": {
+    "title": "Nie znaleziono strony",
+    "description": "Strona lub oferta, której szukasz, nie istnieje albo nie masz do niej dostępu.",
+    "home": "Powrót na stronę główną",
+    "dashboard": "Przejdź do tablicy"
   }
 }
