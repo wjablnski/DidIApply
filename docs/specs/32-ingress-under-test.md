@@ -120,13 +120,14 @@ Consequences, stated plainly so this does not read as free:
 
 ## 6. Definition of done
 
-- [ ] Every assertion in §2's table exists and passes.
-- [ ] [Spec 18 §8](18-duplicate-detection.md)'s two open assertions are **ticked shut**, and §9 of that
+- [x] Every assertion in §2's table exists and passes.
+- [x] [Spec 18 §8](18-duplicate-detection.md)'s two open assertions are **ticked shut**, and §9 of that
       spec is updated from "ticked-open" to done.
-- [ ] `e2e/parse-job.spec.ts` keeps its two pre-auth tests; the authenticated cases are colocated Vitest
+- [x] `e2e/parse-job.spec.ts` keeps its two pre-auth tests; the authenticated cases are colocated Vitest
       beside the handler.
-- [ ] Any logic moved out of `route.ts` to make it testable lands in `features/**`, with the handler
-      still thin.
-- [ ] The fake Supabase helper lives in **one** place and is shaped by real usage, not by PostgREST.
-- [ ] §5's uncovered list is accurate.
-- [ ] Gate green: typecheck · lint · `test:coverage` ≥85% · build.
+- [x] Any logic moved out of `route.ts` to make it testable lands in `features/**`, with the handler
+      still thin. Nothing needed to move — the fake collaborators made the existing orchestration
+      testable in place.
+- [x] The fake Supabase helper lives in **one** place and is shaped by real usage, not by PostgREST.
+- [x] §5's uncovered list is accurate.
+- [x] Gate green: typecheck · lint · `test:coverage` ≥85% · build.
