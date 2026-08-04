@@ -117,6 +117,23 @@ overflows:
 Findings are fixed in this PR; anything deferred is written down here rather than left to be
 rediscovered.
 
+**Pass results (Phase 31):**
+
+- **The dashboard header** (`app-header.tsx`) — the nav links, locale + theme toggles and the settings
+  link sat in a single non-wrapping flex row; at 390px they overflowed the viewport rather than
+  reflowing. Fixed with `flex-wrap`.
+- **The momentum cards' legend row** (`momentum-cards.tsx`) — up to four `LegendDot`s (`Applications` /
+  `Replies` / `Trend` / `Projected pace`, the longest catalog label) rendered in a non-wrapping row
+  alongside the trend-direction sentence; fixed the same way — the dots wrap onto their own row, the
+  trend-direction sentence stays on the line beside them.
+- **The trend-range `Select`** (same card) — assessed safe: the trigger is a fixed `w-40` and the label
+  (`rangeLabel` / `Zakres`) is short; no change needed.
+- **The job detail dialog, `/settings`'s three tabs, `/admin/observability`, the analytics panel's
+  `CountRow`/`BarRow` bars, the deferred `h-56` chart** — assessed safe at 390px: every fixed-width
+  element (labels, counts, percentages) is `shrink-0` beside a `flex-1` track or a dialog that is itself
+  full-width below `sm`, and catalog labels here are short enough not to force a wrap. No changes were
+  needed, and nothing is deferred.
+
 ---
 
 ## 4. Testing
@@ -152,12 +169,12 @@ rediscovered.
 
 ## 6. Definition of done
 
-- [ ] A pure, tested breakpoint module using `useSyncExternalStore` with a desktop server snapshot.
-- [ ] Below `sm`: a lane selector with counts and ≥44px targets, one full-width lane, no drag handle.
-- [ ] At `sm` and up: the shipped board render path is **unchanged**.
-- [ ] Exactly one layout mounts — asserted, not assumed.
-- [ ] The 390px pass over dialog, header, analytics, settings and the operator page is done, with any
-      deferral written into this spec.
-- [ ] `e2e/a11y.spec.ts` audits `/preview` at a mobile viewport in both themes.
-- [ ] No new copy that is not in both catalogs (status names already are).
-- [ ] Gate green: typecheck · lint · `test:coverage` ≥85% · build.
+- [x] A pure, tested breakpoint module using `useSyncExternalStore` with a desktop server snapshot.
+- [x] Below `sm`: a lane selector with counts and ≥44px targets, one full-width lane, no drag handle.
+- [x] At `sm` and up: the shipped board render path is **unchanged**.
+- [x] Exactly one layout mounts — asserted, not assumed.
+- [x] The 390px pass over dialog, header, analytics, settings and the operator page is done, with any
+      deferral written into this spec. (Nothing deferred — see §3.4.)
+- [x] `e2e/a11y.spec.ts` audits `/preview` at a mobile viewport in both themes.
+- [x] No new copy that is not in both catalogs (status names already are).
+- [x] Gate green: typecheck · lint · `test:coverage` ≥85% · build.

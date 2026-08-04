@@ -15,6 +15,12 @@ export interface BoardColumn {
  * manually placed card uses its stored `position`, and one that has never been
  * dragged falls back to `-created_at`, which is the newest-first order the board
  * has always had.
+ *
+ * Deliberately **not** archive-aware: analytics (`analytics/stats.ts`'s
+ * `pipelineFunnel`) calls this over the same job list the board does, and Spec
+ * 30 §4.1 requires archiving to change no metric. Hiding archived jobs from the
+ * visible columns is the board's job, done by filtering the list *before* it
+ * reaches this function — see `isArchived` and `archivedCountByStatus` below.
  */
 export function groupJobsByStatus(jobs: BoardJob[]): BoardColumn[] {
   const byStatus = new Map<JobStatus, BoardJob[]>();
@@ -28,13 +34,29 @@ export function groupJobsByStatus(jobs: BoardJob[]): BoardColumn[] {
   return JOB_STATUSES.map((status) => ({ status, jobs: byStatus.get(status)! }));
 }
 
-/** Count of jobs per status (for column header badges). */
+/**
+ * Count of jobs per status (for column header badges).
+ *
+ * Same caveat as `groupJobsByStatus`: not archive-aware on purpose, because
+ * `analytics/stats.ts` shares this function and must keep counting archived
+ * rows.
+ */
 export function countByStatus(jobs: BoardJob[]): Record<JobStatus, number> {
   const counts = Object.fromEntries(
     JOB_STATUSES.map((s) => [s, 0]),
   ) as Record<JobStatus, number>;
   for (const job of jobs) counts[job.status] += 1;
   return counts;
+}
+
+/** Has this job been archived (Spec 30 §4)? */
+export function isArchived(job: BoardJob): boolean {
+  return job.archived_at != null;
+}
+
+/** Count of *archived* jobs per status, for the column's one-click reveal affordance (Spec 30 §4.3). */
+export function archivedCountByStatus(jobs: BoardJob[]): Record<JobStatus, number> {
+  return countByStatus(jobs.filter(isArchived));
 }
 
 /**

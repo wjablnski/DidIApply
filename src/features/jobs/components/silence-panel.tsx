@@ -40,7 +40,10 @@ export function SilencePanel({ job }: { job: BoardJob }) {
   const { move, closeDetail } = useBoard();
   const silence = silenceOf(job, now);
 
-  if (!silence || silence.stage === 'active') return null;
+  // A job the user has deliberately archived is not one they want prompted
+  // about — the one place archived rows are filtered from a prompt, never a
+  // count (Spec 30 §4.2).
+  if (!silence || silence.stage === 'active' || job.archived_at !== null) return null;
   const stage = silence.stage;
 
   return (

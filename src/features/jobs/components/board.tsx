@@ -20,7 +20,8 @@ import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { JOB_STATUSES, type JobStatus } from '@/types/job';
-import { countByStatus, groupJobsByStatus } from '@/features/jobs/lib/board';
+import { archivedCountByStatus, countByStatus, groupJobsByStatus, isArchived } from '@/features/jobs/lib/board';
+import { useIsDesktop } from '@/features/jobs/lib/breakpoint';
 import { nextColumnLeft } from '@/features/jobs/lib/keyboard-drag';
 import { filterJobs } from '@/features/jobs/lib/search';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,7 @@ import { DURATION, EASE_OUT } from '@/lib/motion';
 import { AddJobDialog } from './add-job-dialog';
 import { BoardColumn } from './board-column';
 import { JobCard } from './job-card';
+import { LaneSelector } from './lane-selector';
 import { useBoard, useJobs } from './board-context';
 
 /**
@@ -100,9 +102,13 @@ export function Board() {
   const jobs = useJobs();
   const { move } = useBoard();
   const tBoard = useTranslations('board');
+  const isDesktop = useIsDesktop();
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  // Local, not URL, state (Spec 29 §3.1) — which lane you last looked at on
+  // your phone isn't a shareable view the way the board/analytics tab is.
+  const [selectedLane, setSelectedLane] = useState<JobStatus>('saved');
 
   const sensors = useSensors(
     // A small distance threshold keeps a plain click on the card — which opens
@@ -126,8 +132,39 @@ export function Board() {
   // Search filters the view only (Spec 04 §3.5): grouping and the count badges
   // follow the visible set, while drops keep appending against the full store.
   const visibleJobs = useMemo(() => filterJobs(jobs, query), [jobs, query]);
-  const columns = useMemo(() => groupJobsByStatus(visibleJobs), [visibleJobs]);
-  const counts = countByStatus(visibleJobs);
+  // Archiving hides a job from its column by default (Spec 30 §4.3) — but only
+  // from the *board's* view. `groupJobsByStatus`/`countByStatus` stay archive-
+  // blind (they also feed analytics), so the filtering happens here, once, before
+  // either is called.
+  const boardVisibleJobs = useMemo(
+    () => visibleJobs.filter((job) => !isArchived(job)),
+    [visibleJobs],
+  );
+  const columns = useMemo(() => groupJobsByStatus(boardVisibleJobs), [boardVisibleJobs]);
+  const counts = countByStatus(boardVisibleJobs);
+  const archivedCounts = useMemo(() => archivedCountByStatus(visibleJobs), [visibleJobs]);
+  const archivedJobsByStatus = useMemo(() => {
+    const map = new Map<JobStatus, typeof visibleJobs>();
+    for (const status of JOB_STATUSES) {
+      map.set(
+        status,
+        visibleJobs.filter((job) => job.status === status && isArchived(job)),
+      );
+    }
+    return map;
+  }, [visibleJobs]);
+  // Which columns' archived cards are currently revealed — local, not URL, state
+  // (mirrors the mobile lane selection): it's a view preference for this visit,
+  // not something worth sharing a link to.
+  const [revealedStatuses, setRevealedStatuses] = useState<Set<JobStatus>>(new Set());
+  const toggleRevealed = (status: JobStatus) => {
+    setRevealedStatuses((prev) => {
+      const next = new Set(prev);
+      if (next.has(status)) next.delete(status);
+      else next.add(status);
+      return next;
+    });
+  };
   const activeJob = activeId ? jobs.find((job) => job.id === activeId) : undefined;
   const noResults = query.trim() !== '' && visibleJobs.length === 0;
 
@@ -211,6 +248,64 @@ export function Board() {
     );
   }
 
+  const noResultsPanel = (
+    <motion.div
+      data-motion="no-results"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: DURATION.enter, ease: EASE_OUT }}
+      className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-16 text-center"
+    >
+      <span className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <SearchXIcon aria-hidden className="size-5" />
+      </span>
+      <div>
+        <p className="font-medium">{tBoard('search.noResultsTitle', { query: query.trim() })}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{tBoard('search.noResultsBody')}</p>
+      </div>
+      <Button variant="outline" onClick={() => setQuery('')}>
+        {tBoard('search.clear')}
+      </Button>
+    </motion.div>
+  );
+
+  // Below `sm` the board is one lane at a time (Spec 29 §2): the six-column
+  // row becomes a lane selector plus a single full-width column, reusing
+  // `BoardColumn` with its header suppressed (the selector already names the
+  // lane) and its cards non-draggable (§2.1 — nowhere on screen to drag to).
+  // No `DndContext` wraps this branch at all, so it can never double-register
+  // a draggable id alongside the desktop layout — only one layout ever mounts.
+  if (!isDesktop) {
+    const laneJobs = columns.find((column) => column.status === selectedLane)?.jobs ?? [];
+    return (
+      <div className="mt-2 flex flex-col gap-3">
+        {actionRow}
+        {noResults ? (
+          noResultsPanel
+        ) : (
+          <>
+            <LaneSelector selected={selectedLane} onSelect={setSelectedLane} counts={counts} />
+            <BoardColumn
+              status={selectedLane}
+              count={counts[selectedLane]}
+              jobs={laneJobs}
+              dragActive={false}
+              showHeader={false}
+              draggable={false}
+            />
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const columnProps = (status: JobStatus) => ({
+    archivedCount: archivedCounts[status],
+    archivedJobs: revealedStatuses.has(status) ? (archivedJobsByStatus.get(status) ?? []) : [],
+    revealed: revealedStatuses.has(status),
+    onToggleReveal: () => toggleRevealed(status),
+  });
+
   return (
     <DndContext
       // A stable id, or dnd-kit derives its ARIA ids (`DndDescribedBy-N`) from a
@@ -230,26 +325,7 @@ export function Board() {
         {actionRow}
 
         {noResults ? (
-          <motion.div
-            data-motion="no-results"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: DURATION.enter, ease: EASE_OUT }}
-            className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-16 text-center"
-          >
-            <span className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <SearchXIcon aria-hidden className="size-5" />
-            </span>
-            <div>
-              <p className="font-medium">
-                {tBoard('search.noResultsTitle', { query: query.trim() })}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">{tBoard('search.noResultsBody')}</p>
-            </div>
-            <Button variant="outline" onClick={() => setQuery('')}>
-              {tBoard('search.clear')}
-            </Button>
-          </motion.div>
+          noResultsPanel
         ) : (
           <div className="flex gap-3 overflow-x-auto pb-4">
             {columns.map((column) => (
@@ -260,6 +336,7 @@ export function Board() {
                 // The card in the air leaves its column so the gap closes behind it.
                 jobs={activeId ? column.jobs.filter((job) => job.id !== activeId) : column.jobs}
                 dragActive={activeId !== null}
+                {...columnProps(column.status)}
               />
             ))}
           </div>

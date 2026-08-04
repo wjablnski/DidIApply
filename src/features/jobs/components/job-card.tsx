@@ -5,7 +5,12 @@ import { GripVerticalIcon, MoreVerticalIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { ghostBand, JOB_STATUSES, type BoardJob } from '@/types/job';
-import { formatMoney } from '@/features/jobs/lib/board';
+import { formatMoney, isArchived } from '@/features/jobs/lib/board';
+import {
+  daysUntilNextAction,
+  isOverdue,
+  nextActionKind,
+} from '@/features/jobs/lib/next-action';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader } from '@/components/ui/card';
@@ -37,6 +42,7 @@ import { useBoard } from './board-context';
 export function JobCard({
   job,
   overlay = false,
+  dragHandle = true,
   nodeRef,
   bodyProps,
   handleRef,
@@ -45,6 +51,13 @@ export function JobCard({
   job: BoardJob;
   /** This is the floating copy under the pointer. */
   overlay?: boolean;
+  /**
+   * The mobile lane (Spec 29 §2.1) has nowhere to drag a card *to* — the move
+   * path there is the ⋮ menu below, same as every other layout — so the grip
+   * is omitted entirely rather than rendered inert, which is also what lets a
+   * test assert "no drag handle" instead of "a disabled one".
+   */
+  dragHandle?: boolean;
   /** The draggable node itself (the whole card). */
   nodeRef?: (node: HTMLElement | null) => void;
   /** Pointer listeners — on the card body, so it can be grabbed anywhere. */
@@ -53,7 +66,7 @@ export function JobCard({
   handleRef?: (node: HTMLElement | null) => void;
   handleProps?: Record<string, unknown>;
 }) {
-  const { openDetail, move, remove } = useBoard();
+  const { openDetail, move, remove, archive, restore, now, timeZone } = useBoard();
   const locale = useLocale();
   const tCard = useTranslations('board.card');
   const tStatus = useTranslations('board.status');
@@ -61,6 +74,12 @@ export function JobCard({
   const tContract = useTranslations('job.contractType');
   const tSeniority = useTranslations('job.seniority');
   const tJob = useTranslations('job');
+  const tNextAction = useTranslations('job.nextAction');
+
+  const archived = isArchived(job);
+  const kind = nextActionKind(job.status);
+  const days =
+    kind && job.next_action_at ? daysUntilNextAction(job.next_action_at, now, timeZone) : null;
 
   const { salary_min, salary_max, currency } = job;
   let salary: string | null = null;
@@ -122,16 +141,18 @@ export function JobCard({
             keyboard dragging *and* a clean tree; the body still carries the
             pointer listeners, so the card can be grabbed anywhere.
           */}
-          <Button
-            ref={handleRef}
-            variant="ghost"
-            size="icon-sm"
-            aria-label={tCard('dragHandle')}
-            className="cursor-grab text-muted-foreground active:cursor-grabbing"
-            {...(handleProps ?? {})}
-          >
-            <GripVerticalIcon />
-          </Button>
+          {dragHandle ? (
+            <Button
+              ref={handleRef}
+              variant="ghost"
+              size="icon-sm"
+              aria-label={tCard('dragHandle')}
+              className="cursor-grab text-muted-foreground active:cursor-grabbing"
+              {...(handleProps ?? {})}
+            >
+              <GripVerticalIcon />
+            </Button>
+          ) : null}
           <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -176,6 +197,12 @@ export function JobCard({
                     }
                   />
                 ) : null}
+                <DropdownMenuItem
+                  onClick={() => (archived ? restore(job.id) : archive(job.id))}
+                >
+                  {archived ? tCard('restore') : tCard('archive')}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem className="text-destructive" onClick={() => remove(job.id)}>
                   {tCard('delete')}
                 </DropdownMenuItem>
@@ -201,6 +228,19 @@ export function JobCard({
           application; this one only says the board has the same job twice.
         */}
         <DuplicateBadge job={job} />
+        {kind && job.next_action_at && days !== null ? (
+          <Badge variant="outline" className={cn(isOverdue(days) && 'font-semibold')}>
+            {tNextAction(`kind.${kind}`)}
+            {': '}
+            {days === 0
+              ? tNextAction('today')
+              : days === 1
+                ? tNextAction('tomorrow')
+                : isOverdue(days)
+                  ? tNextAction('overdueDays', { days: Math.abs(days) })
+                  : tNextAction('inDays', { days })}
+          </Badge>
+        ) : null}
         {job.seniority ?<Badge variant="outline">{tSeniority(job.seniority)}</Badge> : null}
         {job.work_mode ? <Badge variant="outline">{tWork(job.work_mode)}</Badge> : null}
         {job.contract_type ? <Badge variant="outline">{tContract(job.contract_type)}</Badge> : null}
@@ -231,4 +271,15 @@ export function DraggableJobCard({ job }: { job: BoardJob }) {
       handleProps={{ ...attributes, ...listeners }}
     />
   );
+}
+
+/**
+ * The mobile lane's card (Spec 29 §2.1): no `useDraggable`, so it never
+ * registers a draggable id with dnd-kit — the desktop columns are unmounted
+ * in this layout, but a card that *did* register here would revive the exact
+ * "two registrations under one id" defect the split between `JobCard` and
+ * `DraggableJobCard` exists to prevent. The move path is the ⋮ menu only.
+ */
+export function StaticJobCard({ job }: { job: BoardJob }) {
+  return <JobCard job={job} dragHandle={false} />;
 }

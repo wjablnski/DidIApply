@@ -28,6 +28,11 @@
     "errorWeakPassword": "That password is too weak. Use a longer or less predictable one.",
     "errorRateLimited": "Too many attempts. Wait a moment and try again.",
     "errorGeneric": "The request could not be completed. Please try again shortly.",
+    "oauth": {
+      "divider": "or",
+      "continueWithGoogle": "Continue with Google",
+      "continueWithGithub": "Continue with GitHub"
+    },
     "reset": {
       "link": "Forgot your password?",
       "requestTitle": "Reset your password",
@@ -64,6 +69,10 @@
     "emptyDescription": "Every job you save lands here, moves through the pipeline as things happen, and keeps its own history and notes.",
     "emptyExtension": "The DidIApply Chrome extension saves a posting straight from the page you are reading, and flags the ones that look like ghost jobs — so your time goes to the real ones.",
     "moveError": "Couldn't move the job. Please try again.",
+    "archived": "Job archived.",
+    "archiveError": "Couldn't archive the job. Please try again.",
+    "restored": "Job restored.",
+    "restoreError": "Couldn't restore the job. Please try again.",
     "search": {
       "label": "Search the board",
       "placeholder": "Search by title or company…",
@@ -88,8 +97,17 @@
       "openDetails": "Open details",
       "moveTo": "Move to",
       "openOriginal": "Open original posting",
+      "archive": "Archive",
+      "restore": "Restore",
       "delete": "Delete",
       "dragHandle": "Drag to move"
+    },
+    "lane": {
+      "selectorLabel": "Choose a pipeline stage"
+    },
+    "archivedToggle": {
+      "show": "Show {count} archived",
+      "hide": "Hide archived"
     }
   },
   "job": {
@@ -134,11 +152,24 @@
       "upTo": "Up to {value}",
       "notDisclosed": "Salary not disclosed"
     },
+    "nextAction": {
+      "kind": {
+        "deadline": "Deadline",
+        "follow_up": "Follow up",
+        "interview": "Interview",
+        "decision": "Decision"
+      },
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "inDays": "In {days, plural, one {# day} other {# days}}",
+      "overdueDays": "{days, plural, one {# day} other {# days}} overdue"
+    },
     "ghostScoreAria": "Ghost score {score} of 100, {band}",
     "detail": {
       "title": "Job details",
       "openOriginal": "Open original posting",
       "statusLabel": "Status",
+      "clearDate": "Clear",
       "titleLabel": "Title",
       "companyLabel": "Company",
       "salaryLabel": "Salary",
@@ -494,7 +525,7 @@
     "useTitle": "How we use it",
     "useBody": "To run the service: to show your board, compute ghost-risk scores, and produce your analytics. We limit request rates to protect the service from abuse, keeping only a one-way hash of the identifiers involved, never plaintext.",
     "processorsTitle": "Who processes your data",
-    "processorsBody": "We use Supabase (database, authentication and hosting) and [HOSTING PROVIDER] (application hosting) to run the service, under data-processing terms. These are the only third parties that handle your data on our behalf; they do not use it for their own purposes. We do not sell your data or share it with advertisers.",
+    "processorsBody": "We use Supabase (database, authentication and hosting) and [HOSTING PROVIDER] (application hosting) to run the service, under data-processing terms; they do not use your data for their own purposes. If you sign in with Google or GitHub, that provider processes the data needed to authenticate you (such as your email address) — for that part, it may act as an independent controller rather than our processor, under its own privacy policy. We do not sell your data or share it with advertisers.",
     "retentionTitle": "How long we keep it",
     "retentionBody": "For as long as your account exists. When you delete your account, your profile, jobs, notes and history are removed immediately (see “Your rights”).",
     "rightsTitle": "Your rights",

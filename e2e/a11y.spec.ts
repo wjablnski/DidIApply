@@ -82,6 +82,34 @@ for (const surface of SURFACES) {
   }
 }
 
+/**
+ * The narrow board (Spec 29): below `sm` the board becomes one lane at a time,
+ * a layout the desktop-viewport audits above never render. A phone-sized
+ * viewport is the only way to reach the lane selector, the single column and
+ * every surface that reflows at 390px (header, momentum cards, funnel/shape
+ * bars) — audited in both themes, same as every other surface.
+ */
+const MOBILE_VIEWPORT = { width: 390, height: 844 };
+
+for (const theme of THEMES) {
+  test(`board + analytics (preview) has no WCAG A/AA violations — mobile ${theme}`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      colorScheme: theme,
+      reducedMotion: 'reduce',
+      viewport: MOBILE_VIEWPORT,
+    });
+    const page = await context.newPage();
+    await page.goto('/preview');
+    await expect(page.getByText('preview · mock data')).toBeVisible();
+
+    const results = await analyze(page);
+    expect(summarize(results.violations)).toEqual([]);
+    await context.close();
+  });
+}
+
 test('the job detail dialog is accessible once opened', async ({ browser }) => {
   // Dialogs are a classic a11y gap (focus trap, labelling) and only exist after
   // an interaction, so the static page audits above can never reach this.

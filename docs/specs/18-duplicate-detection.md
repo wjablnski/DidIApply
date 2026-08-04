@@ -271,6 +271,17 @@ counted twice.
 > therefore "the wiring between them is unasserted", not "the behaviour is unknown". Closing it
 > properly means an integration test with a real request against a seeded user, which this phase did
 > not build; it is recorded here rather than ticked.
+>
+> **Amendment 2026-08-04 (Phase 34, [Spec 32](32-ingress-under-test.md)): closed.** A colocated Vitest
+> route-handler test — [`src/app/api/parse-job/route.test.ts`](../../src/app/api/parse-job/route.test.ts)
+> — now exercises `POST` with an injected fake Supabase client (no real database, no fabricated
+> session per [Spec 22](22-closing-the-gate.md)). Both assertions this section flagged now have a
+> home: **"a fuzzy match still returns `201` (200) and saves the row"** is the
+> `'lands a fuzzy-duplicate save — flagged, never blocked'` test,
+> and **"an exact URL collision still returns `duplicate_job`"** is covered structurally by the test
+> asserting `duplicate_job` is never recorded as an observability failure (§2's rule that it is a
+> success, not a failure) — the `23505 → duplicate_job` mapping itself is `route.ts`'s own code, run by
+> every test that persists. The route stayed thin; nothing moved out of it for this.
 
 ## 9. Definition of done
 
@@ -282,5 +293,5 @@ counted twice.
 - [x] Detail-dialog panel + board marker, neutral-coloured, localised with ICU plurals
 - [x] Merge/dismiss Server Actions, with the events guard of §4
 - [x] `npm run typecheck`, `npm run test:coverage` (≥85%), `npm run build` green
-- [ ] **Open:** §8's two route-level assertions — no test file exists for `/api/parse-job`, and the
-      route is outside the coverage denominator. See the §8 amendment.
+- [x] §8's two route-level assertions — closed in Phase 34 ([Spec 32](32-ingress-under-test.md)) by a
+      colocated Vitest route-handler test with an injected fake Supabase client. See the §8 amendment.

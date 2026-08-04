@@ -44,6 +44,8 @@ function makeJob(overrides: Partial<Job> = {}): Job {
     duplicate_of: null,
     duplicate_status: null,
     alternate_urls: [],
+    next_action_at: null,
+    archived_at: null,
     created_at: '2026-01-02T00:00:00.000Z',
     updated_at: '2026-01-02T00:00:00.000Z',
     ...overrides,
@@ -177,5 +179,30 @@ describe('jobsToCsv', () => {
   it('flattens alternate_urls to a space-joined cell', () => {
     const csv = jobsToCsv([makeJob({ alternate_urls: ['https://a.example/x', 'https://b.example/y'] })]);
     expect(csv).toContain('https://a.example/x https://b.example/y');
+  });
+
+  /**
+   * Spec 30: "the column joins the export" — a user's own scheduled date and
+   * archive state are their data, and an Art. 15/20 copy that dropped them
+   * would be quietly incomplete, the same GDPR regression Spec 24 flagged for
+   * `weekly_application_target`.
+   */
+  it('includes next_action_at and archived_at columns', () => {
+    expect(JOBS_CSV_COLUMNS).toContain('next_action_at');
+    expect(JOBS_CSV_COLUMNS).toContain('archived_at');
+
+    const csv = jobsToCsv([
+      makeJob({ next_action_at: '2026-08-10T09:00:00.000Z', archived_at: '2026-07-20T00:00:00.000Z' }),
+    ]);
+    const [, row] = csv.split('\r\n');
+    const cells = row.split(',');
+    expect(cells[JOBS_CSV_COLUMNS.indexOf('next_action_at')]).toBe('2026-08-10T09:00:00.000Z');
+    expect(cells[JOBS_CSV_COLUMNS.indexOf('archived_at')]).toBe('2026-07-20T00:00:00.000Z');
+  });
+
+  it('renders next_action_at empty when unset', () => {
+    const csv = jobsToCsv([makeJob({ next_action_at: null })]);
+    const [, row] = csv.split('\r\n');
+    expect(row.split(',')[JOBS_CSV_COLUMNS.indexOf('next_action_at')]).toBe('');
   });
 });

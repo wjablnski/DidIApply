@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Job } from '@/types/job';
-import { countByStatus, formatMoney, groupJobsByStatus, isOfferWin } from './board';
+import {
+  archivedCountByStatus,
+  countByStatus,
+  formatMoney,
+  groupJobsByStatus,
+  isArchived,
+  isOfferWin,
+} from './board';
 
 function makeJob(overrides: Partial<Job> & Pick<Job, 'id' | 'status' | 'created_at'>): Job {
   return {
@@ -71,6 +78,75 @@ describe('countByStatus', () => {
     expect(counts.saved).toBe(2);
     expect(counts.offer).toBe(1);
     expect(counts.ghosted).toBe(0);
+  });
+});
+
+describe('isArchived', () => {
+  it('is false when archived_at is null', () => {
+    const job = makeJob({
+      id: 'a',
+      status: 'saved',
+      created_at: '2026-07-01T00:00:00.000Z',
+      archived_at: null,
+    });
+    expect(isArchived(job)).toBe(false);
+  });
+
+  it('is true when archived_at is set', () => {
+    const job = makeJob({
+      id: 'a',
+      status: 'saved',
+      created_at: '2026-07-01T00:00:00.000Z',
+      archived_at: '2026-07-10T00:00:00.000Z',
+    });
+    expect(isArchived(job)).toBe(true);
+  });
+});
+
+describe('archivedCountByStatus', () => {
+  it('counts only archived jobs per status, zero elsewhere', () => {
+    const jobs = [
+      makeJob({
+        id: 'a',
+        status: 'rejected',
+        created_at: '2026-07-01T00:00:00.000Z',
+        archived_at: '2026-07-10T00:00:00.000Z',
+      }),
+      makeJob({
+        id: 'b',
+        status: 'rejected',
+        created_at: '2026-07-02T00:00:00.000Z',
+        archived_at: '2026-07-11T00:00:00.000Z',
+      }),
+      makeJob({
+        id: 'c',
+        status: 'ghosted',
+        created_at: '2026-07-03T00:00:00.000Z',
+        archived_at: null,
+      }),
+    ];
+    const counts = archivedCountByStatus(jobs);
+    expect(counts.rejected).toBe(2);
+    expect(counts.ghosted).toBe(0);
+    expect(counts.saved).toBe(0);
+  });
+
+  it('does not count non-archived jobs even when other jobs in the same status are archived', () => {
+    const jobs = [
+      makeJob({
+        id: 'a',
+        status: 'saved',
+        created_at: '2026-07-01T00:00:00.000Z',
+        archived_at: '2026-07-10T00:00:00.000Z',
+      }),
+      makeJob({
+        id: 'b',
+        status: 'saved',
+        created_at: '2026-07-02T00:00:00.000Z',
+        archived_at: null,
+      }),
+    ];
+    expect(archivedCountByStatus(jobs).saved).toBe(1);
   });
 });
 

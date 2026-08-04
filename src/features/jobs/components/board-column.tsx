@@ -10,7 +10,7 @@ import { cardWindow, shouldVirtualize } from '@/features/jobs/lib/window';
 import { Badge } from '@/components/ui/badge';
 import { DURATION, EASE_OUT } from '@/lib/motion';
 import { cn } from '@/lib/utils';
-import { DraggableJobCard } from './job-card';
+import { DraggableJobCard, StaticJobCard } from './job-card';
 
 /**
  * The column's CSS, as numbers the window arithmetic can use (Spec 23 §4.4).
@@ -27,8 +27,12 @@ const CARD_GAP = 8;
 const ROW_STRIDE = 88 + CARD_GAP;
 const ESTIMATED_VIEWPORT = 640;
 
-/** Pipeline stage hues (Spec 07): a colour marker so status reads at a glance. */
-const STATUS_DOT: Record<JobStatus, string> = {
+/**
+ * Pipeline stage hues (Spec 07): a colour marker so status reads at a glance.
+ * Exported so the mobile lane selector (Spec 29 §3.1) draws the same dot next
+ * to the same status rather than a second hand-picked copy that could drift.
+ */
+export const STATUS_DOT: Record<JobStatus, string> = {
   saved: 'bg-pipeline-saved',
   applied: 'bg-pipeline-applied',
   interviewing: 'bg-pipeline-interviewing',
@@ -59,14 +63,45 @@ export function BoardColumn({
   count,
   jobs,
   dragActive,
+  showHeader = true,
+  draggable = true,
+  archivedCount = 0,
+  archivedJobs = [],
+  revealed = false,
+  onToggleReveal,
 }: {
   status: JobStatus;
   count: number;
   /** Already excludes the card currently in the air (see `board.tsx`). */
   jobs: BoardJob[];
   dragActive: boolean;
+  /**
+   * The mobile lane (Spec 29 §3.2) is named by the lane selector above it, so
+   * the column's own status dot + name + count badge would say the same thing
+   * twice — suppressed there, shown everywhere else.
+   */
+  showHeader?: boolean;
+  /**
+   * The mobile lane has nowhere to drag a card to (Spec 29 §2.1), so its cards
+   * skip `useDraggable` entirely rather than being disabled draggables — the
+   * column stays droppable (harmless; nothing there ever lifts a card).
+   */
+  draggable?: boolean;
+  /**
+   * Archiving hides jobs from the column by default (Spec 30 §4.3) — the count
+   * stays visible so it never reads as data loss, and a one-click toggle brings
+   * them back. Desktop-only: the mobile lane suppresses `showHeader`, and there
+   * is nowhere else in that layout to put the control without duplicating the
+   * lane selector's own count badge.
+   */
+  archivedCount?: number;
+  /** Rendered only when `revealed` — never counted toward virtualization. */
+  archivedJobs?: BoardJob[];
+  revealed?: boolean;
+  onToggleReveal?: () => void;
 }) {
   const tStatus = useTranslations('board.status');
+  const tArchived = useTranslations('board.archivedToggle');
   const { setNodeRef, isOver } = useDroppable({ id: status });
   const showSlot = dragActive && isOver;
 
@@ -152,15 +187,28 @@ export function BoardColumn({
       className="flex min-w-44 flex-1 flex-col overflow-hidden rounded-lg border bg-muted/40"
       aria-label={tStatus(status)}
     >
-      <div className="flex items-center justify-between gap-2 border-b px-2.5 py-2">
-        <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
-          <span className={cn('size-2 shrink-0 rounded-sm', STATUS_DOT[status])} aria-hidden />
-          <span className="truncate">{tStatus(status)}</span>
-        </span>
-        <Badge variant="secondary" className="shrink-0 font-mono tabular-nums">
-          {count}
-        </Badge>
-      </div>
+      {showHeader ? (
+        <div className="flex items-center justify-between gap-2 border-b px-2.5 py-2">
+          <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+            <span className={cn('size-2 shrink-0 rounded-sm', STATUS_DOT[status])} aria-hidden />
+            <span className="truncate">{tStatus(status)}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2">
+            {archivedCount > 0 && onToggleReveal ? (
+              <button
+                type="button"
+                onClick={onToggleReveal}
+                className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+              >
+                {revealed ? tArchived('hide') : tArchived('show', { count: archivedCount })}
+              </button>
+            ) : null}
+            <Badge variant="secondary" className="font-mono tabular-nums">
+              {count}
+            </Badge>
+          </span>
+        </div>
+      ) : null}
       <div
         ref={setScroller}
         className={cn(
@@ -189,7 +237,7 @@ export function BoardColumn({
             */}
             {visible.map((job) => (
               <div key={job.id} data-board-row>
-                <DraggableJobCard job={job} />
+                {draggable ? <DraggableJobCard job={job} /> : <StaticJobCard job={job} />}
               </div>
             ))}
             {slot}
@@ -214,13 +262,24 @@ export function BoardColumn({
                   exit={{ opacity: 0, scale: 0.96 }}
                   transition={{ duration: DURATION.feedback, ease: EASE_OUT }}
                 >
-                  <DraggableJobCard job={job} />
+                  {draggable ? <DraggableJobCard job={job} /> : <StaticJobCard job={job} />}
                 </motion.div>
               ))}
             </AnimatePresence>
             {slot}
           </>
         )}
+        {revealed && archivedJobs.length > 0 ? (
+          // Archived cards never enter `jobs`/the window above — an archive-heavy
+          // column would otherwise inflate the virtualization arithmetic for cards
+          // that are hidden by default. Always static: an archived card is not a
+          // drop target for the pipeline it just left (Spec 30 §4.3).
+          <div className="mt-2 flex flex-col gap-2 border-t pt-2">
+            {archivedJobs.map((job) => (
+              <StaticJobCard key={job.id} job={job} />
+            ))}
+          </div>
+        ) : null}
       </div>
     </section>
   );
