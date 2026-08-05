@@ -170,6 +170,12 @@ export const JobFields = z.object({
   /** Other URLs this one posting was seen at; grows when a duplicate is merged in. */
   alternate_urls: z.array(z.string()).default([]),
   /**
+   * Canonical grouping key from `normalizeCompany()` (migration 0017, Spec 33
+   * §5) — powers the cross-user employer-response aggregate. Written by the
+   * two ingress writers only; never appears in `JobUpdate`/`ManualJobUpdate`.
+   */
+  company_key: z.string().nullable().default(null),
+  /**
    * The user's own next step for this job — an interview, a follow-up, a
    * deadline — never an event that happened (migration 0016, Spec 30 §3).
    *

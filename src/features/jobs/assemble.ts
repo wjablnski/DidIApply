@@ -11,6 +11,7 @@ import type { GhostReason } from '@/types/job';
 import type { ExtractedJobDraft, ExtractorKind, ParsedJobPayload } from '@/types/parse-job';
 import { summarizeGhost, type GhostSummary } from '@/features/ghostbuster/rules';
 import { dedupeReasons } from '@/features/ghostbuster/heuristics';
+import { normalizeCompany } from '@/features/jobs/lib/duplicates';
 
 function isHttpUrl(url: string | null): url is string {
   if (!url) return false;
@@ -115,6 +116,7 @@ export function toJobInsert(
     ...duplicate,
     title: payload.title,
     company: payload.company,
+    company_key: normalizeCompany(payload.company),
     salary_min: payload.salary_min,
     salary_max: payload.salary_max,
     currency: payload.currency,

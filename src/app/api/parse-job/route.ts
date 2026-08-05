@@ -13,13 +13,15 @@ import {
 } from '@/features/observability/record-failure';
 import { sourceUrlFromBody } from '@/features/observability/lib/record';
 import { runHeuristics } from '@/features/ghostbuster/heuristics';
+import { lookupEmployerStats } from '@/features/ghostbuster/employer-lookup';
+import type { EmployerResponseStats } from '@/features/ghostbuster/employer-response';
 import { assembleParsedJob, resolveJobUrl, toJobInsert } from '@/features/jobs/assemble';
 import {
   detectDuplicate,
   duplicateColumns,
   DUPLICATE_CANDIDATE_COLUMNS,
 } from '@/features/jobs/lib/duplicate-lookup';
-import { priorPostingFrom } from '@/features/jobs/lib/duplicates';
+import { priorPostingFrom, normalizeCompany } from '@/features/jobs/lib/duplicates';
 
 /**
  * POST /api/parse-job — Spec 02 (deterministic). Thin orchestration: the
@@ -122,12 +124,33 @@ export async function POST(request: Request) {
       },
     );
 
+    // 6.5. Cross-user employer response signal (Spec 33 §4, §6) — advisory like
+    //      the duplicate scan above, and runs on both persist and preview
+    //      (`persist: false`) paths, since a scan should see the same score a
+    //      save would produce. Never the service-role client: the k-anonymity
+    //      and withholding gates live inside the `security definer` RPC itself.
+    const employerStats = await lookupEmployerStats(async () => {
+      const { data, error } = await supabase.rpc('company_response_stats', {
+        p_company_key: normalizeCompany(extracted.company),
+      });
+      if (error) throw error;
+      const row = data?.[0];
+      if (!row) return null;
+      const stats: EmployerResponseStats = {
+        decided: Number(row.decided),
+        unanswered: Number(row.unanswered),
+        users: Number(row.users),
+      };
+      return stats;
+    });
+
     // 7. Deterministic ghost heuristics + score.
     const heuristicReasons = runHeuristics({
       extracted,
       signals: req.signals,
       sourceUrl: req.sourceUrl,
       priorPosting: priorPostingFrom(match),
+      employerStats,
     });
     const assembled = assembleParsedJob({
       extracted,

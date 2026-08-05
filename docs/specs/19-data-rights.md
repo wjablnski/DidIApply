@@ -42,6 +42,7 @@ happens to it on account deletion:
 | `public.job_events` | the append-only status timeline (Spec 13) | `on delete cascade` (FK → `public.jobs`) |
 | `public.job_notes` | the user's own notes (Spec 13) | `on delete cascade` (FK → `public.jobs`) |
 | `public.rate_limit_hits` | `subject` is `ip:<addr>` or `email:<sha256>` — **never plaintext** (Spec 09) | **not reached, by design — see §4.4** |
+| Employer response aggregate (Spec 33) | no storage — `company_response_stats(company_key)` computes live over other users' `jobs`/`job_events` rows on each call | **N/A — nothing is retained; a deleted user's applications drop out of the live query through the existing cascade** |
 
 The cascade chain is **already wired** in [`0001_init.sql`](../../supabase/migrations/0001_init.sql)
 and the Phase 17 migration — every FK down from `auth.users` is `on delete cascade`. So deletion is
@@ -161,6 +162,12 @@ risk *as decoration*; a real destructive action is the exception the token exist
   posting and not an identity; §2 of that spec pins it to non-personal diagnostics precisely so this
   question does not arise. If it ever carried `user_id`, deletion would have to reach it — Spec 20 §2
   is what keeps that true.
+- **The employer response aggregate** (Spec 33, if it has shipped) needs no deletion step because
+  there is nothing stored to delete — `company_response_stats(company_key)` is computed **live**,
+  on every call, over the current `jobs`/`job_events` rows. The moment a user's account is erased,
+  the cascade in §1 removes their `jobs` and `job_events` rows, and the next call to the function
+  simply sees one fewer contributor — there is no cached count, snapshot, or materialized view that
+  could go on citing a deleted user's applications after the fact.
 
 ---
 

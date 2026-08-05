@@ -352,7 +352,7 @@ card at the moment of the decision rather than on a page nobody visits twice.
 
 One spec, [33](specs/33-employer-response-signal.md). One item.
 
-- **9.1 — The ghost score knows nothing about the employer.** All nine rules in
+- ~~**9.1 — The ghost score knows nothing about the employer.**~~ ✅ All nine rules in
   [`rules.ts`](../src/features/ghostbuster/rules.ts) are properties of **the page** — age, expiry,
   salary disclosure, boilerplate, domain match. They are proxies for the thing the score is trying to
   predict, and the thing itself has been in the database unread since Phase 17: every status move is an
@@ -361,7 +361,7 @@ One spec, [33](specs/33-employer-response-signal.md). One item.
   emitting **nothing** for an unknown employer, and carrying a band rather than a count. The aggregate is
   a **score input, not a page**, enforced structurally: the SQL function takes one company and returns one
   row, so no query in the system can produce a ranking. → [Spec 33](specs/33-employer-response-signal.md),
-  Phase 35, migration `0017`.
+  Phase 35, migration `0017`, applied.
 
 **Nothing in this tier is blocked.** Its three real costs are written down in the spec rather than
 discovered later: a `company_key` column (because grouping happens in SQL and the canonical normalizer is
@@ -434,9 +434,11 @@ whether or not anything is published.
    changed for it: the operator page now has a Traffic panel (so Spec 27's `robots.ts`/`sitemap.ts`
    have one more surface that must stay unenumerable, not one fewer), and 7.1 remains pending, which
    is the ordering constraint on 8.5 above.
-14. **Tier 9 (Phase 35) sits behind Tier 8**, and the ordering is discipline rather than dependency —
+14. ~~**Tier 9 (Phase 35) sits behind Tier 8**, and the ordering is discipline rather than dependency —
    9.1 needs nothing from Phases 29–34 and could technically land in any gap, like 34. It waits because
    Tier 8 is mid-flight and finishing a tier beats starting one. Two things to check when it starts, per
    the tier-start rule: Phase 32 adds an **`archived`** view over the board, and 9.1's aggregate must
    ignore it (an archived application is still an application — the same assertion Spec 30 makes about
-   every other metric), and Phase 32's `0016` means 9.1's migration is `0017`, not `0016`.
+   every other metric), and Phase 32's `0016` means 9.1's migration is `0017`, not `0016`.~~ ✅ Shipped
+   2026-08-05: `company_response_stats` carries no `archived_at` filter, so an archived job counts like
+   any other, and the migration landed as `0017_company_key_and_response_stats.sql` as predicted.

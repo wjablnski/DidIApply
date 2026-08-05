@@ -144,7 +144,8 @@
       "vague_description": "Ogólnikowy, szablonowy opis",
       "evergreen_language": "Język stałej rekrutacji („zawsze zatrudniamy”)",
       "data_harvest_signals": "Możliwe zbieranie danych kandydatów",
-      "mismatched_company": "Niezgodność tytułu, firmy i domeny"
+      "mismatched_company": "Niezgodność tytułu, firmy i domeny",
+      "employer_rarely_replies": "Większość kandydatów zgłasza brak odpowiedzi od tego pracodawcy"
     },
     "salary": {
       "range": "{min} – {max}",
@@ -523,7 +524,7 @@
     "extensionTitle": "Rozszerzenie przeglądarki",
     "extensionBody": "Rozszerzenie czyta ogłoszenie lokalnie w Twojej przeglądarce (dane strukturalne i adaptery per portal — bez AI, bez osób trzecich) i wysyła na nasz serwer wyłącznie strukturalny szkic oferty, gdy ją zapisujesz. Treść stron nie trafia nigdzie indziej.",
     "useTitle": "Jak wykorzystujemy dane",
-    "useBody": "Aby świadczyć usługę: pokazywać Twoją tablicę, wyliczać wyniki ryzyka ghostingu i tworzyć analitykę. Ograniczamy liczbę żądań, by chronić usługę przed nadużyciami, przechowując przy tym wyłącznie jednokierunkowy skrót identyfikatorów, nigdy tekst jawny.",
+    "useBody": "Aby świadczyć usługę: pokazywać Twoją tablicę, wyliczać wyniki ryzyka ghostingu i tworzyć analitykę. Wyliczając wynik ryzyka ghostingu, możemy też uwzględnić, jak często inni użytkownicy DidIApply w ogóle otrzymują odpowiedź od tego samego pracodawcy — wykorzystujemy do tego wyłącznie zbiorczy, zanonimizowany wskaźnik, nigdy listę aplikacji ani danych innych użytkowników, i nigdy nie pojawia się on w żadnej liście ani rankingu pracodawców. Ograniczamy liczbę żądań, by chronić usługę przed nadużyciami, przechowując przy tym wyłącznie jednokierunkowy skrót identyfikatorów, nigdy tekst jawny.",
     "processorsTitle": "Kto przetwarza Twoje dane",
     "processorsBody": "Do świadczenia usługi korzystamy z Supabase (baza danych, uwierzytelnianie i hosting) oraz [DOSTAWCA HOSTINGU] (hosting aplikacji), na podstawie umów powierzenia przetwarzania; nie wykorzystują one Twoich danych do własnych celów. Jeśli logujesz się przez Google lub GitHub, ten dostawca przetwarza dane potrzebne do uwierzytelnienia (np. Twój adres e-mail) — w tym zakresie może działać jako niezależny administrator, a nie nasz podmiot przetwarzający, zgodnie z własną polityką prywatności dostawcy. Nie sprzedajemy Twoich danych ani nie udostępniamy ich reklamodawcom.",
     "retentionTitle": "Jak długo przechowujemy dane",

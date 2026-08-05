@@ -7,6 +7,7 @@
  */
 
 import type { JobCreate } from '@/types/job';
+import { normalizeCompany } from '@/features/jobs/lib/duplicates';
 
 /**
  * Returned by `createJob` when the URL is already on the user's board.
@@ -60,6 +61,7 @@ export function toCreateInsert(
     ...duplicate,
     title: payload.title.trim(),
     company: payload.company.trim(),
+    company_key: normalizeCompany(payload.company.trim()),
     salary_min: payload.salary_min,
     salary_max: payload.salary_max,
     currency: emptyToNull(payload.currency),
