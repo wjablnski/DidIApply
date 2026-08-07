@@ -10,6 +10,7 @@
 import { isRepostFromHistory, type PriorPosting } from '@/features/jobs/lib/duplicates';
 import type { GhostReason } from '@/types/job';
 import type { ExtractedJobDraft } from '@/types/parse-job';
+import { employerResponseReason, type EmployerResponseStats } from './employer-response';
 import { type GhostRuleCode, reasonFromCode } from './rules';
 
 /** A posting older than this many days is `stale_posting`. */
@@ -198,6 +199,13 @@ export interface HeuristicInput {
    * normal case, and is why it is optional rather than nullable-and-required.
    */
   priorPosting?: PriorPosting;
+  /**
+   * The cross-user `company_response_stats` RPC result (Spec 33 §4), supplied
+   * by the route. Absent whenever the lookup was withheld or failed — the
+   * rule is advisory and must degrade to "no employer reason" silently, the
+   * same contract `priorPosting` already follows.
+   */
+  employerStats?: EmployerResponseStats | null;
   /** Injected for deterministic tests; defaults to now. */
   now?: Date;
 }
@@ -265,6 +273,11 @@ export function runHeuristics(input: HeuristicInput): GhostReason[] {
 
   if (isCompanyDomainMismatch(extracted.company, input.sourceUrl)) {
     reasons.push(reasonFromCode('mismatched_company'));
+  }
+
+  const employerReason = employerResponseReason(input.employerStats);
+  if (employerReason) {
+    reasons.push(employerReason);
   }
 
   return reasons;

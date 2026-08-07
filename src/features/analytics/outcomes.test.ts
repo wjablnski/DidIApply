@@ -17,6 +17,7 @@ function makeJob(id: string): Job {
     user_id: '22222222-2222-4222-8222-222222222222',
     title: `Engineer ${seq}`,
     company: 'Acme',
+    company_key: null,
     salary_min: null,
     salary_max: null,
     currency: null,

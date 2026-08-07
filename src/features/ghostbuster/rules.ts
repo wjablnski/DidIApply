@@ -17,6 +17,7 @@ export const GHOST_RULE_CODES = [
   'evergreen_language',
   'data_harvest_signals',
   'mismatched_company',
+  'employer_rarely_replies',
 ] as const;
 
 export type GhostRuleCode = (typeof GHOST_RULE_CODES)[number];
@@ -54,6 +55,20 @@ export const GHOST_RULES: Record<GhostRuleCode, GhostRuleDef> = {
   evergreen_language: { code: 'evergreen_language', label: 'Evergreen "always hiring" language', weight: 20, severity: 'high', source: 'text' },
   data_harvest_signals: { code: 'data_harvest_signals', label: 'Possible data-harvesting signals', weight: 22, severity: 'high', source: 'text' },
   mismatched_company: { code: 'mismatched_company', label: 'Title/company/domain mismatch', weight: 12, severity: 'medium', source: 'heuristic' },
+  /**
+   * Spec 33 — the only rule fed by other users' history rather than this
+   * posting. Registry default is the >=0.5 unanswered-rate tier (weight 12,
+   * medium); the >=0.7 tier overrides to weight 20/high via `reasonFromCode`.
+   * 20 is deliberately below `expired_posting`/`reposted_frequently` (25 each)
+   * so this rule alone can never push a job into `high_risk` (score >= 60).
+   */
+  employer_rarely_replies: {
+    code: 'employer_rarely_replies',
+    label: 'Most applicants report no reply from this employer',
+    weight: 12,
+    severity: 'medium',
+    source: 'heuristic',
+  },
 };
 
 /** Clamp a raw score into the valid 0–100 integer range. */

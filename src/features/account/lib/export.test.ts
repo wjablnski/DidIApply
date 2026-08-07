@@ -25,6 +25,7 @@ function makeJob(overrides: Partial<Job> = {}): Job {
     user_id: PROFILE.id,
     title: 'Backend Engineer',
     company: 'Acme',
+    company_key: 'acme',
     salary_min: 18000,
     salary_max: 24000,
     currency: 'PLN',

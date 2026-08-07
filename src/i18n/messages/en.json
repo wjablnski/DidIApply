@@ -144,7 +144,8 @@
       "vague_description": "Vague, boilerplate description",
       "evergreen_language": "Evergreen “always hiring” language",
       "data_harvest_signals": "Possible data-harvesting signals",
-      "mismatched_company": "Title/company/domain mismatch"
+      "mismatched_company": "Title/company/domain mismatch",
+      "employer_rarely_replies": "Most applicants report no reply from this employer"
     },
     "salary": {
       "range": "{min} – {max}",
@@ -523,7 +524,7 @@
     "extensionTitle": "The browser extension",
     "extensionBody": "The extension reads the job posting locally in your browser (structured data and per-site adapters — no AI, no third parties) and sends only a structured draft of the posting to our server when you save it. Page content is never sent anywhere else.",
     "useTitle": "How we use it",
-    "useBody": "To run the service: to show your board, compute ghost-risk scores, and produce your analytics. We limit request rates to protect the service from abuse, keeping only a one-way hash of the identifiers involved, never plaintext.",
+    "useBody": "To run the service: to show your board, compute ghost-risk scores, and produce your analytics. When we compute a ghost-risk score, we may also factor in how often other users of DidIApply report ever hearing back from the same employer — this uses only an aggregate, anonymous rate, never a list of applications or other users' details, and never appears in any list or ranking of employers. We limit request rates to protect the service from abuse, keeping only a one-way hash of the identifiers involved, never plaintext.",
     "processorsTitle": "Who processes your data",
     "processorsBody": "We use Supabase (database, authentication and hosting) and [HOSTING PROVIDER] (application hosting) to run the service, under data-processing terms; they do not use your data for their own purposes. If you sign in with Google or GitHub, that provider processes the data needed to authenticate you (such as your email address) — for that part, it may act as an independent controller rather than our processor, under its own privacy policy. We do not sell your data or share it with advertisers.",
     "retentionTitle": "How long we keep it",
