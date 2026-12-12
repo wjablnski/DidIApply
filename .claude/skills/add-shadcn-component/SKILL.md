@@ -24,7 +24,12 @@ npx shadcn@latest add <name> [<name> ...] -y
 ```
 
 Already installed: button, card, dialog, badge, dropdown-menu, tabs, sonner, switch, input, label,
-select, tooltip, separator, skeleton.
+select, tooltip, separator, skeleton, calendar, popover.
+
+> **CLI quirk (shadcn 4.24.1):** `add` wrote `import { cn } from "cn"` into the new files and added a
+> bogus `cn` dependency, despite `components.json` saying `@/lib/utils`. Check the new files' imports
+> and `package.json` after every `add`. It also prompts to overwrite `button.tsx`; answer **no**
+> (`yes n | npx shadcn@latest add …`) so the existing primitive stays pristine.
 
 ## Composition notes (Base UI, not Radix)
 

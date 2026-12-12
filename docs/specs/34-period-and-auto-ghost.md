@@ -35,12 +35,13 @@ Two requests from the user, both about a board that has been in use for months.
 
 ### 2.2 Controls and URL
 
-- A **period bar** above the board/analytics tabs: "This month", "All", and *From* / *To* **date
-  pickers** (native `<input type="date">`: the browser's own calendar, keyboard-operable and localized,
-  no date-picker dependency). Any day can be picked, not only months that hold applications. In "All"
-  mode the pickers show the whole history (earliest application to today). One control drives both
-  tabs, so the two never disagree about which dates they show.
-- A cleared or half-typed picker is ignored rather than snapping the board to another period.
+- A **period bar** above the board/analytics tabs: "This month", "All", and a **date-range button**
+  that opens the shadcn **Calendar** (`react-day-picker`, range mode, localized pl/en, month/year
+  dropdowns, two months on desktop and one on a phone) in a **Popover**. Any day can be picked. The
+  first click picks the start, the second the end, in either order; the period applies on the second
+  click, so a half-picked range never empties the board, and closing the popover mid-pick abandons it.
+  In "All" mode the button shows the whole history (earliest application to today). One control drives
+  both tabs, so the two never disagree about which dates they show.
 - Bounds picked in the wrong order are put in order, never rejected.
 - A line under the bar states **"Showing N of M jobs"**. Saved jobs are always visible, so a board that
   looks full can still be hiding most of its applications; the count makes that visible.

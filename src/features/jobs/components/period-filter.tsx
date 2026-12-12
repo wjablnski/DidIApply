@@ -1,56 +1,74 @@
 'use client';
 
-import { useId } from 'react';
-import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+import { CalendarIcon } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import { enUS, pl } from 'react-day-picker/locale';
 
 import {
+  dateToDayKey,
+  dayKeyToDate,
+  dayLabel,
   historySpan,
-  isDayKey,
   rangePeriod,
   samePeriod,
   type DayKey,
 } from '@/features/jobs/lib/period';
+import { useIsDesktop } from '@/features/jobs/lib/breakpoint';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useJobs, useNow, usePeriod, usePeriodJobs, useTimeZone } from './board-context';
 
 /**
  * The period bar above the tabs (Spec 34 §2.2). One control drives the board
  * and analytics, so the two never show different dates.
  *
- * "This month" and "All" are one click; the two date pickers pick any from–to
- * range of days. They are native `<input type="date">`: the browser's own
- * calendar, keyboard-operable and localized, with no date-picker dependency.
- * Picking bounds in the wrong order is not an error: `rangePeriod` puts them in
- * order. A line under the controls says how many jobs the period shows,
- * because saved jobs are always visible and a board that looks full can still
- * be hiding most of its applications.
+ * "This month" and "All" are one click. The date-range button opens the
+ * shadcn calendar in a popover: the **first click picks the start, the second
+ * the end**, in either order (`rangePeriod` sorts them), and the period
+ * applies on the second click. Until then the board keeps its current period,
+ * so a half-picked range never empties it. A line under the controls says how
+ * many jobs the period shows, because saved jobs are always visible and a
+ * board that looks full can still be hiding most of its applications.
  */
 export function PeriodFilter() {
   const t = useTranslations('dashboard.period');
+  const locale = useLocale();
   const { period, defaultPeriod, setPeriod } = usePeriod();
   const allJobs = useJobs();
   const shown = usePeriodJobs().length;
   const now = useNow();
   const timeZone = useTimeZone();
-  const fromId = useId();
-  const toId = useId();
+  // Two months side by side on desktop; one on a phone, where two overflow.
+  const isDesktop = useIsDesktop();
+  const [open, setOpen] = useState(false);
+  /** The start picked by the first click, while the end is still to come. */
+  const [pendingStart, setPendingStart] = useState<DayKey | null>(null);
 
   // Nothing to narrow on a brand-new board: the first-run screen stays clean
   // (Spec 26 §3.2).
   if (allJobs.length === 0) return null;
 
-  // In "all" mode the pickers show the whole history, so narrowing starts
-  // from it rather than from two empty fields.
+  // In "all" mode the button shows the whole history, so it never reads empty.
   const bounds = period.kind === 'range' ? period : historySpan(allJobs, now, timeZone);
   const isThisMonth = samePeriod(period, defaultPeriod);
   const isAll = period.kind === 'all';
+  const rangeLabel = `${dayLabel(bounds.from, locale)} – ${dayLabel(bounds.to, locale)}`;
 
-  // A cleared or half-typed field reports '' (or an invalid day): ignore it
-  // rather than snapping the board to some other period mid-edit.
-  const pick = (value: string, other: DayKey) => {
-    if (isDayKey(value)) setPeriod(rangePeriod(value, other));
+  const selected = pendingStart
+    ? { from: dayKeyToDate(pendingStart), to: undefined }
+    : { from: dayKeyToDate(bounds.from), to: dayKeyToDate(bounds.to) };
+
+  const pickDay = (day: Date) => {
+    const key = dateToDayKey(day);
+    if (pendingStart === null) {
+      setPendingStart(key);
+      return;
+    }
+    setPeriod(rangePeriod(pendingStart, key));
+    setPendingStart(null);
+    setOpen(false);
   };
 
   return (
@@ -72,28 +90,44 @@ export function PeriodFilter() {
         >
           {t('all')}
         </Button>
-        <div className="flex flex-wrap items-center gap-2">
-          <Label htmlFor={fromId} className="text-sm text-muted-foreground">
-            {t('from')}
-          </Label>
-          <Input
-            id={fromId}
-            type="date"
-            value={bounds.from}
-            onChange={(event) => pick(event.target.value, bounds.to)}
-            className="h-8 w-40 font-mono tabular-nums dark:[color-scheme:dark]"
+        <Popover
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            // Closing mid-pick abandons the half-picked range.
+            if (!next) setPendingStart(null);
+          }}
+        >
+          <PopoverTrigger
+            render={
+              <Button
+                size="sm"
+                variant={!isThisMonth && !isAll ? 'secondary' : 'outline'}
+                aria-label={t('rangeLabel', { range: rangeLabel })}
+                className="font-mono tabular-nums"
+              >
+                <CalendarIcon aria-hidden />
+                {rangeLabel}
+              </Button>
+            }
           />
-          <Label htmlFor={toId} className="text-sm text-muted-foreground">
-            {t('to')}
-          </Label>
-          <Input
-            id={toId}
-            type="date"
-            value={bounds.to}
-            onChange={(event) => pick(event.target.value, bounds.from)}
-            className="h-8 w-40 font-mono tabular-nums dark:[color-scheme:dark]"
-          />
-        </div>
+          <PopoverContent align="start" className="w-auto">
+            <p className="px-1 text-xs text-muted-foreground" aria-live="polite">
+              {pendingStart === null ? t('pickStart') : t('pickEnd')}
+            </p>
+            <Calendar
+              mode="range"
+              selected={selected}
+              // The library's own range arithmetic is bypassed: two clicks
+              // always mean start and end, whatever was selected before.
+              onSelect={(_range, day) => pickDay(day)}
+              defaultMonth={dayKeyToDate(pendingStart ?? bounds.from)}
+              numberOfMonths={isDesktop ? 2 : 1}
+              captionLayout="dropdown"
+              locale={locale === 'pl' ? pl : enUS}
+            />
+          </PopoverContent>
+        </Popover>
       </div>
       <p className="text-xs text-muted-foreground" aria-live="polite">
         {t.rich('showing', {

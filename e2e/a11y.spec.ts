@@ -128,6 +128,30 @@ test('the job detail dialog is accessible once opened', async ({ browser }) => {
 });
 
 /**
+ * The period range picker (Spec 34 §2.2) is a shadcn calendar inside a popover:
+ * like the dialogs, it only exists after a click, so the static audits never
+ * see it. Audited in both themes because the calendar draws its own selected
+ * and in-range day colours.
+ */
+for (const theme of THEMES) {
+  test(`the period calendar is accessible once opened — ${theme}`, async ({ browser }) => {
+    const context = await browser.newContext({ colorScheme: theme, reducedMotion: 'reduce' });
+    await context.addCookies([
+      { name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' },
+    ]);
+    const page = await context.newPage();
+    await page.goto('/preview');
+
+    await page.getByRole('button', { name: /^Date range:/ }).click();
+    await expect(page.getByText('Pick the first day')).toBeVisible();
+
+    const results = await analyze(page);
+    expect(summarize(results.violations)).toEqual([]);
+    await context.close();
+  });
+}
+
+/**
  * The add-job form (Spec 11) is eleven inputs behind a trigger, which is both the
  * densest labelling surface in the app and unreachable by the static audits above
  * — they only see the button. Its error state is audited too: `aria-describedby`

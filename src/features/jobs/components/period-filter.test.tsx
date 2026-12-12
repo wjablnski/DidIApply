@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 
@@ -105,32 +105,28 @@ describe('PeriodFilter', () => {
     expect(setPeriod).toHaveBeenLastCalledWith(DECEMBER);
   });
 
-  it('shows the whole history in the pickers when everything is shown', () => {
+  it('shows the whole history on the range button when everything is shown', () => {
     renderFilter([BASE, OCTOBER], { kind: 'all' });
-    expect(screen.getByLabelText('From')).toHaveValue('2026-10-05');
-    expect(screen.getByLabelText('To')).toHaveValue('2026-12-12');
+    expect(
+      screen.getByRole('button', { name: 'Date range: Oct 5, 2026 – Dec 12, 2026. Change' }),
+    ).toBeInTheDocument();
   });
 
-  it('sets any day range from the date pickers, ordering the bounds', () => {
+  it('picks a range in the calendar: first click the start, second the end, in any order', async () => {
     const setPeriod = renderFilter([BASE, OCTOBER], DECEMBER);
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-11-17' } });
-    expect(setPeriod).toHaveBeenLastCalledWith({
-      kind: 'range',
-      from: '2026-11-17',
-      to: '2026-12-31',
-    });
-    // A "from" after "to" is put in order rather than rejected.
-    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-11-03' } });
-    expect(setPeriod).toHaveBeenLastCalledWith({
-      kind: 'range',
-      from: '2026-11-03',
-      to: '2026-12-01',
-    });
-  });
+    await userEvent.click(screen.getByRole('button', { name: /^Date range:/ }));
+    expect(await screen.findByText('Pick the first day')).toBeInTheDocument();
 
-  it('ignores a cleared picker instead of changing the period', () => {
-    const setPeriod = renderFilter([BASE], DECEMBER);
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '' } });
+    await userEvent.click(screen.getAllByRole('button', { name: /December 17/ })[0]);
     expect(setPeriod).not.toHaveBeenCalled();
+    expect(screen.getByText('Now pick the last day')).toBeInTheDocument();
+
+    // The end is earlier than the start: the range is put in order.
+    await userEvent.click(screen.getAllByRole('button', { name: /December 3/ })[0]);
+    expect(setPeriod).toHaveBeenLastCalledWith({
+      kind: 'range',
+      from: '2026-12-03',
+      to: '2026-12-17',
+    });
   });
 });

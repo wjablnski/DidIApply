@@ -10,8 +10,11 @@
 
 - The board, its summary and the analytics tab default to **this month's applications**, keyed on
   `applied_at` and bucketed in the viewer's zone (`DIA_TZ`, via `dayKey`).
-- A period bar above the tabs offers *This month*, *All*, and *From* / *To* date pickers (native
-  `<input type="date">`, any day), plus a "Showing N of M jobs" line.
+- A period bar above the tabs offers *This month*, *All*, and a date-range button opening the shadcn
+  Calendar in a Popover (any day: first click start, second click end), plus a "Showing N of M jobs"
+  line. New shadcn primitives: `calendar`, `popover` (deps `react-day-picker`, `date-fns`). The shadcn
+  CLI (4.24.1) generated `import { cn } from "cn"` in both and added a bogus `cn` package; the imports
+  were pointed at `@/lib/utils` (what `components.json` asks for) and the package removed.
 - Jobs never applied to (`applied_at` null) are **always visible**.
 - Momentum (applied today, streak, 14-day chart, weekly target, reach, response shape) is **not**
   filtered: it is anchored to today.

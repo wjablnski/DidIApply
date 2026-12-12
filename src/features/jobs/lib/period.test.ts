@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   currentMonthPeriod,
+  dateToDayKey,
+  dayKeyToDate,
+  dayLabel,
   filterByPeriod,
   historySpan,
   inPeriod,
@@ -194,5 +197,23 @@ describe('historySpan', () => {
       { applied_at: null },
     ];
     expect(historySpan(jobs, NOW, WARSAW)).toEqual({ from: '2026-10-02', to: '2026-12-12' });
+  });
+});
+
+describe('calendar conversions', () => {
+  it('round-trips a day key through a calendar date', () => {
+    for (const key of ['2026-01-01', '2026-02-28', '2028-02-29', '2026-12-31']) {
+      expect(dateToDayKey(dayKeyToDate(key))).toBe(key);
+    }
+  });
+  it('reads the local calendar day of a picked date', () => {
+    expect(dateToDayKey(new Date(2026, 10, 3, 23, 59))).toBe('2026-11-03');
+  });
+});
+
+describe('dayLabel', () => {
+  it('formats the day in the locale', () => {
+    expect(dayLabel('2026-12-01', 'en')).toBe('Dec 1, 2026');
+    expect(dayLabel('2026-12-01', 'pl')).toMatch(/^1 gru 2026/);
   });
 });

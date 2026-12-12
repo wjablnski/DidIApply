@@ -170,3 +170,38 @@ export function historySpan(
   }
   return { from: earliest, to: today };
 }
+
+/**
+ * A day key as the calendar wants it: a local-midnight `Date`. The picker
+ * deals in calendar days, not instants, so the browser's own zone is the right
+ * one here: it only has to round-trip through `dateToDayKey`.
+ */
+export function dayKeyToDate(key: DayKey): Date {
+  return new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10)));
+}
+
+/** The day key of a date the calendar picked (its local calendar day). */
+export function dateToDayKey(date: Date): DayKey {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/**
+ * A day's display form in `locale` ("1 gru 2026", "Dec 1, 2026"). Formatted in
+ * UTC from a UTC date, so the server and the browser produce the same string
+ * whatever the host's zone is.
+ */
+export function dayLabel(key: DayKey, locale: string): string {
+  const date = Date.UTC(
+    Number(key.slice(0, 4)),
+    Number(key.slice(5, 7)) - 1,
+    Number(key.slice(8, 10)),
+  );
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
+}
