@@ -154,6 +154,11 @@ export function TimelinePanel({ job }: { job: BoardJob }) {
                     from: entry.event.from_status ? tStatus(entry.event.from_status) : '',
                     to: entry.event.to_status ? tStatus(entry.event.to_status) : '',
                   })}
+                  {entry.event.automatic ? (
+                    <span className="block text-xs text-muted-foreground">
+                      {t('automatic')}
+                    </span>
+                  ) : null}
                 </p>
               ) : editing?.id === entry.id ? (
                 <div className="grid gap-2">

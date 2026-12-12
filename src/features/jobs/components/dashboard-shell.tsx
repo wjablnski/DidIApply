@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
@@ -11,6 +11,7 @@ import { createBoardStore } from '@/features/jobs/store/board-store';
 import { isOfferWin } from '@/features/jobs/lib/board';
 import { appendPosition, isLastInColumn } from '@/features/jobs/lib/ordering';
 import { boardTabUrl, DEFAULT_BOARD_TAB, type BoardTab } from '@/features/jobs/lib/board-tabs';
+import { currentMonthPeriod, periodUrl, type Period } from '@/features/jobs/lib/period';
 import {
   archiveJob,
   createJob,
@@ -29,6 +30,7 @@ import { BoardSummary } from './board-summary';
 import { DeleteJobDialog } from './delete-job-dialog';
 import { JobDetailDialog } from './job-detail-dialog';
 import { OfferCelebration } from './offer-celebration';
+import { PeriodFilter } from './period-filter';
 
 /**
  * Client shell owning the board store + the optimistic-mutation orchestration
@@ -41,6 +43,7 @@ export function DashboardShell({
   events = [],
   initialSelectedId = null,
   initialTab = DEFAULT_BOARD_TAB,
+  initialPeriod,
   now,
   timeZone = defaultTimeZone,
   weeklyTarget = null,
@@ -63,6 +66,11 @@ export function DashboardShell({
    * whichever one it asked for.
    */
   initialTab?: BoardTab;
+  /**
+   * The period the URL asked for, already narrowed by `resolvePeriod` on the
+   * server (Spec 34 §2). Omitted means the viewer's current month.
+   */
+  initialPeriod?: Period;
   /**
    * Reference instant for the silence timer (Spec 10 §7), in epoch ms, taken in
    * the **server render**. Never `Date.now()` during render — that desynchronises
@@ -93,6 +101,31 @@ export function DashboardShell({
   const [store] = useState(() => createBoardStore(initialJobs));
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
   const [tab, setTab] = useState<BoardTab>(initialTab);
+  // The default is derived from the server's `now` and zone, never from the
+  // clock during render, so server and client agree on "this month".
+  const defaultPeriod = useMemo(() => currentMonthPeriod(now, timeZone), [now, timeZone]);
+  const [period, setPeriodState] = useState<Period>(initialPeriod ?? defaultPeriod);
+  /**
+   * Same URL posture as the tab: `history.replaceState`, not `router.replace`.
+   * The server render only needs the initial value, so a soft navigation per
+   * change would re-run the page's reads for identical data, and a filter
+   * change is not a history entry.
+   */
+  const setPeriod = useCallback(
+    (next: Period) => {
+      setPeriodState(next);
+      window.history.replaceState(
+        null,
+        '',
+        periodUrl(
+          window.location.pathname + window.location.search + window.location.hash,
+          next,
+          defaultPeriod,
+        ),
+      );
+    },
+    [defaultPeriod],
+  );
   /**
    * The job whose deletion is awaiting confirmation (`null` = nothing pending).
    *
@@ -351,6 +384,9 @@ export function DashboardShell({
     timeZone,
     weeklyTarget,
     events,
+    period,
+    defaultPeriod,
+    setPeriod,
     openDetail: (id) => setSelectedId(id),
     closeDetail: () => setSelectedId(null),
     move,
@@ -369,6 +405,9 @@ export function DashboardShell({
         the board re-renders on every optimistic mutation, so per-card reveals
         would replay the animation every time a job moved (Spec 08 §5a).
       */}
+      <Reveal trigger="mount">
+        <PeriodFilter />
+      </Reveal>
       <Reveal trigger="mount">
         <BoardSummary />
       </Reveal>

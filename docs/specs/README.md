@@ -37,6 +37,7 @@ written before the relevant spec here exists and is approved.**
 25. **[25 — Traffic Analytics & Attack Visibility](25-traffic-analytics.md)** — who visits, what endpoints get called, and why no in-page script can ever see a DDoS.
 
 26. **[26 — Dead Ends](26-dead-ends.md)** — two screens that state a situation and offer nothing that would change it: the empty board, and the popup signed in as the wrong person.
+
 27. **[27 — The Mark](27-the-mark.md)** — icons, the shared card and crawler guidance: the product is invisible everywhere it is seen *before* it is used. **Unblocks backlog 4.4.**
 28. **[28 — The Frame](28-the-frame.md)** — the two layers wrapped around every page that were never written: failure/waiting states, and security response headers.
 29. **[29 — The Board on a Phone](29-board-on-a-phone.md)** — below `sm` the board is not a scaled-down board, it is one lane at a time.
@@ -45,6 +46,7 @@ written before the relevant spec here exists and is approved.**
 32. **[32 — The Ingress Under Test](32-ingress-under-test.md)** — five specs' rules meet inside `/api/parse-job` and two of them are tested there.
 
 33. **[33 — The Employer Response Signal](33-employer-response-signal.md)** — the score has never known anything about the employer; the answer is an aggregate, not a ranking.
+34. **[34 — The Period View and Automatic Ghosting](34-period-and-auto-ghost.md)** — this month's applications by default, any month range or all; `applied` jobs move to `ghosted` after 30 days of silence, labelled as automatic.
 
 Specs 10–12 are [Tier 1](../backlog.md) (shipped); 13–15 are Tier 2; 16–18 are Tier 3. Tier 4's **code**
 items are specced (19–21); its 4.3/4.4 items are **not specs** by design (platform config and an

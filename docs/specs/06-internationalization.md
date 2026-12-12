@@ -24,7 +24,7 @@ through from the provider — see §8), and right-to-left layouts.
 | Decision | Choice | Why |
 | --- | --- | --- |
 | Library | **`next-intl` v4** | First-class App Router / RSC support; server + client components share one message tree. |
-| Default locale | **`pl`** | Polish-first product; unknown/absent locale resolves to `pl`. |
+| Default locale | **`en`** | Unknown/absent locale resolves to `en`. Was `pl` until Phase 36 ([Spec 34](34-period-and-auto-ghost.md) change log), switched at the user's request; the extension popup and in-page toast follow. A user who picked Polish keeps it (the cookie / `chrome.storage` value wins). |
 | Supported locales | **`['pl', 'en']`** | Single source of truth in `src/lib/i18n.ts`. |
 | URL strategy | **Cookie-based, no URL prefix** | The app is auth-gated (not SEO-driven). Keeps routes (`/login`, `/dashboard`), the `(auth)`/`(dashboard)` route groups, and `proxy.ts` untouched. |
 | Persistence | **`NEXT_LOCALE` cookie** (1-year, `path=/`, `SameSite=Lax`) | Survives sessions; readable server-side in the request config. |

@@ -21,6 +21,12 @@ export const JobEvent = z.object({
   type: JobEventType,
   from_status: JobStatus.nullable().default(null),
   to_status: JobStatus.nullable().default(null),
+  /**
+   * The move was made by the daily auto-ghost job, not by the user (Spec 34 §3).
+   * Optional so rows read without the column (the board's own select) and
+   * fixtures from before migration 0018 still parse; absent means "by the user".
+   */
+  automatic: z.boolean().optional(),
   created_at: z.string(),
 });
 export type JobEvent = z.infer<typeof JobEvent>;

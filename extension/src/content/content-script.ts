@@ -112,7 +112,8 @@ type CaptureOutcome = 'saved' | 'queued' | 'failed' | 'no-posting';
 /** Localized toast copy for an auto-capture attempt (shared i18n catalogs). */
 async function showCaptureToast(outcome: CaptureOutcome): Promise<void> {
   const stored = await chrome.storage.sync.get(LOCALE_KEY);
-  const { popup } = stored[LOCALE_KEY] === 'en' ? enMessages : plMessages;
+  // English unless the user picked Polish (English is the default, Phase 36).
+  const { popup } = stored[LOCALE_KEY] === 'pl' ? plMessages : enMessages;
   const text =
     outcome === 'saved'
       ? popup.autoCaptured

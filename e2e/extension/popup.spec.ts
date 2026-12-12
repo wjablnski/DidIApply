@@ -17,8 +17,8 @@ import { expect, test } from './fixtures';
  * test, and all three are silent until someone installs the thing.
  */
 
-/** Polish is the product default, and the popup's locale is no exception. */
-const SIGN_IN_PROMPT = 'Zaloguj się, aby zapisywać oferty i widzieć ryzyko ghostingu.';
+/** English is the product default, and the popup's locale is no exception. */
+const SIGN_IN_PROMPT = 'Sign in to save jobs and see ghost risk.';
 
 test('the built extension registers its worker and reports its own version', async ({
   serviceWorker,
@@ -63,7 +63,7 @@ test('the popup renders its signed-out state under the real MV3 CSP', async ({ p
   // round trip — the popup asked the worker, the worker asked the API, the answer
   // came back and changed what is on screen.
   await expect(page.getByText(SIGN_IN_PROMPT)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Zaloguj się' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
   await expect(page.getByText(`v${EXTENSION_VERSION}`)).toBeVisible();
 
   expect(refusals).toEqual([]);

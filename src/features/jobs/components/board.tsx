@@ -38,7 +38,7 @@ import { AddJobDialog } from './add-job-dialog';
 import { BoardColumn } from './board-column';
 import { JobCard } from './job-card';
 import { LaneSelector } from './lane-selector';
-import { useBoard, useJobs } from './board-context';
+import { useBoard, useJobs, usePeriodJobs } from './board-context';
 
 /**
  * The Kanban board (Spec 04 §3): six status columns on a **single row**.
@@ -131,7 +131,11 @@ export function Board() {
 
   // Search filters the view only (Spec 04 §3.5): grouping and the count badges
   // follow the visible set, while drops keep appending against the full store.
-  const visibleJobs = useMemo(() => filterJobs(jobs, query), [jobs, query]);
+  // The period (Spec 34 §2) narrows the view the same way, before search. The
+  // empty-board check below still reads the full store, so an account whose
+  // jobs all fall outside the period never sees the first-run screen.
+  const periodJobs = usePeriodJobs();
+  const visibleJobs = useMemo(() => filterJobs(periodJobs, query), [periodJobs, query]);
   // Archiving hides a job from its column by default (Spec 30 §4.3) — but only
   // from the *board's* view. `groupJobsByStatus`/`countByStatus` stay archive-
   // blind (they also feed analytics), so the filtering happens here, once, before

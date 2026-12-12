@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -19,7 +20,12 @@ import {
   topGhostReasons,
 } from '@/features/analytics/stats';
 import { timeAnalytics, type SliceDimension } from '@/features/analytics/time-stats';
-import { useJobEvents, useJobs, useNow } from '@/features/jobs/components/board-context';
+import {
+  useJobEvents,
+  useJobs,
+  useNow,
+  usePeriodJobs,
+} from '@/features/jobs/components/board-context';
 import { likelyGhosted } from '@/features/jobs/lib/silence';
 import { GhostReasonText } from '@/features/ghostbuster/components/ghost-reason-text';
 import { MomentumCards } from '@/features/analytics/components/momentum-cards';
@@ -116,8 +122,18 @@ function CountRow({
  * it did. An intersection observer fires when the panel is actually shown.
  */
 export function AnalyticsPanel() {
-  const jobs = useJobs();
-  const events = useJobEvents();
+  // Everything in this panel follows the selected period (Spec 34 §2.3) except
+  // <MomentumCards />, which is anchored to today and reads the full history.
+  const allJobs = useJobs();
+  const jobs = usePeriodJobs();
+  const allEvents = useJobEvents();
+  // Events are narrowed to the jobs in the period, so a response time is only
+  // counted for an application the period actually contains.
+  const events = useMemo(() => {
+    if (jobs === allJobs) return allEvents;
+    const ids = new Set(jobs.map((job) => job.id));
+    return allEvents.filter((event) => ids.has(event.job_id));
+  }, [jobs, allJobs, allEvents]);
   const now = useNow();
   const ta = useTranslations('analytics');
   const tStatus = useTranslations('board.status');
@@ -135,7 +151,7 @@ export function AnalyticsPanel() {
     return tSource(value as JobSource);
   };
 
-  if (jobs.length === 0) {
+  if (allJobs.length === 0) {
     return (
       <Card className="mt-2">
         <CardHeader>

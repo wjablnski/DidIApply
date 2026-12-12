@@ -13,6 +13,7 @@ import { TimeZoneSync } from '@/features/preferences/components/timezone-sync';
 import { signOut } from '@/features/auth/actions';
 import { fetchAllPages } from '@/features/jobs/lib/paging';
 import { resolveBoardTab } from '@/features/jobs/lib/board-tabs';
+import { resolvePeriod } from '@/features/jobs/lib/period';
 import { BOARD_JOB_COLUMNS, jobsFromRows } from '@/features/jobs/lib/row';
 import { AutoRefresh } from '@/features/jobs/components/auto-refresh';
 import { DashboardShell } from '@/features/jobs/components/dashboard-shell';
@@ -24,7 +25,13 @@ import { Button } from '@/components/ui/button';
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ job?: string; tab?: string }>;
+  searchParams: Promise<{
+    job?: string;
+    tab?: string;
+    period?: string | string[];
+    from?: string | string[];
+    to?: string | string[];
+  }>;
 }) {
   const supabase = await createSupabaseServerClient();
   const {
@@ -39,7 +46,7 @@ export default async function DashboardPage({
   // unknown values land on the board). It is resolved **here** rather than in the
   // client so the requested tab is in the server render: the a11y gate only ever
   // reaches these surfaces through SSR.
-  const { job: selectedId, tab } = await searchParams;
+  const { job: selectedId, tab, period, from, to } = await searchParams;
 
   // Reads happen in the Server Component (RLS-scoped); rows validated at the
   // boundary. Both reads are **paged** (Spec 23 §3.4): PostgREST caps a plain
@@ -158,6 +165,9 @@ export default async function DashboardPage({
           events={events}
           initialSelectedId={selectedId ?? null}
           initialTab={resolveBoardTab(tab)}
+          // `?period=` / `?from=` / `?to=` are untrusted input, narrowed here so
+          // the requested months are already in the server render (Spec 34 §2).
+          initialPeriod={resolvePeriod({ period, from, to }, requestNow(), timeZone)}
           now={requestNow()}
           timeZone={timeZone}
           weeklyTarget={weeklyTarget}

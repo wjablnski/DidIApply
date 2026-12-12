@@ -86,7 +86,16 @@ test('the unwindowed columns are unaffected by a neighbour virtualizing', async 
   // Windowing is per column (Spec 23 §4.1). With every column inflated they all
   // virtualize, so this checks the other half: the board is still one row of six
   // labelled lanes, each counting its own store.
+  //
+  // The badge counts the cards on the board, and archived cards are hidden from
+  // it by design (Spec 30 §4.3). `/preview` has an archived fixture, so a
+  // column's store is its badge plus its "Show N archived" toggle.
   for (const status of ['Applied', 'Interviewing', 'Offer', 'Rejected', 'Ghosted']) {
-    await expect(column(page, status).getByText(/^\d+$/)).toHaveText(String(ROWS));
+    const lane = column(page, status);
+    const shown = Number(await lane.getByText(/^\d+$/).textContent());
+    const toggle = lane.getByRole('button', { name: /^Show \d+ archived$/ });
+    const archived =
+      (await toggle.count()) > 0 ? Number((await toggle.textContent())?.match(/\d+/)?.[0]) : 0;
+    expect(shown + archived).toBe(ROWS);
   }
 });

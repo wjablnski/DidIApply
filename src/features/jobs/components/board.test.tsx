@@ -5,6 +5,7 @@ import { NextIntlClientProvider } from 'next-intl';
 
 import messages from '@/i18n/messages/en.json';
 import type { Job } from '@/types/job';
+import type { Period } from '@/features/jobs/lib/period';
 import { createBoardStore } from '@/features/jobs/store/board-store';
 import { Board } from './board';
 import { BoardContextProvider, type BoardContextValue } from './board-context';
@@ -26,7 +27,7 @@ function stubNarrowViewport(): void {
   );
 }
 
-function renderBoard(jobs: Job[]) {
+function renderBoard(jobs: Job[], period: Period = { kind: 'all' }) {
   const store = createBoardStore(jobs);
   const value: BoardContextValue = {
     store,
@@ -34,6 +35,9 @@ function renderBoard(jobs: Job[]) {
     now: Date.now(),
     timeZone: 'UTC',
     weeklyTarget: null,
+    period,
+    defaultPeriod: { kind: 'all' },
+    setPeriod: () => {},
     events: [],
     openDetail: () => {},
     closeDetail: () => {},
@@ -234,5 +238,37 @@ describe('Board — mobile layout (Spec 29)', () => {
     stubNarrowViewport();
     renderBoard([JOB]);
     expect(screen.getAllByText(JOB.title)).toHaveLength(1);
+  });
+});
+
+describe('Board — period filter (Spec 34)', () => {
+  const DECEMBER: Period = { kind: 'range', from: '2026-12-01', to: '2026-12-31' };
+  const saved: Job = { ...JOB, id: '33333333-3333-4333-8333-333333333333', title: 'Saved one' };
+  const november: Job = {
+    ...JOB,
+    id: '44444444-4444-4444-8444-444444444444',
+    title: 'November application',
+    status: 'applied',
+    applied_at: '2026-11-10T12:00:00.000Z',
+  };
+  const december: Job = {
+    ...JOB,
+    id: '55555555-5555-4555-8555-555555555555',
+    title: 'December application',
+    status: 'applied',
+    applied_at: '2026-12-02T12:00:00.000Z',
+  };
+
+  it('shows applications in the period and every job not yet applied to', () => {
+    renderBoard([saved, november, december], DECEMBER);
+    expect(screen.getByText('December application')).toBeInTheDocument();
+    expect(screen.getByText('Saved one')).toBeInTheDocument();
+    expect(screen.queryByText('November application')).not.toBeInTheDocument();
+  });
+
+  it('keeps the board (not the first-run screen) when the period hides every job', () => {
+    renderBoard([november], DECEMBER);
+    expect(screen.queryByText('November application')).not.toBeInTheDocument();
+    expect(screen.queryByText('Track every application in one place')).not.toBeInTheDocument();
   });
 });

@@ -62,6 +62,16 @@
     "tabs": {
       "board": "Board",
       "analytics": "Analytics"
+    },
+    "period": {
+      "label": "Period",
+      "thisMonth": "This month",
+      "all": "All",
+      "from": "From",
+      "to": "To",
+      "fromLabel": "From {date}. Change start date",
+      "toLabel": "To {date}. Change end date",
+      "showing": "Showing <num>{shown}</num> of <num>{total}</num> jobs. Jobs you haven't applied to yet are always shown."
     }
   },
   "board": {
@@ -294,7 +304,8 @@
         "moved": "Moved to {to}",
         "movedFrom": "Moved from {from} to {to}",
         "unknown": "Activity recorded"
-      }
+      },
+      "automatic": "Automatically, after 30 days without a reply"
     }
   },
   "analytics": {

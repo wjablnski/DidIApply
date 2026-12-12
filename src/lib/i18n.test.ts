@@ -14,7 +14,7 @@ import {
 describe('locale constants', () => {
   it('supports pl and en, with pl as the default', () => {
     expect(locales).toEqual(['pl', 'en']);
-    expect(defaultLocale).toBe('pl');
+    expect(defaultLocale).toBe('en');
     expect(locales).toContain(defaultLocale);
     expect(LOCALE_COOKIE).toBe('NEXT_LOCALE');
   });

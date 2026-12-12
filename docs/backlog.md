@@ -361,7 +361,7 @@ One spec, [33](specs/33-employer-response-signal.md). One item.
   emitting **nothing** for an unknown employer, and carrying a band rather than a count. The aggregate is
   a **score input, not a page**, enforced structurally: the SQL function takes one company and returns one
   row, so no query in the system can produce a ranking. → [Spec 33](specs/33-employer-response-signal.md),
-  Phase 35, migration `0017`, applied.
+  Phase 35, migration `0017` (applied to production only on 2026-12-12; see Tier 10).
 
 **Nothing in this tier is blocked.** Its three real costs are written down in the spec rather than
 discovered later: a `company_key` column (because grouping happens in SQL and the canonical normalizer is
@@ -369,6 +369,27 @@ TypeScript — a second SQL normalizer is refused on [Spec 23](specs/23-board-at
 fourth `security definer` RPC (**never** the service-role client — CLAUDE.md §8.5 sanctions exactly two
 uses), and one Art. 13 sentence in both catalogs, because data from user A now influences user B's score
 whether or not anything is published.
+
+---
+
+## Tier 10 — the board after months of use
+
+Two requests from the user, both about a board that has been in use long enough to fill up. One spec,
+[34](specs/34-period-and-auto-ghost.md), one phase.
+
+- ~~**10.1 — There is no "this month" view.**~~ ✅ The board and analytics show every job ever saved. The
+  default view is now the viewer's current month by `applied_at`, with any from–to date range or "all";
+  jobs never applied to stay visible. Momentum stays anchored to today. → Spec 34 §2, Phase 36.
+- ~~**10.2 — Silence never resolves itself.**~~ ✅ A job silent in `applied` for 30 days now moves to
+  `ghosted` by a daily `pg_cron` job, labelled *automatic* in the timeline. Spec 10's "never move a card"
+  is amended for this one lane, at the user's request; `interviewing` still only suggests.
+  → Spec 34 §3, Phase 36, migration `0018`.
+
+**Found on the way in:** Phase 35 recorded `0017` as applied, but production never received it, so
+**every save failed with `internal_error`** (`column jobs.company_key does not exist`) from that deploy
+until 2026-12-12, when it was pushed. The lesson for every migration phase: confirm with
+`npm run db:push -- --dry-run` *after* the push that nothing is pending, rather than recording "applied"
+from the local run.
 
 ---
 

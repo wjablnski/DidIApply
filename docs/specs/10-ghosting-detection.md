@@ -140,6 +140,11 @@ that should not depend on either.
 
 ## 5. Never move a card by itself
 
+> **Amended by [Spec 34 §3](34-period-and-auto-ghost.md) (Phase 36):** one exception. A job silent in
+> `applied` for `GHOST_DAYS` (30) days is moved to `ghosted` by a daily database schedule, at the
+> user's request. The move is labelled *automatic* in the timeline and is reversible. Every other lane,
+> including `interviewing`, still only suggests.
+
 **Decision: reaching any stage — including 30+ days — never changes a job's `status`. The app
 suggests; the user decides.**
 

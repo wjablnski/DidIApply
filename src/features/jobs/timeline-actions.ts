@@ -35,7 +35,7 @@ export async function loadTimeline(jobId: string): Promise<TimelineResult> {
   const [events, notes] = await Promise.all([
     supabase
       .from('job_events')
-      .select('id, job_id, type, from_status, to_status, created_at')
+      .select('id, job_id, type, from_status, to_status, automatic, created_at')
       .eq('job_id', jobId)
       .order('created_at', { ascending: true }),
     supabase
