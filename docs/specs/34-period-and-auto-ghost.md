@@ -35,13 +35,18 @@ Two requests from the user, both about a board that has been in use for months.
 
 ### 2.2 Controls and URL
 
-- A **period bar** above the board/analytics tabs: "This month", "All", and a **date-range button**
-  that opens the shadcn **Calendar** (`react-day-picker`, range mode, localized pl/en, month/year
-  dropdowns, two months on desktop and one on a phone) in a **Popover**. Any day can be picked. The
-  first click picks the start, the second the end, in either order; the period applies on the second
-  click, so a half-picked range never empties the board, and closing the popover mid-pick abandons it.
-  In "All" mode the button shows the whole history (earliest application to today). One control drives
-  both tabs, so the two never disagree about which dates they show.
+- A **period bar** above the board/analytics tabs: "This month", "All", and two **independent date
+  pickers**, *From* and *To*, each a shadcn **Calendar** (`react-day-picker`, single mode, localized
+  pl/en, month/year dropdowns) in its own **Popover**. Any day can be picked.
+- **Picking one bound never changes the other, except on a conflict**, and then the other bound moves
+  to the day just picked, so the user's pick is never overridden: a start after the end pulls the end
+  to it (`withStart`), an end before the start pulls the start to it (`withEnd`). A start in 2009 stays
+  2009 when the end is then set in 2026.
+- In "All" mode the pickers show the whole history (earliest application to today). One control
+  drives both tabs, so the two never disagree about which dates they show.
+- In the dark theme a hovered day gets a cobalt tint, and the selected day keeps its dark number on
+  cobalt (the shadcn default turned it light and unreadable). This is composed through the calendar's
+  `DayButton` slot, so the primitive stays pristine.
 - Bounds picked in the wrong order are put in order, never rejected.
 - A line under the bar states **"Showing N of M jobs"**. Saved jobs are always visible, so a board that
   looks full can still be hiding most of its applications; the count makes that visible.

@@ -1,36 +1,68 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { CalendarIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { enUS, pl } from 'react-day-picker/locale';
+import type { Locale } from 'react-day-picker';
 
 import {
   dateToDayKey,
   dayKeyToDate,
   dayLabel,
   historySpan,
-  rangePeriod,
   samePeriod,
+  withEnd,
+  withStart,
   type DayKey,
 } from '@/features/jobs/lib/period';
-import { useIsDesktop } from '@/features/jobs/lib/breakpoint';
 import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
+import { Calendar, CalendarDayButton } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useJobs, useNow, usePeriod, usePeriodJobs, useTimeZone } from './board-context';
+
+type Bound = 'from' | 'to';
+
+/**
+ * The dark-theme hover on a calendar day, composed here so the shadcn
+ * primitive stays pristine. Its default is `hover:bg-muted/50` (barely visible
+ * on the popover) plus `hover:text-foreground`, which also turned the selected
+ * day's dark number light on cobalt and made it unreadable. Instead:
+ *
+ * - an ordinary day gets a cobalt tint, so the day under the pointer is
+ *   obvious;
+ * - the selected day stays cobalt with its dark number and only brightens.
+ *   The selected rules carry more attribute selectors, so they win over the
+ *   ordinary-day hover on the same element.
+ */
+const DAY_HOVER = cn(
+  'dark:hover:bg-primary/35 dark:hover:text-foreground',
+  'dark:data-[selected-single=true]:hover:bg-primary/85 dark:data-[selected-single=true]:hover:text-primary-foreground',
+);
+
+/** One day-button component per locale, created once: a component defined in render would remount every day on each render. */
+function dayButtonFor(locale: Partial<Locale>) {
+  return function DayButton(props: ComponentProps<typeof CalendarDayButton>) {
+    return <CalendarDayButton {...props} locale={locale} className={cn(DAY_HOVER, props.className)} />;
+  };
+}
+
+const DAY_BUTTONS = { pl: dayButtonFor(pl), en: dayButtonFor(enUS) };
 
 /**
  * The period bar above the tabs (Spec 34 §2.2). One control drives the board
  * and analytics, so the two never show different dates.
  *
- * "This month" and "All" are one click. The date-range button opens the
- * shadcn calendar in a popover: the **first click picks the start, the second
- * the end**, in either order (`rangePeriod` sorts them), and the period
- * applies on the second click. Until then the board keeps its current period,
- * so a half-picked range never empties it. A line under the controls says how
- * many jobs the period shows, because saved jobs are always visible and a
- * board that looks full can still be hiding most of its applications.
+ * "This month" and "All" are one click. *From* and *To* are two independent
+ * shadcn calendars, each in its own popover: picking one day changes only that
+ * bound. The other bound moves only on a conflict (a start after the end, or an
+ * end before the start), and then it moves to the day just picked, so the
+ * user's pick is never overridden (`withStart` / `withEnd`).
+ *
+ * A line under the controls says how many jobs the period shows, because saved
+ * jobs are always visible and a board that looks full can still be hiding most
+ * of its applications.
  */
 export function PeriodFilter() {
   const t = useTranslations('dashboard.period');
@@ -40,36 +72,68 @@ export function PeriodFilter() {
   const shown = usePeriodJobs().length;
   const now = useNow();
   const timeZone = useTimeZone();
-  // Two months side by side on desktop; one on a phone, where two overflow.
-  const isDesktop = useIsDesktop();
-  const [open, setOpen] = useState(false);
-  /** The start picked by the first click, while the end is still to come. */
-  const [pendingStart, setPendingStart] = useState<DayKey | null>(null);
+  const [open, setOpen] = useState<Bound | null>(null);
 
   // Nothing to narrow on a brand-new board: the first-run screen stays clean
   // (Spec 26 §3.2).
   if (allJobs.length === 0) return null;
 
-  // In "all" mode the button shows the whole history, so it never reads empty.
+  // In "all" mode the pickers show the whole history, so neither reads empty
+  // and narrowing starts from everything.
   const bounds = period.kind === 'range' ? period : historySpan(allJobs, now, timeZone);
   const isThisMonth = samePeriod(period, defaultPeriod);
   const isAll = period.kind === 'all';
-  const rangeLabel = `${dayLabel(bounds.from, locale)} – ${dayLabel(bounds.to, locale)}`;
+  const isCustom = !isThisMonth && !isAll;
+  const calendarLocale = locale === 'pl' ? pl : enUS;
 
-  const selected = pendingStart
-    ? { from: dayKeyToDate(pendingStart), to: undefined }
-    : { from: dayKeyToDate(bounds.from), to: dayKeyToDate(bounds.to) };
-
-  const pickDay = (day: Date) => {
-    const key = dateToDayKey(day);
-    if (pendingStart === null) {
-      setPendingStart(key);
-      return;
+  const pick = (bound: Bound, day: Date | undefined) => {
+    // Clicking the selected day again deselects it in single mode; keep it.
+    if (day) {
+      const key = dateToDayKey(day);
+      setPeriod(bound === 'from' ? withStart(bounds, key) : withEnd(bounds, key));
     }
-    setPeriod(rangePeriod(pendingStart, key));
-    setPendingStart(null);
-    setOpen(false);
+    setOpen(null);
   };
+
+  const picker = (bound: Bound, value: DayKey) => (
+    <div className="flex items-center gap-1.5">
+      <span className="text-sm text-muted-foreground" aria-hidden>
+        {t(bound)}
+      </span>
+      <Popover open={open === bound} onOpenChange={(next) => setOpen(next ? bound : null)}>
+        <PopoverTrigger
+          render={
+            <Button
+              size="sm"
+              variant={isCustom ? 'secondary' : 'outline'}
+              aria-label={t(bound === 'from' ? 'fromLabel' : 'toLabel', {
+                date: dayLabel(value, locale),
+              })}
+              className="font-mono tabular-nums"
+            >
+              <CalendarIcon aria-hidden />
+              {dayLabel(value, locale)}
+            </Button>
+          }
+        />
+        <PopoverContent align="start" className="w-auto">
+          <Calendar
+            mode="single"
+            selected={dayKeyToDate(value)}
+            onSelect={(day) => pick(bound, day)}
+            defaultMonth={dayKeyToDate(value)}
+            captionLayout="dropdown"
+            locale={calendarLocale}
+            components={{ DayButton: locale === 'pl' ? DAY_BUTTONS.pl : DAY_BUTTONS.en }}
+            // The other bound, for orientation: days outside the range are
+            // still pickable, the other bound just follows.
+            modifiers={{ range: { from: dayKeyToDate(bounds.from), to: dayKeyToDate(bounds.to) } }}
+            modifiersClassNames={{ range: 'bg-muted rounded-(--cell-radius)' }}
+          />
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
 
   return (
     <section aria-label={t('label')} className="flex flex-col gap-1.5">
@@ -90,44 +154,8 @@ export function PeriodFilter() {
         >
           {t('all')}
         </Button>
-        <Popover
-          open={open}
-          onOpenChange={(next) => {
-            setOpen(next);
-            // Closing mid-pick abandons the half-picked range.
-            if (!next) setPendingStart(null);
-          }}
-        >
-          <PopoverTrigger
-            render={
-              <Button
-                size="sm"
-                variant={!isThisMonth && !isAll ? 'secondary' : 'outline'}
-                aria-label={t('rangeLabel', { range: rangeLabel })}
-                className="font-mono tabular-nums"
-              >
-                <CalendarIcon aria-hidden />
-                {rangeLabel}
-              </Button>
-            }
-          />
-          <PopoverContent align="start" className="w-auto">
-            <p className="px-1 text-xs text-muted-foreground" aria-live="polite">
-              {pendingStart === null ? t('pickStart') : t('pickEnd')}
-            </p>
-            <Calendar
-              mode="range"
-              selected={selected}
-              // The library's own range arithmetic is bypassed: two clicks
-              // always mean start and end, whatever was selected before.
-              onSelect={(_range, day) => pickDay(day)}
-              defaultMonth={dayKeyToDate(pendingStart ?? bounds.from)}
-              numberOfMonths={isDesktop ? 2 : 1}
-              captionLayout="dropdown"
-              locale={locale === 'pl' ? pl : enUS}
-            />
-          </PopoverContent>
-        </Popover>
+        {picker('from', bounds.from)}
+        {picker('to', bounds.to)}
       </div>
       <p className="text-xs text-muted-foreground" aria-live="polite">
         {t.rich('showing', {

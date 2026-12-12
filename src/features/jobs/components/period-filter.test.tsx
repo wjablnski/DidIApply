@@ -105,28 +105,36 @@ describe('PeriodFilter', () => {
     expect(setPeriod).toHaveBeenLastCalledWith(DECEMBER);
   });
 
-  it('shows the whole history on the range button when everything is shown', () => {
+  it('shows the whole history on the pickers when everything is shown', () => {
     renderFilter([BASE, OCTOBER], { kind: 'all' });
     expect(
-      screen.getByRole('button', { name: 'Date range: Oct 5, 2026 – Dec 12, 2026. Change' }),
+      screen.getByRole('button', { name: 'From Oct 5, 2026. Change start date' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'To Dec 12, 2026. Change end date' }),
     ).toBeInTheDocument();
   });
 
-  it('picks a range in the calendar: first click the start, second the end, in any order', async () => {
+  it('changes only the start, keeping the end', async () => {
     const setPeriod = renderFilter([BASE, OCTOBER], DECEMBER);
-    await userEvent.click(screen.getByRole('button', { name: /^Date range:/ }));
-    expect(await screen.findByText('Pick the first day')).toBeInTheDocument();
-
-    await userEvent.click(screen.getAllByRole('button', { name: /December 17/ })[0]);
-    expect(setPeriod).not.toHaveBeenCalled();
-    expect(screen.getByText('Now pick the last day')).toBeInTheDocument();
-
-    // The end is earlier than the start: the range is put in order.
+    await userEvent.click(screen.getByRole('button', { name: /^From / }));
     await userEvent.click(screen.getAllByRole('button', { name: /December 3/ })[0]);
     expect(setPeriod).toHaveBeenLastCalledWith({
       kind: 'range',
       from: '2026-12-03',
-      to: '2026-12-17',
+      to: '2026-12-31',
+    });
+  });
+
+  it('pulls the start back when the end is picked before it', async () => {
+    const late: Period = { kind: 'range', from: '2026-12-20', to: '2026-12-31' };
+    const setPeriod = renderFilter([BASE, OCTOBER], late);
+    await userEvent.click(screen.getByRole('button', { name: /^To / }));
+    await userEvent.click(screen.getAllByRole('button', { name: /December 5/ })[0]);
+    expect(setPeriod).toHaveBeenLastCalledWith({
+      kind: 'range',
+      from: '2026-12-05',
+      to: '2026-12-05',
     });
   });
 });

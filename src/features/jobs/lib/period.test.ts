@@ -13,6 +13,8 @@ import {
   rangePeriod,
   resolvePeriod,
   samePeriod,
+  withEnd,
+  withStart,
   type Period,
 } from './period';
 
@@ -215,5 +217,45 @@ describe('dayLabel', () => {
   it('formats the day in the locale', () => {
     expect(dayLabel('2026-12-01', 'en')).toBe('Dec 1, 2026');
     expect(dayLabel('2026-12-01', 'pl')).toMatch(/^1 gru 2026/);
+  });
+});
+
+describe('withStart / withEnd', () => {
+  const bounds = { from: '2026-12-01', to: '2026-12-31' };
+
+  it('changes only the start when it stays before the end', () => {
+    expect(withStart(bounds, '2009-03-15')).toEqual({
+      kind: 'range',
+      from: '2009-03-15',
+      to: '2026-12-31',
+    });
+  });
+  it('changes only the end when it stays after the start', () => {
+    expect(withEnd({ from: '2009-03-15', to: '2026-12-31' }, '2026-06-30')).toEqual({
+      kind: 'range',
+      from: '2009-03-15',
+      to: '2026-06-30',
+    });
+  });
+  it('moves the end to a start picked after it', () => {
+    expect(withStart(bounds, '2027-02-10')).toEqual({
+      kind: 'range',
+      from: '2027-02-10',
+      to: '2027-02-10',
+    });
+  });
+  it('moves the start to an end picked before it', () => {
+    expect(withEnd(bounds, '2025-05-05')).toEqual({
+      kind: 'range',
+      from: '2025-05-05',
+      to: '2025-05-05',
+    });
+  });
+  it('allows a one-day range', () => {
+    expect(withStart(bounds, '2026-12-31')).toEqual({
+      kind: 'range',
+      from: '2026-12-31',
+      to: '2026-12-31',
+    });
   });
 });

@@ -67,9 +67,10 @@
       "label": "Okres",
       "thisMonth": "Ten miesiąc",
       "all": "Wszystkie",
-      "rangeLabel": "Zakres dat: {range}. Zmień",
-      "pickStart": "Wybierz pierwszy dzień",
-      "pickEnd": "Teraz wybierz ostatni dzień",
+      "from": "Od",
+      "to": "Do",
+      "fromLabel": "Od {date}. Zmień datę początkową",
+      "toLabel": "Do {date}. Zmień datę końcową",
       "showing": "Widać <num>{shown}</num> z <num>{total}</num> ofert. Oferty, na które jeszcze nie aplikowano, są zawsze widoczne."
     }
   },

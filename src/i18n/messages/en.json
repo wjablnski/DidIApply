@@ -67,9 +67,10 @@
       "label": "Period",
       "thisMonth": "This month",
       "all": "All",
-      "rangeLabel": "Date range: {range}. Change",
-      "pickStart": "Pick the first day",
-      "pickEnd": "Now pick the last day",
+      "from": "From",
+      "to": "To",
+      "fromLabel": "From {date}. Change start date",
+      "toLabel": "To {date}. Change end date",
       "showing": "Showing <num>{shown}</num> of <num>{total}</num> jobs. Jobs you haven't applied to yet are always shown."
     }
   },

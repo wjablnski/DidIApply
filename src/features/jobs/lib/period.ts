@@ -205,3 +205,19 @@ export function dayLabel(key: DayKey, locale: string): string {
     timeZone: 'UTC',
   }).format(date);
 }
+
+/**
+ * A new start day, keeping the end unless the two now conflict: a start after
+ * the end pulls the end along to it, so the picked start is never overridden.
+ */
+export function withStart(bounds: { from: DayKey; to: DayKey }, from: DayKey): Period {
+  return { kind: 'range', from, to: from > bounds.to ? from : bounds.to };
+}
+
+/**
+ * A new end day, keeping the start unless the two now conflict: an end before
+ * the start pulls the start back to it, so the picked end is never overridden.
+ */
+export function withEnd(bounds: { from: DayKey; to: DayKey }, to: DayKey): Period {
+  return { kind: 'range', from: to < bounds.from ? to : bounds.from, to };
+}

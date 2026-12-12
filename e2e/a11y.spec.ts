@@ -142,8 +142,8 @@ for (const theme of THEMES) {
     const page = await context.newPage();
     await page.goto('/preview');
 
-    await page.getByRole('button', { name: /^Date range:/ }).click();
-    await expect(page.getByText('Pick the first day')).toBeVisible();
+    await page.getByRole('button', { name: /^From / }).click();
+    await expect(page.getByRole('grid')).toBeVisible();
 
     const results = await analyze(page);
     expect(summarize(results.violations)).toEqual([]);
