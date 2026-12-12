@@ -12,7 +12,8 @@ via a Chrome extension, extract them into structured data **deterministically** 
 - **Auto-capture on Apply.** Click "Apply" on a job page and the extension saves the posting to your
   board as *applied* (with a timestamp) — no popup step, no copy-pasting.
 - **Deterministic extraction.** schema.org `JobPosting` JSON-LD first, then per-site adapters
-  (justjoin.it · pracuj.pl · LinkedIn) for title, company, salary, description, contract type,
+  (justjoin.it · pracuj.pl · LinkedIn · NoFluffJobs · theprotocol.it · Bulldogjob · RocketJobs ·
+  Indeed) for title, company, salary, description, contract type,
   seniority and work mode. Runs locally in the browser; only structured fields ever leave the page.
 - **Ghostbuster.** Bilingual (pl/en) heuristics score every posting — age (escalating past 90 days),
   expiry, reposts, applicant count, missing salary, evergreen phrasing, data-harvesting signals —
@@ -23,7 +24,7 @@ via a Chrome extension, extract them into structured data **deterministically** 
 ## Stack
 
 Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind v4 · shadcn/ui (Base UI) ·
-next-intl (Polish default) · Supabase (Postgres + Auth + RLS) · Zod · Zustand · Chrome MV3 (Vite +
+next-intl (English default, Polish) · Supabase (Postgres + Auth + RLS) · Zod · Zustand · Chrome MV3 (Vite +
 @crxjs) · Vitest + Playwright.
 
 > **No LLM.** Extraction was moved from OpenAI to deterministic JSON-LD + adapters — cheaper,
@@ -67,14 +68,30 @@ rebuilding, hit **Reload** on the extension card.
 
 ## Quality gate
 
-Every PR must pass `typecheck`, `test:coverage` (**≥85%**), and `build`, and new business logic must
+Every PR must pass `typecheck`, `eslint .`, `test:coverage` (**≥85%**), and `build`, and new business logic must
 ship with tests. The same checks run in CI on every push/PR
 ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). See
 [Spec 05 — Testing Strategy](docs/specs/05-testing-strategy.md).
 
 ## Project status
 
-Phases 1–5 and 7 are complete: foundation, deterministic parse-job API, Kanban dashboard, MV3
-extension, and auto-capture on Apply. Phase 8 (the "Signal & Pipeline" design system) and Phase 9
-(the public landing page at `/`) have landed; Phase 6 polish — a11y and extraction hardening — is
-ongoing. Roadmap in [`claude.md`](claude.md#6-roadmap-phases).
+**Phases 1–28 and 30–36 are shipped; Phase 29 (the mark: icons, OG image, sitemap) is specced and
+not started.** Full roadmap in [`claude.md`](claude.md#6-roadmap-phases), prioritized work in
+[`docs/backlog.md`](docs/backlog.md).
+
+| Phases | What landed |
+| --- | --- |
+| 1–5 | Specs, foundation (Next.js + Supabase + shadcn/ui), deterministic parse-job API, Kanban dashboard, MV3 extension |
+| 6–9 | Ghost insights + a11y CI gate, auto-capture on Apply, "Signal & Pipeline" design system, public landing page |
+| 10–13 | Durable rate limiting, motion system, dnd-kit drag & drop, board search |
+| 14–18 | Silence timer (ghosting detection), manual job entry, password reset, application timeline & notes, time-based analytics |
+| 19–21 | Five more site adapters, failed-capture retry queue, duplicate & repost detection |
+| 22–24 | Extension versioning, observability dashboard, GDPR export / deletion / privacy policy |
+| 25–27a | Paged + virtualized board, keyboard drag and extension e2e, momentum analytics, traffic panel |
+| 28, 30–34 | Empty-board and popup dead ends, error/404 pages + security headers, phone layout, next-action dates + archive, Google & GitHub sign-in, ingress route tests |
+| 35–36 | Employer response signal in the ghost score, monthly period view + automatic ghosting after 30 days |
+
+**Open items outside the code:** Phase 29 (needs a mark picked), follow-up reminder emails
+([Spec 15](docs/specs/15-follow-up-reminders.md), blocked on an email vendor), page-view analytics
+([Spec 25 §4](docs/specs/25-traffic-analytics.md), blocked on a vendor), edge WAF config, the Chrome
+Web Store listing, and Facebook sign-in.
