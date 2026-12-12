@@ -4,6 +4,7 @@ import {
   currentMonthPeriod,
   dateToDayKey,
   dayKeyToDate,
+  calendarDayLabel,
   dayLabel,
   filterByPeriod,
   historySpan,
@@ -217,6 +218,27 @@ describe('dayLabel', () => {
   it('formats the day in the locale', () => {
     expect(dayLabel('2026-12-01', 'en')).toBe('Dec 1, 2026');
     expect(dayLabel('2026-12-01', 'pl')).toMatch(/^1 gru 2026/);
+  });
+});
+
+describe('calendarDayLabel', () => {
+  const words = { today: 'Today', selected: 'selected' };
+  const day = new Date(2026, 10, 29);
+
+  it('names the day with its bare number, so the visible digit is a word of the name', () => {
+    const label = calendarDayLabel(day, 'en', {}, words);
+    expect(label).toBe('Sunday, November 29, 2026');
+    expect(label).not.toMatch(/29th/);
+    expect(calendarDayLabel(day, 'pl', {}, words)).toMatch(/\b29 listopada 2026/);
+  });
+
+  it('adds today first and selected last, in the words given', () => {
+    expect(calendarDayLabel(day, 'en', { today: true, selected: true }, words)).toBe(
+      'Today, Sunday, November 29, 2026, selected',
+    );
+    expect(
+      calendarDayLabel(day, 'pl', { selected: true }, { today: 'Dziś', selected: 'wybrany' }),
+    ).toMatch(/, wybrany$/);
   });
 });
 

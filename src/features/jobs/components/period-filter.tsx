@@ -7,6 +7,7 @@ import { enUS, pl } from 'react-day-picker/locale';
 import type { Locale } from 'react-day-picker';
 
 import {
+  calendarDayLabel,
   dateToDayKey,
   dayKeyToDate,
   dayLabel,
@@ -32,13 +33,14 @@ type Bound = 'from' | 'to';
  *
  * - an ordinary day gets a cobalt tint, so the day under the pointer is
  *   obvious;
- * - the selected day stays cobalt with its dark number and only brightens.
- *   The selected rules carry more attribute selectors, so they win over the
- *   ordinary-day hover on the same element.
+ * - the selected day stays full cobalt with its dark number. A translucent
+ *   cobalt here (it was `/85`) mixes with the dark popover and drops the
+ *   number to 3.4:1, under AA. The selected rules carry more attribute
+ *   selectors, so they win over the ordinary-day hover on the same element.
  */
 const DAY_HOVER = cn(
   'dark:hover:bg-primary/35 dark:hover:text-foreground',
-  'dark:data-[selected-single=true]:hover:bg-primary/85 dark:data-[selected-single=true]:hover:text-primary-foreground',
+  'dark:data-[selected-single=true]:hover:bg-primary dark:data-[selected-single=true]:hover:text-primary-foreground',
 );
 
 /** One day-button component per locale, created once: a component defined in render would remount every day on each render. */
@@ -126,6 +128,13 @@ export function PeriodFilter() {
             defaultMonth={dayKeyToDate(value)}
             captionLayout="dropdown"
             locale={calendarLocale}
+            labels={{
+              labelDayButton: (date, modifiers) =>
+                calendarDayLabel(date, locale, modifiers, {
+                  today: t('dayToday'),
+                  selected: t('daySelected'),
+                }),
+            }}
             components={{ DayButton: locale === 'pl' ? DAY_BUTTONS.pl : DAY_BUTTONS.en }}
             // The other bound, for orientation: days outside the range are
             // still pickable, the other bound just follows.
