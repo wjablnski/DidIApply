@@ -69,6 +69,7 @@ type ScanState = 'idle' | 'loading' | 'none' | 'ready';
 
 function Popup({ locale, onLocaleChange }: { locale: Locale; onLocaleChange: (next: Locale) => void }) {
   const t = useTranslations('popup');
+  const tLocale = useTranslations('common.locale');
   const tBand = useTranslations('job.ghostBand');
   const [auth, setAuth] = useState<{ signedIn: boolean; email?: string } | null>(null);
   const [settings, setSettings] = useState<ExtensionSettings>(DEFAULT_SETTINGS);
@@ -198,8 +199,10 @@ function Popup({ locale, onLocaleChange }: { locale: Locale; onLocaleChange: (ne
             type="button"
             onClick={() => onLocaleChange(locale === 'pl' ? 'en' : 'pl')}
             className="rounded-md px-2 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
-            aria-label="Language"
           >
+            {/* The visible code must be part of the name (WCAG 2.5.3), so the
+                purpose is a hidden prefix rather than an aria-label that hides it. */}
+            <span className="sr-only">{tLocale('label')}: </span>
             {locale === 'pl' ? 'EN' : 'PL'}
           </button>
         </div>

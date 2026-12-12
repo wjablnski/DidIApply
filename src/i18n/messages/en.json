@@ -71,6 +71,8 @@
       "to": "To",
       "fromLabel": "From {date}. Change start date",
       "toLabel": "To {date}. Change end date",
+      "dayToday": "Today",
+      "daySelected": "selected",
       "showing": "Showing <num>{shown}</num> of <num>{total}</num> jobs. Jobs you haven't applied to yet are always shown."
     }
   },

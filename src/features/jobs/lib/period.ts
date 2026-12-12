@@ -207,6 +207,30 @@ export function dayLabel(key: DayKey, locale: string): string {
 }
 
 /**
+ * The accessible name of one day in the period calendar. react-day-picker's
+ * default is date-fns `PPPP`, which in English reads "November 29th": the
+ * visible "29" is then not a word of the name, which fails WCAG 2.5.3 (Label in
+ * Name) for every day. `Intl` writes the bare number in both locales. `date` is
+ * a local-midnight `Date` from the calendar, so no time zone is applied.
+ */
+export function calendarDayLabel(
+  date: Date,
+  locale: string,
+  state: { today?: boolean; selected?: boolean },
+  words: { today: string; selected: string },
+): string {
+  const label = new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
+  return [state.today ? words.today : null, label, state.selected ? words.selected : null]
+    .filter(Boolean)
+    .join(', ');
+}
+
+/**
  * A new start day, keeping the end unless the two now conflict: a start after
  * the end pulls the end along to it, so the picked start is never overridden.
  */

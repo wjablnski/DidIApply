@@ -71,6 +71,8 @@
       "to": "Do",
       "fromLabel": "Od {date}. Zmień datę początkową",
       "toLabel": "Do {date}. Zmień datę końcową",
+      "dayToday": "Dziś",
+      "daySelected": "wybrany",
       "showing": "Widać <num>{shown}</num> z <num>{total}</num> ofert. Oferty, na które jeszcze nie aplikowano, są zawsze widoczne."
     }
   },
