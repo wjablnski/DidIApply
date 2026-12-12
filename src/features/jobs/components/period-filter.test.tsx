@@ -98,7 +98,11 @@ describe('PeriodFilter', () => {
   });
 
   it('switches to all and back to this month', async () => {
-    const setPeriod = renderFilter([BASE, OCTOBER], { kind: 'range', from: '2026-10-01', to: '2026-10-31' });
+    const setPeriod = renderFilter([BASE, OCTOBER], {
+      kind: 'range',
+      from: '2026-10-01',
+      to: '2026-10-31',
+    });
     await userEvent.click(screen.getByRole('button', { name: 'All' }));
     expect(setPeriod).toHaveBeenLastCalledWith({ kind: 'all' });
     await userEvent.click(screen.getByRole('button', { name: 'This month' }));

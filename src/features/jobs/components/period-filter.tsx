@@ -44,7 +44,9 @@ const DAY_HOVER = cn(
 /** One day-button component per locale, created once: a component defined in render would remount every day on each render. */
 function dayButtonFor(locale: Partial<Locale>) {
   return function DayButton(props: ComponentProps<typeof CalendarDayButton>) {
-    return <CalendarDayButton {...props} locale={locale} className={cn(DAY_HOVER, props.className)} />;
+    return (
+      <CalendarDayButton {...props} locale={locale} className={cn(DAY_HOVER, props.className)} />
+    );
   };
 }
 
