@@ -24,7 +24,7 @@ build-time only (`undici`, `hono` and `@modelcontextprotocol/sdk` via `shadcn`, 
   the newest version its range allows.
 - **One override:** `node-html-parser` → ^9.0.20. `@crxjs/vite-plugin` pulls 7.x, which carries
   `css-select` 5 → `css-what` 6 (three advisories); npm's own suggestion was a semver-major
-  *downgrade* of crxjs. `build:ext` was verified with the override.
+  _downgrade_ of crxjs. `build:ext` was verified with the override.
 - `npm audit`: **0 vulnerabilities**.
 
 ## What the upgrade found
@@ -35,7 +35,7 @@ axe-core went 4.12 → 4.14 with `@axe-core/playwright`, and the new version enf
 - **Period calendar days.** react-day-picker's default English name is "Sunday, November 29th,
   2026", so the visible "29" is not a word of the name: every day button failed. A pure, tested
   `calendarDayLabel` in [`period.ts`](../../src/features/jobs/lib/period.ts) builds the name with
-  `Intl` (bare day number in both locales), and *Today* / *selected* now come from the catalogs
+  `Intl` (bare day number in both locales), and _Today_ / _selected_ now come from the catalogs
   (`dashboard.period.dayToday` / `daySelected`) instead of react-day-picker's English-only words.
 - **Popup language toggle.** `aria-label="Language"` hid the visible "PL" / "EN". The purpose is now
   a `sr-only` prefix from the existing `common.locale.label`, so the name is "Change language: EN".
