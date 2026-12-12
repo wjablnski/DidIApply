@@ -62,7 +62,7 @@ for (const surface of SURFACES) {
 
       // Wait for real content: auditing a skeleton passes trivially.
       if (surface.ready === 'form') {
-        await expect(page.getByLabel('E-mail')).toBeVisible();
+        await expect(page.getByLabel(/^E-?mail$/)).toBeVisible();
       } else if (surface.ready === 'password-form') {
         // The recovery confirm page has no email field — it is reached from a
         // link that already identified the account.

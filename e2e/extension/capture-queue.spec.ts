@@ -23,12 +23,12 @@ import { JOB_COMPANY, JOB_TITLE, JOB_URL, QUEUE_KEY, expect, serveJobPage, test 
  */
 
 const APPLY = 'Aplikuj';
-/** `popup.queue.queuedForLater`, pl — the in-page toast after a capture is kept. */
-const TOAST_QUEUED = /zapisano na później/i;
-/** `popup.queue.waiting` at count 1, pl (the ICU `one` form). */
-const POPUP_WAITING = '1 oferta czeka na wysłanie';
-/** `popup.queue.reasonAuth`, pl — the diagnosis `queueReason` ranks above all others. */
-const POPUP_REASON_AUTH = 'Zaloguj się, a wyślemy je automatycznie.';
+/** `popup.queue.queuedForLater`, en (the default) — the in-page toast after a capture is kept. */
+const TOAST_QUEUED = /kept for later/i;
+/** `popup.queue.waiting` at count 1, en (the ICU `one` form). */
+const POPUP_WAITING = '1 capture waiting to sync';
+/** `popup.queue.reasonAuth`, en — the diagnosis `queueReason` ranks above all others. */
+const POPUP_REASON_AUTH = "Sign in and we'll send them.";
 
 test('a capture that cannot be saved is queued, badged and explained', async ({
   context,
@@ -93,5 +93,5 @@ test('a capture that cannot be saved is queued, badged and explained', async ({
   //    first precisely because it is the one the user can act on.
   await expect(popup.getByText(POPUP_WAITING)).toBeVisible();
   await expect(popup.getByText(POPUP_REASON_AUTH)).toBeVisible();
-  await expect(popup.getByRole('button', { name: 'Spróbuj teraz' })).toBeVisible();
+  await expect(popup.getByRole('button', { name: 'Retry now' })).toBeVisible();
 });

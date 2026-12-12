@@ -9,13 +9,13 @@
  * the 85% coverage gate.
  */
 
-/** Supported locales. Polish is the default; add a locale by extending this tuple. */
+/** Supported locales. English is the default (Phase 36); add a locale by extending this tuple. */
 export const locales = ['pl', 'en'] as const;
 
 export type Locale = (typeof locales)[number];
 
 /** Default locale — unknown/absent locale resolves here. */
-export const defaultLocale: Locale = 'pl';
+export const defaultLocale: Locale = 'en';
 
 /** Cookie that persists the user's locale choice (also read by `next-intl`). */
 export const LOCALE_COOKIE = 'NEXT_LOCALE';
@@ -25,7 +25,7 @@ export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (locales as readonly string[]).includes(value);
 }
 
-/** Resolve arbitrary input (cookie/form value) to a supported locale, defaulting to `pl`. */
+/** Resolve arbitrary input (cookie/form value) to a supported locale, defaulting to `en`. */
 export function resolveLocale(value: string | undefined | null): Locale {
   return isLocale(value) ? value : defaultLocale;
 }

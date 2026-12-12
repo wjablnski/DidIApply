@@ -38,6 +38,18 @@ New: [`period.ts`](../../src/features/jobs/lib/period.ts) (+ tests),
   drifts from `SILENCE_THRESHOLDS.applied.ghosted_likely` / `GHOST_DAYS`.
 - Metrics and the Spec 33 employer signal are unaffected (`unanswered` is time-derived only).
 
+## Default language: English
+
+At the user's request in the same PR, the default locale is now **English** (`defaultLocale = 'en'` in
+`src/lib/i18n.ts`; the popup's initial state and the content-script toast follow). A visitor with no
+`NEXT_LOCALE` cookie sees English; anyone who already chose Polish keeps it. Spec 06's table is updated;
+e2e specs that asserted Polish-by-default now assert English, and the switcher test goes English →
+Polish.
+
+Also fixed: `e2e/board-scale.spec.ts` had failed on `main` since Phase 32, because a column badge
+excludes archived cards and `/preview` has one archived fixture. It now adds the column's
+"Show N archived" count.
+
 ## Found on the way in
 
 Phase 35 recorded migration `0017` as applied, but production never had it: `jobs.company_key` did not

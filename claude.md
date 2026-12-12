@@ -30,7 +30,7 @@ The product has two clients that share one backend:
 - **Framework:** Next.js (App Router) + TypeScript (strict)
 - **UI:** Tailwind CSS + **shadcn/ui** for **every** component (dashboard *and* extension popup). Dark/light mode mandatory.
 - **Design system:** "Signal & Pipeline" token system in [`src/app/globals.css`](src/app/globals.css) (see [Spec 07](docs/specs/07-design-system.md)) — cobalt accent, semantic ghost + pipeline colours, depth from elevation (no gradients); the popup `@import`s it, so one token file skins **web + popup**.
-- **i18n:** **`next-intl`** — Polish (`pl`, **default**) + English (`en`), cookie-based (no URL prefix), type-safe messages. All user-facing copy lives in catalogs (see [Spec 06](docs/specs/06-internationalization.md))
+- **i18n:** **`next-intl`** — English (`en`, **default** since Phase 36) + Polish (`pl`), cookie-based (no URL prefix), type-safe messages. All user-facing copy lives in catalogs (see [Spec 06](docs/specs/06-internationalization.md))
 - **Database & Auth:** Supabase (Postgres + Row Level Security + Auth)
 - **Extraction:** **deterministic** — schema.org `JobPosting` JSON-LD + per-site adapters, client-side in the extension (**no LLM**; Phase 3 used OpenAI, since removed — see [Spec 02](docs/specs/02-api-parse-job.md) + change log)
 - **Validation:** **Zod** on every API ingress/egress and every DB boundary
@@ -376,7 +376,7 @@ The same checks run in CI on every push/PR — see [`.github/workflows/ci.yml`](
   red allowed outside it, on a genuinely destructive control. No gradients/mesh; **tokens, never raw
   hex**; both themes legible; figures `font-mono tabular-nums`. (`design-system-auditor`)
 - **All user-facing copy lives in `next-intl` catalogs, added to BOTH `en.json` and `pl.json`** with
-  full key parity; Polish is the default. (`i18n-auditor`)
+  full key parity; English is the default (Polish until Phase 36). (`i18n-auditor`)
 
 ### 8.7 Context & cost hygiene
 

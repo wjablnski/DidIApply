@@ -35,9 +35,9 @@ function hostOf(url: string): string {
   }
 }
 
-/** Popup root: resolves the shared locale (chrome.storage.sync, Polish default) then renders. */
+/** Popup root: resolves the shared locale (chrome.storage.sync, English default) then renders. */
 export function App() {
-  const [locale, setLocale] = useState<Locale>('pl');
+  const [locale, setLocale] = useState<Locale>('en');
 
   useEffect(() => {
     void chrome.storage.sync.get(LOCALE_KEY).then((result) => {
