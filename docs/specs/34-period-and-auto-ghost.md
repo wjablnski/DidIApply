@@ -14,7 +14,8 @@ Two requests from the user, both about a board that has been in use for months.
 
 1. **"Show me what I applied to this month."** The board and analytics show every job ever saved.
    After half a year the question "what did I do in December?" has no screen. The default view becomes
-   the current month, with a from–to range of months or everything one click away.
+   the current month (its 1st to its last day), with any from–to range of days or everything one click
+   away.
 2. **"After 30 days of silence, move it to Ghosting."** The silence timer has always *suggested*
    `ghosted_likely` and never moved a card ([Spec 10 §5](10-ghosting-detection.md)). The user wants the
    opposite on one lane: an application with no status change for 30 days moves to `ghosted` by itself.
@@ -27,18 +28,23 @@ Two requests from the user, both about a board that has been in use for months.
   November and applied to in December is a December application.
 - **A job never applied to (`applied_at` null) is always visible.** A saved posting is a to-do, not
   history; hiding last month's saved jobs would hide exactly the ones the user still has to act on.
-- **Months are the viewer's months**, bucketed with `dayKey` in the `DIA_TZ` zone (Spec 24 §2). 23:30 on
-  31 January in Warsaw is a January application even though it is February in UTC.
-- Bounds are inclusive and month-granular (`YYYY-MM`). There is no day-level range.
+- **Days are the viewer's days**, bucketed with `dayKey` in the `DIA_TZ` zone (Spec 24 §2). 23:30Z on
+  30 November is a 1 December application in Warsaw.
+- Bounds are inclusive and day-granular (`YYYY-MM-DD`). "This month" is the 1st to the last day of the
+  viewer's current month.
 
 ### 2.2 Controls and URL
 
-- A **period bar** above the board/analytics tabs: "This month", "All", and *From* / *To* month selects.
-  One control drives both tabs, so the two never disagree about which months they show.
+- A **period bar** above the board/analytics tabs: "This month", "All", and *From* / *To* **date
+  pickers** (native `<input type="date">`: the browser's own calendar, keyboard-operable and localized,
+  no date-picker dependency). Any day can be picked, not only months that hold applications. In "All"
+  mode the pickers show the whole history (earliest application to today). One control drives both
+  tabs, so the two never disagree about which dates they show.
+- A cleared or half-typed picker is ignored rather than snapping the board to another period.
 - Bounds picked in the wrong order are put in order, never rejected.
 - A line under the bar states **"Showing N of M jobs"**. Saved jobs are always visible, so a board that
   looks full can still be hiding most of its applications; the count makes that visible.
-- The period lives in the URL (`?period=all`, `?from=2026-09&to=2026-11`) and is synced with
+- The period lives in the URL (`?period=all`, `?from=2026-09-15&to=2026-11-02`) and is synced with
   `history.replaceState`, exactly like the tab (no soft navigation, no history entry). The default (the
   current month) has **no parameters**, so the canonical URL stays bare.
 - The URL is **untrusted input**. `resolvePeriod` narrows missing, malformed, repeated or hostile values
@@ -118,8 +124,8 @@ silence is the answer they want acted on, and the move is reversible and labelle
 
 ## 5. Definition of done
 
-- [x] `period.ts` pure and tested: viewer-zone month boundaries, saved always visible, hostile URL
-      values, reversed range, `all`, URL round-trip, month options.
+- [x] `period.ts` pure and tested: real calendar days only (`2026-02-31` rejected), month lengths, viewer-zone boundaries, saved always visible, hostile URL
+      values, reversed range, `all`, URL round-trip, history span.
 - [x] Board, summary and analytics follow the period; momentum and mutations do not.
 - [x] Copy in both catalogs (`dashboard.period.*`, `job.timeline.automatic`).
 - [x] Migration `0018`: `job_events.automatic`, the writer, the schedule; drift test for the interval.

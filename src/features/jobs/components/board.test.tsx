@@ -242,7 +242,7 @@ describe('Board — mobile layout (Spec 29)', () => {
 });
 
 describe('Board — period filter (Spec 34)', () => {
-  const DECEMBER: Period = { kind: 'range', from: '2026-12', to: '2026-12' };
+  const DECEMBER: Period = { kind: 'range', from: '2026-12-01', to: '2026-12-31' };
   const saved: Job = { ...JOB, id: '33333333-3333-4333-8333-333333333333', title: 'Saved one' };
   const november: Job = {
     ...JOB,

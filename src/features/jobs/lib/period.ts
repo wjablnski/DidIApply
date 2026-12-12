@@ -3,8 +3,8 @@
  *
  * By default the dashboard shows **this month's applications**: a board that
  * has collected six months of jobs answers "what did I apply to?" with all of
- * them at once, which is no answer. The user can widen it to a from–to range
- * of months, or to everything.
+ * them at once, which is no answer. The user can pick any from–to range of
+ * days with a date picker, or show everything.
  *
  * Two rules decide what "in the period" means:
  *
@@ -15,10 +15,10 @@
  *    not history; hiding it because it was saved last month would lose exactly
  *    the jobs the user still has to act on.
  *
- * Months are the **viewer's** months (Spec 24 §2): an application at 23:30 on
- * 31 January in Warsaw is a January application, though it is already
- * February in UTC. That is why everything here takes a time zone and goes
- * through `dayKey`.
+ * Days are the **viewer's** days (Spec 24 §2): an application at 23:30 on
+ * 31 January in Warsaw is a 31 January application there, though it is
+ * already 1 February in UTC. That is why everything here takes a time zone
+ * and goes through `dayKey`.
  *
  * The period lives in the URL, so it is **untrusted input**: `resolvePeriod`
  * narrows anything to a valid period and never throws, the same posture as
@@ -27,37 +27,52 @@
 import { dayKey } from '@/lib/timezone';
 import type { BoardJob } from '@/types/job';
 
-/** A calendar month, `YYYY-MM`. Ordered correctly by plain string comparison. */
-export type MonthKey = string;
+/**
+ * A calendar day, `YYYY-MM-DD`: the format `dayKey` produces and
+ * `<input type="date">` reads and writes. Plain string comparison orders it.
+ */
+export type DayKey = string;
 
-export type Period = { kind: 'all' } | { kind: 'range'; from: MonthKey; to: MonthKey };
+export type Period = { kind: 'all' } | { kind: 'range'; from: DayKey; to: DayKey };
 
-const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/;
+const DAY_KEY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /**
- * The month selects list at most this many months. Protects against a single
- * bad `applied_at` (say, 1970) producing a dropdown with 600 entries.
+ * Is `value` a real calendar day? The shape alone would accept `2026-02-31`,
+ * so the parts are round-tripped through a UTC date.
  */
-export const MAX_MONTH_OPTIONS = 120;
-
-export function isMonthKey(value: unknown): value is MonthKey {
-  return typeof value === 'string' && MONTH_KEY.test(value);
+export function isDayKey(value: unknown): value is DayKey {
+  if (typeof value !== 'string') return false;
+  const match = DAY_KEY.exec(value);
+  if (!match) return false;
+  const [, y, m, d] = match.map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
 }
 
-/** The viewer's calendar month containing `instant`. */
-export function monthKey(instant: string | number | Date, timeZone: string): MonthKey {
-  return dayKey(instant, timeZone).slice(0, 7);
-}
-
-/** The default: the viewer's current month. */
+/** The default: the viewer's current month, from its 1st to its last day. */
 export function currentMonthPeriod(now: number, timeZone: string): Period {
-  const month = monthKey(now, timeZone);
-  return { kind: 'range', from: month, to: month };
+  const today = dayKey(now, timeZone);
+  const year = Number(today.slice(0, 4));
+  const month = Number(today.slice(5, 7));
+  // Day 0 of the next month is the last day of this one.
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const prefix = today.slice(0, 8);
+  return {
+    kind: 'range',
+    from: `${prefix}01`,
+    to: `${prefix}${String(lastDay).padStart(2, '0')}`,
+  };
 }
 
 export function samePeriod(a: Period, b: Period): boolean {
   if (a.kind === 'all' || b.kind === 'all') return a.kind === b.kind;
   return a.from === b.from && a.to === b.to;
+}
+
+/** A range from two picked bounds, in order whichever way they were picked. */
+export function rangePeriod(a: DayKey, b: DayKey): Period {
+  return a <= b ? { kind: 'range', from: a, to: b } : { kind: 'range', from: b, to: a };
 }
 
 function first(value: unknown): unknown {
@@ -68,9 +83,9 @@ function first(value: unknown): unknown {
  * Narrow untrusted query-string values to a period. **Never throws.**
  *
  * - `?period=all` → everything.
- * - `?from=YYYY-MM&to=YYYY-MM` → that range; reversed bounds are swapped
- *   rather than rejected (the user meant the same months either way).
- * - Only one valid bound → a one-month range at that bound.
+ * - `?from=YYYY-MM-DD&to=YYYY-MM-DD` → that range; reversed bounds are swapped
+ *   rather than rejected (the user meant the same days either way).
+ * - Only one valid bound → a one-day range at that bound.
  * - Anything else → the viewer's current month.
  */
 export function resolvePeriod(
@@ -82,14 +97,10 @@ export function resolvePeriod(
 
   const from = first(params.from);
   const to = first(params.to);
-  const validFrom = isMonthKey(from) ? from : null;
-  const validTo = isMonthKey(to) ? to : null;
+  const validFrom = isDayKey(from) ? from : null;
+  const validTo = isDayKey(to) ? to : null;
 
-  if (validFrom && validTo) {
-    return validFrom <= validTo
-      ? { kind: 'range', from: validFrom, to: validTo }
-      : { kind: 'range', from: validTo, to: validFrom };
-  }
+  if (validFrom && validTo) return rangePeriod(validFrom, validTo);
   const single = validFrom ?? validTo;
   if (single) return { kind: 'range', from: single, to: single };
 
@@ -126,8 +137,8 @@ export function inPeriod(
   timeZone: string,
 ): boolean {
   if (period.kind === 'all' || job.applied_at == null) return true;
-  const month = monthKey(job.applied_at, timeZone);
-  return month >= period.from && month <= period.to;
+  const day = dayKey(job.applied_at, timeZone);
+  return day >= period.from && day <= period.to;
 }
 
 /** `jobs` narrowed to `period`. Returns the same array when nothing is filtered. */
@@ -140,62 +151,22 @@ export function filterByPeriod<T extends Pick<BoardJob, 'applied_at'>>(
   return jobs.filter((job) => inPeriod(job, period, timeZone));
 }
 
-/** The month after `key`. */
-function nextMonth(key: MonthKey): MonthKey {
-  const year = Number(key.slice(0, 4));
-  const month = Number(key.slice(5, 7));
-  return month === 12
-    ? `${year + 1}-01`
-    : `${year}-${String(month + 1).padStart(2, '0')}`;
-}
-
 /**
- * The months the from/to selects offer, **newest first**: every month from the
- * earliest application to the current month, plus the bounds of `period` if
- * they fall outside that span (a link to a future month must still show its
- * own selection rather than an empty select). Capped at `MAX_MONTH_OPTIONS`
- * newest months.
+ * The dates the pickers show when everything is shown: the earliest
+ * application day to today, so narrowing starts from the whole history rather
+ * than from two empty fields. With no applications both are today.
  */
-export function monthOptions(
+export function historySpan(
   jobs: Pick<BoardJob, 'applied_at'>[],
-  period: Period,
   now: number,
   timeZone: string,
-): MonthKey[] {
-  const current = monthKey(now, timeZone);
-  let earliest = current;
-  let latest = current;
+): { from: DayKey; to: DayKey } {
+  const today = dayKey(now, timeZone);
+  let earliest = today;
   for (const job of jobs) {
     if (job.applied_at == null) continue;
-    const month = monthKey(job.applied_at, timeZone);
-    if (month < earliest) earliest = month;
-    if (month > latest) latest = month;
+    const day = dayKey(job.applied_at, timeZone);
+    if (day < earliest) earliest = day;
   }
-  if (period.kind === 'range') {
-    if (period.from < earliest) earliest = period.from;
-    if (period.to > latest) latest = period.to;
-  }
-
-  const months: MonthKey[] = [];
-  for (let key = earliest; key <= latest; key = nextMonth(key)) months.push(key);
-  return months.reverse().slice(0, MAX_MONTH_OPTIONS);
-}
-
-/**
- * A month's display name in `locale` ("grudzień 2026", "December 2026").
- * Formatted in UTC from a UTC date, so the server and the browser produce the
- * same string whatever the host's zone is.
- */
-export function monthLabel(key: MonthKey, locale: string): string {
-  const date = Date.UTC(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1);
-  return new Intl.DateTimeFormat(locale, {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(date);
-}
-
-/** A range from two picked bounds, in order whichever way they were picked. */
-export function rangePeriod(a: MonthKey, b: MonthKey): Period {
-  return a <= b ? { kind: 'range', from: a, to: b } : { kind: 'range', from: b, to: a };
+  return { from: earliest, to: today };
 }

@@ -1,39 +1,34 @@
 'use client';
 
 import { useId } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 import {
-  monthLabel,
-  monthOptions,
+  historySpan,
+  isDayKey,
   rangePeriod,
   samePeriod,
-  type MonthKey,
+  type DayKey,
 } from '@/features/jobs/lib/period';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { useJobs, useNow, usePeriod, usePeriodJobs, useTimeZone } from './board-context';
 
 /**
  * The period bar above the tabs (Spec 34 §2.2). One control drives the board
- * and analytics, so the two never show different months.
+ * and analytics, so the two never show different dates.
  *
- * "This month" and "All" are one click; the two selects pick a from–to range
- * of months. Picking bounds in the wrong order is not an error: `rangePeriod`
- * puts them in order. A line under the controls says how many jobs the period
- * shows, because saved jobs are always visible and a board that looks full can
- * still be hiding most of its applications.
+ * "This month" and "All" are one click; the two date pickers pick any from–to
+ * range of days. They are native `<input type="date">`: the browser's own
+ * calendar, keyboard-operable and localized, with no date-picker dependency.
+ * Picking bounds in the wrong order is not an error: `rangePeriod` puts them in
+ * order. A line under the controls says how many jobs the period shows,
+ * because saved jobs are always visible and a board that looks full can still
+ * be hiding most of its applications.
  */
 export function PeriodFilter() {
   const t = useTranslations('dashboard.period');
-  const locale = useLocale();
   const { period, defaultPeriod, setPeriod } = usePeriod();
   const allJobs = useJobs();
   const shown = usePeriodJobs().length;
@@ -46,28 +41,17 @@ export function PeriodFilter() {
   // (Spec 26 §3.2).
   if (allJobs.length === 0) return null;
 
-  const options = monthOptions(allJobs, period, now, timeZone);
-  // In "all" mode the selects show the full span, so narrowing starts from it.
-  const from: MonthKey = period.kind === 'range' ? period.from : options[options.length - 1];
-  const to: MonthKey = period.kind === 'range' ? period.to : options[0];
+  // In "all" mode the pickers show the whole history, so narrowing starts
+  // from it rather than from two empty fields.
+  const bounds = period.kind === 'range' ? period : historySpan(allJobs, now, timeZone);
   const isThisMonth = samePeriod(period, defaultPeriod);
   const isAll = period.kind === 'all';
 
-  const monthSelect = (id: string, value: MonthKey, onChange: (next: MonthKey) => void) => (
-    <Select value={value} onValueChange={(next) => onChange(next as MonthKey)}>
-      <SelectTrigger id={id} size="sm" className="w-44">
-        {/* Derived label: an empty <SelectValue /> would show the raw `YYYY-MM`. */}
-        <SelectValue>{(key: MonthKey) => monthLabel(key, locale)}</SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((key) => (
-          <SelectItem key={key} value={key}>
-            {monthLabel(key, locale)}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
+  // A cleared or half-typed field reports '' (or an invalid day): ignore it
+  // rather than snapping the board to some other period mid-edit.
+  const pick = (value: string, other: DayKey) => {
+    if (isDayKey(value)) setPeriod(rangePeriod(value, other));
+  };
 
   return (
     <section aria-label={t('label')} className="flex flex-col gap-1.5">
@@ -92,11 +76,23 @@ export function PeriodFilter() {
           <Label htmlFor={fromId} className="text-sm text-muted-foreground">
             {t('from')}
           </Label>
-          {monthSelect(fromId, from, (next) => setPeriod(rangePeriod(next, to)))}
+          <Input
+            id={fromId}
+            type="date"
+            value={bounds.from}
+            onChange={(event) => pick(event.target.value, bounds.to)}
+            className="h-8 w-40 font-mono tabular-nums dark:[color-scheme:dark]"
+          />
           <Label htmlFor={toId} className="text-sm text-muted-foreground">
             {t('to')}
           </Label>
-          {monthSelect(toId, to, (next) => setPeriod(rangePeriod(from, next)))}
+          <Input
+            id={toId}
+            type="date"
+            value={bounds.to}
+            onChange={(event) => pick(event.target.value, bounds.from)}
+            className="h-8 w-40 font-mono tabular-nums dark:[color-scheme:dark]"
+          />
         </div>
       </div>
       <p className="text-xs text-muted-foreground" aria-live="polite">

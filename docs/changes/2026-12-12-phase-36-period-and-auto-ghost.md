@@ -10,13 +10,13 @@
 
 - The board, its summary and the analytics tab default to **this month's applications**, keyed on
   `applied_at` and bucketed in the viewer's zone (`DIA_TZ`, via `dayKey`).
-- A period bar above the tabs offers *This month*, *All*, and *From* / *To* month selects, plus a
-  "Showing N of M jobs" line.
+- A period bar above the tabs offers *This month*, *All*, and *From* / *To* date pickers (native
+  `<input type="date">`, any day), plus a "Showing N of M jobs" line.
 - Jobs never applied to (`applied_at` null) are **always visible**.
 - Momentum (applied today, streak, 14-day chart, weekly target, reach, response shape) is **not**
   filtered: it is anchored to today.
 - Drops, positions and the first-run empty screen keep reading the full store.
-- URL: `?period=all` or `?from=YYYY-MM&to=YYYY-MM`; the default month has no parameters. Values are
+- URL: `?period=all` or `?from=YYYY-MM-DD&to=YYYY-MM-DD`; the default month has no parameters. Values are
   narrowed by `resolvePeriod`, which never throws. Synced with `history.replaceState`, like the tab.
 - `/preview` pins the period to *all* so the a11y gate audits every fixture on any date.
 

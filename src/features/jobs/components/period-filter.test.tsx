@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 
@@ -11,7 +11,7 @@ import { BoardContextProvider, type BoardContextValue } from './board-context';
 import { PeriodFilter } from './period-filter';
 
 const NOW = Date.UTC(2026, 11, 12, 10);
-const DECEMBER: Period = { kind: 'range', from: '2026-12', to: '2026-12' };
+const DECEMBER: Period = { kind: 'range', from: '2026-12-01', to: '2026-12-31' };
 
 const BASE: Job = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -98,16 +98,39 @@ describe('PeriodFilter', () => {
   });
 
   it('switches to all and back to this month', async () => {
-    const setPeriod = renderFilter([BASE, OCTOBER], { kind: 'range', from: '2026-10', to: '2026-10' });
+    const setPeriod = renderFilter([BASE, OCTOBER], { kind: 'range', from: '2026-10-01', to: '2026-10-31' });
     await userEvent.click(screen.getByRole('button', { name: 'All' }));
     expect(setPeriod).toHaveBeenLastCalledWith({ kind: 'all' });
     await userEvent.click(screen.getByRole('button', { name: 'This month' }));
     expect(setPeriod).toHaveBeenLastCalledWith(DECEMBER);
   });
 
-  it('shows the full span in the selects when everything is shown', () => {
+  it('shows the whole history in the pickers when everything is shown', () => {
     renderFilter([BASE, OCTOBER], { kind: 'all' });
-    expect(screen.getByLabelText('From')).toHaveTextContent('October 2026');
-    expect(screen.getByLabelText('To')).toHaveTextContent('December 2026');
+    expect(screen.getByLabelText('From')).toHaveValue('2026-10-05');
+    expect(screen.getByLabelText('To')).toHaveValue('2026-12-12');
+  });
+
+  it('sets any day range from the date pickers, ordering the bounds', () => {
+    const setPeriod = renderFilter([BASE, OCTOBER], DECEMBER);
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-11-17' } });
+    expect(setPeriod).toHaveBeenLastCalledWith({
+      kind: 'range',
+      from: '2026-11-17',
+      to: '2026-12-31',
+    });
+    // A "from" after "to" is put in order rather than rejected.
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-11-03' } });
+    expect(setPeriod).toHaveBeenLastCalledWith({
+      kind: 'range',
+      from: '2026-11-03',
+      to: '2026-12-01',
+    });
+  });
+
+  it('ignores a cleared picker instead of changing the period', () => {
+    const setPeriod = renderFilter([BASE], DECEMBER);
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '' } });
+    expect(setPeriod).not.toHaveBeenCalled();
   });
 });

@@ -378,7 +378,7 @@ Two requests from the user, both about a board that has been in use long enough 
 [34](specs/34-period-and-auto-ghost.md), one phase.
 
 - ~~**10.1 — There is no "this month" view.**~~ ✅ The board and analytics show every job ever saved. The
-  default view is now the viewer's current month by `applied_at`, with a from–to month range or "all";
+  default view is now the viewer's current month by `applied_at`, with any from–to date range or "all";
   jobs never applied to stay visible. Momentum stays anchored to today. → Spec 34 §2, Phase 36.
 - ~~**10.2 — Silence never resolves itself.**~~ ✅ A job silent in `applied` for 30 days now moves to
   `ghosted` by a daily `pg_cron` job, labelled *automatic* in the timeline. Spec 10's "never move a card"
