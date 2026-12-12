@@ -9,7 +9,14 @@ import { isArchived } from '@/features/jobs/lib/board';
 import { countSilent } from '@/features/jobs/lib/silence';
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
-import { useJobEvents, useJobs, useNow, useTimeZone, useWeeklyTarget } from './board-context';
+import {
+  useJobEvents,
+  useJobs,
+  useNow,
+  usePeriodJobs,
+  useTimeZone,
+  useWeeklyTarget,
+} from './board-context';
 
 /**
  * Compact pipeline summary above the board (Spec 04 §3, Spec 07 patterns):
@@ -94,7 +101,11 @@ function WeeklyProgressRow({
 }
 
 export function BoardSummary() {
-  const jobs = useJobs();
+  // Pipeline figures follow the selected period (Spec 34 §2.3); momentum
+  // (today, streak, weekly target) is anchored to *today* and reads every job,
+  // or a month filter would make "applied today" read 0 on the 1st.
+  const allJobs = useJobs();
+  const jobs = usePeriodJobs();
   const events = useJobEvents();
   const now = useNow();
   const timeZone = useTimeZone();
@@ -104,7 +115,7 @@ export function BoardSummary() {
   const tStatus = useTranslations('board.status');
   const tSilence = useTranslations('job.silence');
 
-  if (jobs.length === 0) return null;
+  if (allJobs.length === 0) return null;
 
   const funnel = pipelineFunnel(jobs);
   const atRisk = atRiskPursuedCount(jobs);
@@ -119,7 +130,7 @@ export function BoardSummary() {
 
   // Momentum reads the event log, not the job rows: an application is the move
   // into `applied`, never the day a posting was captured (Spec 24 §3.0).
-  const records = applicationRecords(events, jobs);
+  const records = applicationRecords(events, allJobs);
   const today = countAppliedOn(records, todayKey(now, timeZone), timeZone);
   const runs = streak(records, now, timeZone);
   const week = weeklyProgress(records, now, timeZone, target);

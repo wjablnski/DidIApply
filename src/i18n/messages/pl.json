@@ -62,6 +62,14 @@
     "tabs": {
       "board": "Tablica",
       "analytics": "Analityka"
+    },
+    "period": {
+      "label": "Okres",
+      "thisMonth": "Ten miesiąc",
+      "all": "Wszystkie",
+      "from": "Od",
+      "to": "Do",
+      "showing": "Widać <num>{shown}</num> z <num>{total}</num> ofert. Oferty, na które jeszcze nie aplikowano, są zawsze widoczne."
     }
   },
   "board": {
@@ -294,7 +302,8 @@
         "moved": "Przeniesiono do {to}",
         "movedFrom": "Przeniesiono z {from} do {to}",
         "unknown": "Zapisano aktywność"
-      }
+      },
+      "automatic": "Automatycznie, po 30 dniach bez odpowiedzi"
     }
   },
   "analytics": {

@@ -1,12 +1,13 @@
 'use client';
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import { useStore } from 'zustand';
 
 import type { BoardJob, JobCreate, JobStatus, JobUpdate } from '@/types/job';
 import type { JobEvent } from '@/types/timeline';
 import type { BoardStore } from '@/features/jobs/store/board-store';
 import type { DuplicateNotice } from '@/features/jobs/actions';
+import { filterByPeriod, type Period } from '@/features/jobs/lib/period';
 
 /**
  * Board context: exposes the Zustand store plus the orchestration callbacks
@@ -55,6 +56,14 @@ export interface BoardContextValue {
    * then measure the user against it.
    */
   weeklyTarget: number | null;
+  /**
+   * The months the board and analytics are narrowed to (Spec 34 §2). A view
+   * filter only: the store, drops and every mutation still work on all jobs.
+   */
+  period: Period;
+  /** The viewer's current month, i.e. what an unparameterised URL shows. */
+  defaultPeriod: Period;
+  setPeriod: (period: Period) => void;
   openDetail: (id: string) => void;
   closeDetail: () => void;
   /** Move a job to a column; it lands at the column's end (Spec 04 §3.4). */
@@ -120,6 +129,12 @@ export function useWeeklyTarget(): number | null {
   return useBoard().weeklyTarget;
 }
 
+/** The period the board and analytics are narrowed to (Spec 34 §2). */
+export function usePeriod(): Pick<BoardContextValue, 'period' | 'defaultPeriod' | 'setPeriod'> {
+  const { period, defaultPeriod, setPeriod } = useBoard();
+  return { period, defaultPeriod, setPeriod };
+}
+
 /** The server-provided status history behind the time-based metrics (Spec 14). */
 export function useJobEvents(): JobEvent[] {
   return useBoard().events;
@@ -129,6 +144,17 @@ export function useJobEvents(): JobEvent[] {
 export function useJobs(): BoardJob[] {
   const { store } = useBoard();
   return useStore(store, (state) => state.jobs);
+}
+
+/**
+ * The job list narrowed to the selected period (Spec 34 §2). For **views**
+ * only: anything that mutates or orders (drops, positions) must keep using
+ * `useJobs()`, or a filtered-out card would be invisible to the append rule.
+ */
+export function usePeriodJobs(): BoardJob[] {
+  const jobs = useJobs();
+  const { period, timeZone } = useBoard();
+  return useMemo(() => filterByPeriod(jobs, period, timeZone), [jobs, period, timeZone]);
 }
 
 /** Subscribe to the currently-selected job (or null). */

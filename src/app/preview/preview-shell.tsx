@@ -49,6 +49,9 @@ export function PreviewShell({
       initialJobs={jobs}
       events={events}
       now={now}
+      // Every fixture, whatever today's month is: the a11y gate must audit the
+      // same board on every run (Spec 34 §2.4). The period bar still renders.
+      initialPeriod={{ kind: 'all' }}
       weeklyTarget={5}
       preview
       loadDescription={loadDescription}
