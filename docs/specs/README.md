@@ -47,6 +47,7 @@ written before the relevant spec here exists and is approved.**
 
 33. **[33 — The Employer Response Signal](33-employer-response-signal.md)** — the score has never known anything about the employer; the answer is an aggregate, not a ranking.
 34. **[34 — The Period View and Automatic Ghosting](34-period-and-auto-ghost.md)** — this month's applications by default, any month range or all; `applied` jobs move to `ghosted` after 30 days of silence, labelled as automatic.
+35. **[35 — Reading Recruitment Email](35-inbound-email.md)** — a per-user forwarding address turns a recruiter's reply into a suggestion on the matching card; never a move, never a stored body.
 
 Specs 10–12 are [Tier 1](../backlog.md) (shipped); 13–15 are Tier 2; 16–18 are Tier 3. Tier 4's **code**
 items are specced (19–21); its 4.3/4.4 items are **not specs** by design (platform config and an
@@ -106,6 +107,7 @@ became something better the moment the numbers were pointed at the ghost score i
 | 31 — Sign-in Methods | 🟢 Approved — implementation is Phase 33; providers **decided** (email + Google + GitHub + Facebook), Facebook sequenced last |
 | 32 — The Ingress Under Test | 🟢 Approved — implementation is Phase 34 (order-independent) |
 | 33 — The Employer Response Signal | 🟢 Approved — implementation is Phase 35 (migration `0017`); nothing blocked |
+| 35 — Reading Recruitment Email | 🟢 Approved — implementation is Phase 37 (migration `0019`); blocked outside the repo on a Cloudflare-hosted domain |
 
 ## How to change a spec
 

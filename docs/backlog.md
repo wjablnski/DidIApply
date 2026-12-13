@@ -393,6 +393,21 @@ from the local run.
 
 ---
 
+## Tier 11 — the reply lives in the mailbox
+
+One request from the user: *let the app read recruitment email*. One spec,
+[35](specs/35-inbound-email.md), one phase.
+
+- ⬜ **11.1 — The board never hears back.** The fact that moves an application (the company replied)
+  arrives in the user's inbox, and Phase 36's automatic ghosting then overtakes an unread rejection.
+  A per-user **forwarding address** (Cloudflare Email Routing → Worker → HMAC-signed ingress)
+  classifies forwarded mail with deterministic pl/en rules and attaches a **suggestion** to the
+  matching card. It never moves one. No body stored, no OAuth/IMAP, no LLM.
+  → Spec 35, Phase 37, migration `0019`. **Blocked outside the repo** on a domain with DNS on
+  Cloudflare (Spec 35 §12).
+
+---
+
 ## Working order
 
 1. ~~**Tier 1** — three phases (14, 15, 16), one PR each, in the listed order.~~ ✅
